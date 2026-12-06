@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Agronomy and Crop Science Group, Kiel University">
-<meta name="dcterms.date" content="2026-11-19">
+<meta name="dcterms.date" content="2026-12-06">
 
 <title>TSoilMinNH4 – Hume Documentation</title>
 <style>
@@ -4418,8 +4418,14 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#organic-pools-and-decomposition" id="toc-organic-pools-and-decomposition" class="nav-link" data-scroll-target="#organic-pools-and-decomposition"><span class="header-section-number">2.2.1</span> Organic pools and decomposition</a></li>
   <li><a href="#limitation-by-mineral-nitrogen-availability" id="toc-limitation-by-mineral-nitrogen-availability" class="nav-link" data-scroll-target="#limitation-by-mineral-nitrogen-availability"><span class="header-section-number">2.2.2</span> Limitation by mineral nitrogen availability</a></li>
-  <li><a href="#surface-crop-residues" id="toc-surface-crop-residues" class="nav-link" data-scroll-target="#surface-crop-residues"><span class="header-section-number">2.2.3</span> Surface crop residues</a></li>
-  <li><a href="#tillage-effects" id="toc-tillage-effects" class="nav-link" data-scroll-target="#tillage-effects"><span class="header-section-number">2.2.4</span> Tillage effects</a></li>
+  <li><a href="#nitrification" id="toc-nitrification" class="nav-link" data-scroll-target="#nitrification"><span class="header-section-number">2.2.3</span> Nitrification</a></li>
+  <li><a href="#sec-soilminnh4-n2o" id="toc-sec-soilminnh4-n2o" class="nav-link" data-scroll-target="#sec-soilminnh4-n2o"><span class="header-section-number">2.2.4</span> <span class="math inline">N_2O</span> emissions</a>
+  <ul class="collapse">
+  <li><a href="#nitrification-1" id="toc-nitrification-1" class="nav-link" data-scroll-target="#nitrification-1"><span class="header-section-number">2.2.4.1</span> Nitrification</a></li>
+  <li><a href="#denitrification" id="toc-denitrification" class="nav-link" data-scroll-target="#denitrification"><span class="header-section-number">2.2.4.2</span> Denitrification</a></li>
+  </ul></li>
+  <li><a href="#surface-crop-residues" id="toc-surface-crop-residues" class="nav-link" data-scroll-target="#surface-crop-residues"><span class="header-section-number">2.2.5</span> Surface crop residues</a></li>
+  <li><a href="#tillage-effects" id="toc-tillage-effects" class="nav-link" data-scroll-target="#tillage-effects"><span class="header-section-number">2.2.6</span> Tillage effects</a></li>
   </ul></li>
   <li><a href="#sec-soilminnh4-abiotic-methods" id="toc-sec-soilminnh4-abiotic-methods" class="nav-link" data-scroll-target="#sec-soilminnh4-abiotic-methods"><span class="header-section-number">2.3</span> Abiotic factor for carbon mineralization</a>
   <ul class="collapse">
@@ -4427,7 +4433,8 @@ window.Quarto = {
   <li><a href="#verbruggen" id="toc-verbruggen" class="nav-link" data-scroll-target="#verbruggen"><span class="header-section-number">2.3.2</span> Verbruggen</a></li>
   <li><a href="#daisy" id="toc-daisy" class="nav-link" data-scroll-target="#daisy"><span class="header-section-number">2.3.3</span> DAISY</a></li>
   <li><a href="#mueller" id="toc-mueller" class="nav-link" data-scroll-target="#mueller"><span class="header-section-number">2.3.4</span> Mueller</a></li>
-  <li><a href="#application-to-layers-and-carbon-turnover" id="toc-application-to-layers-and-carbon-turnover" class="nav-link" data-scroll-target="#application-to-layers-and-carbon-turnover"><span class="header-section-number">2.3.5</span> Application to layers and carbon turnover</a></li>
+  <li><a href="#sec-soilminnh4-abiotic-nit-den" id="toc-sec-soilminnh4-abiotic-nit-den" class="nav-link" data-scroll-target="#sec-soilminnh4-abiotic-nit-den"><span class="header-section-number">2.3.5</span> Abiotic factors for nitrification and denitrification</a></li>
+  <li><a href="#application-to-layers-and-carbon-turnover" id="toc-application-to-layers-and-carbon-turnover" class="nav-link" data-scroll-target="#application-to-layers-and-carbon-turnover"><span class="header-section-number">2.3.6</span> Application to layers and carbon turnover</a></li>
   </ul></li>
   </ul></li>
   <li><a href="#submodel-objects" id="toc-submodel-objects" class="nav-link" data-scroll-target="#submodel-objects"><span class="header-section-number">3</span> Submodel objects</a>
@@ -4475,7 +4482,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 19, 2026</p>
+      <p class="date">December 6, 2026</p>
     </div>
   </div>
   
@@ -4564,10 +4571,10 @@ Table 1: Ancestor classes of TSoilMinNH4
 </section>
 <section id="c-and-n-mineralization" class="level2" data-number="2.2">
 <h2 data-number="2.2" class="anchored" data-anchor-id="c-and-n-mineralization"><span class="header-section-number">2.2</span> C and N mineralization</h2>
-<p>The submodel for mineralization of carbon and nitrogen (<span class="citation" data-cites="Henke2008">Henke et al. (<a href="#ref-Henke2008" role="doc-biblioref">2008</a>)</span>) was developed according to <span class="citation" data-cites="Jenkinson1977b">Jenkinson and J.H. Rayner (<a href="#ref-Jenkinson1977b" role="doc-biblioref">1977</a>)</span>, <span class="citation" data-cites="Verberne1990">Verberne et al. (<a href="#ref-Verberne1990" role="doc-biblioref">1990</a>)</span>, and <span class="citation" data-cites="PETERSEN2005359">Petersen et al. (<a href="#ref-PETERSEN2005359" role="doc-biblioref">2005</a>)</span>. It consists of four coupled carbon pools: soil organic matter (SOM), decomposable plant material (DPM), resistant plant material (RPM), and microbial biomass (BIOM). Parameters of the mineralization submodel are listed in <a href="#tbl-SoilMinNH4Parameters" class="quarto-xref">Table 3</a>.</p>
+<p>The submodel for mineralization of carbon and nitrogen (<span class="citation" data-cites="Henke2008">Henke et al. (<a href="#ref-Henke2008" role="doc-biblioref">2008</a>)</span>) was developed according to <span class="citation" data-cites="Jenkinson1977b">Jenkinson and J.H. Rayner (<a href="#ref-Jenkinson1977b" role="doc-biblioref">1977</a>)</span>, <span class="citation" data-cites="Verberne1990">Verberne et al. (<a href="#ref-Verberne1990" role="doc-biblioref">1990</a>)</span>, and <span class="citation" data-cites="PETERSEN2005359">Petersen et al. (<a href="#ref-PETERSEN2005359" role="doc-biblioref">2005</a>)</span>. It consists of four coupled carbon pools: soil organic matter (SOM), decomposable plant material (DPM), resistant plant material (RPM), and microbial biomass (BIOM). Parameters of the mineralization submodel are listed in <a href="#tbl-SoilMinNH4Parameters" class="quarto-xref">Table 4</a>.</p>
 <section id="organic-pools-and-decomposition" class="level3" data-number="2.2.1">
 <h3 data-number="2.2.1" class="anchored" data-anchor-id="organic-pools-and-decomposition"><span class="header-section-number">2.2.1</span> Organic pools and decomposition</h3>
-<p>The mineralization submodel is a simplified modification of the model of Verberne et al. (1990). It represents crop residues and soil organic matter using four organic carbon pools, <span class="math inline">C_i</span>:</p>
+<p>The mineralization submodel is a simplified modification of the model of Verberne et al. (1990). It represents crop residues and soil organic matter using four active organic carbon pools, <span class="math inline">C_i</span>. Inert organic matter (IOM) is listed separately and does not participate in decomposition:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4604,18 +4611,81 @@ Table 1: Ancestor classes of TSoilMinNH4
 </tr>
 </tbody>
 </table>
-<p>Each pool has a fixed C/N ratio and decomposes according to first-order kinetics:</p>
+<p>The four carbon pools used in the model and their respective carbon to nitrogen (C/N) ratio, decomposition rate coefficient (<span class="math inline">k</span>), and conversion efficiency (<span class="math inline">E</span>) are listed in <a href="#tbl-soilminnh4-carbon-pools" class="quarto-xref">Table 2</a>.</p>
+<div id="tbl-soilminnh4-carbon-pools" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-soilminnh4-carbon-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 2: Carbon-pool C/N ratios, decomposition rate coefficients, and conversion efficiencies.
+</figcaption>
+<div aria-describedby="tbl-soilminnh4-carbon-pools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Pool</th>
+<th style="text-align: right;">C/N ratio</th>
+<th style="text-align: left;"><span class="math inline">k</span> value [d<span class="math inline">^{-1}</span>]</th>
+<th style="text-align: right;"><span class="math inline">E</span> [-]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BIOM</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;"><em>kBiom_SOM</em> = 0.007</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">DPM</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;"><em>kDPM_Biom</em> = 0.07</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RPM</td>
+<td style="text-align: right;">150</td>
+<td style="text-align: left;"><em>kRPM_Biom</em> = 0.03</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SOM</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;"><em>kSOM_Biom</em> = 0.0012</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IOM</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">-</td>
+<td style="text-align: right;">-</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Each active pool has a fixed C/N ratio and decomposes according to first-order kinetics:</p>
 <p><span id="eq-soilminnh4-kage-decomposition"><span class="math display">
 \frac{\mathrm{d}C_i}{\mathrm{d}t} = -k_i \cdot C_i \cdot f_{abiot}
 \tag{1}</span></span></p>
 <p>Here, <span class="math inline">k_i</span> is the decomposition rate coefficient of pool <span class="math inline">i</span>, and <span class="math inline">f_{abiot}</span> is a dimensionless factor describing abiotic limitations imposed by soil temperature and soil water content (<span class="math inline">0 &lt; f &lt; 1</span> in the supplied description).</p>
+<p>The conversion efficiency <span class="math inline">E_i</span> is the fraction of decomposed substrate carbon incorporated into microbial biomass. The contribution of substrate pool <span class="math inline">i</span> to microbial biomass growth is <span class="math inline">E_i k_i C_i</span> before environmental limitation. Including the abiotic factor gives:</p>
+<p><span id="eq-soilminnh4-biomass-growth"><span class="math display">
+\left.\frac{\mathrm{d}C_{\mathrm{biom}}}{\mathrm{d}t}\right|_{\mathrm{growth\ from}\ i}
+= E_i k_i C_i f_{abiot}.
+\tag{2}</span></span></p>
+<p>Gross microbial biomass growth is the sum of these contributions from DPM, RPM, and SOM. Net biomass change also includes biomass turnover to SOM. The CBiom row describes this turnover, with conversion efficiency 1, rather than a biomass growth contribution. For substrate transfers to biomass, the remaining carbon fraction, <span class="math inline">1-E_i</span>, is released as carbon dioxide.</p>
+<p>Net release of carbon dioxide from pool <span class="math inline">i</span> is therefore:</p>
+<p><span id="eq-co2-release"><span class="math display">\frac{dC{{O}_{2,i}}}{dt}=\left( 1-E_i \right)\cdot k_i\cdot C_i \tag{3}</span></span></p>
 <p>The corresponding change in organic nitrogen is obtained by multiplying the carbon change by the pool-specific N/C ratio:</p>
 <p><span id="eq-soilminnh4-kage-organic-n"><span class="math display">
 \frac{\mathrm{d}N_i}{\mathrm{d}t}
 = \frac{\mathrm{d}C_i}{\mathrm{d}t}\frac{N_i}{C_i}
 = \frac{1}{\mathrm{CN}_i}\frac{\mathrm{d}C_i}{\mathrm{d}t}
-\tag{2}</span></span></p>
+\tag{4}</span></span></p>
 <p>Here, <span class="math inline">\mathrm{CN}_i=C_i/N_i</span>. With this sign convention, decomposition gives a negative change in pool organic nitrogen. Net release to the mineral nitrogen pool additionally depends on nitrogen demand associated with transfers between organic pools, as described in the preceding nitrogen-turnover equations.</p>
+<p>The net change effect on mineral nitrogen from each carbon pool i, <span class="math inline">\frac{SMN_{i}}{dt}</span>, is the sum of the contributions from each organic pool. For a substrate pool <span class="math inline">i</span>, the net contribution to mineral nitrogen is the difference between the nitrogen released by decomposition and the nitrogen immobilized by microbial growth: <span id="eq-soilminnh4-dmineral-dt"><span class="math display">\begin{align}
+  &amp; \frac{d{{SMN}_{i }}}{dt}=k_i \cdot C_i\cdot {{\left( \frac{N}{C} \right)}_{s,i}}-k_i\cdot C_{BIOM}\cdot E_i{{\left( \frac{N}{C} \right)}_{BIOM}}  
+\end{align} \tag{5}</span></span></p>
 </section>
 <section id="limitation-by-mineral-nitrogen-availability" class="level3" data-number="2.2.2">
 <h3 data-number="2.2.2" class="anchored" data-anchor-id="limitation-by-mineral-nitrogen-availability"><span class="header-section-number">2.2.2</span> Limitation by mineral nitrogen availability</h3>
@@ -4629,8 +4699,61 @@ f_{\mathrm{SMN}} =
 {\mathrm{SMN}-\mathrm{SMN}_{\mathrm{crit}}+K_{\mathrm{SMN}}},
 &amp; \mathrm{SMN} &gt; \mathrm{SMN}_{\mathrm{crit}}.
 \end{cases}
-\tag{3}</span></span></p>
+\tag{6}</span></span></p>
 <p>The stated values are <span class="math inline">\mathrm{SMN}_{\mathrm{crit}}=2\,\mathrm{kg\ N\ ha^{-1}}</span> and <span class="math inline">K_{\mathrm{SMN}}=1\,\mathrm{kg\ N\ ha^{-1}}</span>, each referring to a soil layer of 10 cm thickness. The factor reduces decomposition in addition to abiotic limitation.</p>
+</section>
+<section id="nitrification" class="level3" data-number="2.2.3">
+<h3 data-number="2.2.3" class="anchored" data-anchor-id="nitrification"><span class="header-section-number">2.2.3</span> Nitrification</h3>
+<p>The process of nitrification is calculated as a simple first order reaction:</p>
+<p><span id="eq-soilminnh4-kage-nitrification"><span class="math display">\frac{dNH_4}{dt}=-k_{nit} \cdot [NH_4] \cdot f_{abiot, nit} \tag{7}</span></span></p>
+<p>and influenced by the abiotic factors water and temperature. See <a href="#sec-soilminnh4-abiotic-methods" class="quarto-xref">Section 2.3</a> for details on the calculation of the abiotic factor.</p>
+</section>
+<section id="sec-soilminnh4-n2o" class="level3" data-number="2.2.4">
+<h3 data-number="2.2.4" class="anchored" data-anchor-id="sec-soilminnh4-n2o"><span class="header-section-number">2.2.4</span> <span class="math inline">N_2O</span> emissions</h3>
+<p>Nitrous oxide emissions are calculated for each soil layer as the sum of contributions from nitrification and denitrification. The model sums these layer rates to obtain <code>N2O_flux</code> and integrates them to obtain cumulative emissions. All nitrogen pools and gas fluxes below are expressed as N mass: pools in <span class="math inline">\mathrm{kg\ N\ ha^{-1}}</span> and rates in <span class="math inline">\mathrm{kg\ N\ ha^{-1}\ d^{-1}}</span>.</p>
+<section id="nitrification-1" class="level4" data-number="2.2.4.1">
+<h4 data-number="2.2.4.1" class="anchored" data-anchor-id="nitrification-1"><span class="header-section-number">2.2.4.1</span> Nitrification</h4>
+<p>Ammonium oxidation follows the first-order reaction in <a href="#eq-soilminnh4-kage-nitrification" class="quarto-xref">Eq. 7</a>. Writing its gross rate as <span class="math inline">J_{\mathrm{nit}}=k_{\mathrm{nit}}f_{\mathrm{abiot,nit}}NH_4</span>, the fraction <span class="math inline">f_{\mathrm{Nloss,nit}}</span> (<code>fr_Nloss_nit</code>) is lost as gaseous nitrogen. This loss is partitioned between <span class="math inline">NO_x</span> and <span class="math inline">N_2O</span> according to Zhou et al. (2010):</p>
+<p><span id="eq-soilminnh4-n2o-nitrification"><span class="math display">
+F_{\mathrm{N_2O,nit}}
+=J_{\mathrm{nit}}f_{\mathrm{Nloss,nit}}
+\frac{1}{1+R_{\mathrm{NO_x/N_2O}}},
+\qquad
+R_{\mathrm{NO_x/N_2O}}=\exp(-3.79w+2.73).
+\tag{8}</span></span></p>
+<p>Here, <span class="math inline">w</span> is water-filled pore space (WFPS), expressed as a fraction, not a percentage; the ratio decreases as the soil becomes wetter. The complementary <span class="math inline">NO_x</span> loss is <span class="math inline">J_{\mathrm{nit}}f_{\mathrm{Nloss,nit}}R_{\mathrm{NO_x/N_2O}}/(1+R_{\mathrm{NO_x/N_2O}})</span>. The remaining fraction, <span class="math inline">1-f_{\mathrm{Nloss,nit}}</span>, supplies nitrate.</p>
+<p>The abiotic factor represents soil water and temperature effects. Its DAISY formulation follows Hansen et al. (1990); see <a href="#sec-soilminnh4-abiotic-nit-den" class="quarto-xref">Section 2.3.5</a> for the response functions and <a href="#sec-soilminnh4-abiotic-methods" class="quarto-xref">Section 2.3</a> for environmental inputs and method selection.</p>
+<p>In <code>CalcRates</code>, the gross rate is evaluated as <span class="math inline">\min(1,k_{\mathrm{nit}}f_{\mathrm{abiot,nit}})NH_4</span>. If net mineralization is negative, it is additionally limited to the ammonium pool plus net mineralization before gaseous losses are partitioned.</p>
+</section>
+<section id="denitrification" class="level4" data-number="2.2.4.2">
+<h4 data-number="2.2.4.2" class="anchored" data-anchor-id="denitrification"><span class="header-section-number">2.2.4.2</span> Denitrification</h4>
+<p>Potential denitrification depends on the carbon dioxide flux from organic-matter respiration (Sigunga et al., 2003). Following the supplied formulation, nitrate availability reduces this potential through Michaelis–Menten kinetics (Heinen, 2006):</p>
+<p><span id="eq-soilminnh4-n2o-denitrification"><span class="math display">
+\begin{aligned}
+k_{\mathrm{pot,den}}&amp;=k_{\mathrm{den}}f_{\mathrm{C,den}},\\
+J_{\mathrm{den}}&amp;=k_{\mathrm{pot,den}}
+\frac{NO_3}{K_{\mathrm{m,den}}+NO_3}
+f_{\mathrm{abiot,den}},\\
+F_{\mathrm{N_2O,den}}&amp;=\frac{J_{\mathrm{den}}}{1+R_{\mathrm{N_2/N_2O}}}.
+\end{aligned}
+\tag{9}</span></span></p>
+<p>Here, <span class="math inline">k_{\mathrm{den}}</span> and <span class="math inline">K_{\mathrm{m,den}}</span> correspond to <code>k_den</code> and <code>km_den</code>. The carbon term <span class="math inline">f_{\mathrm{C,den}}</span> is the layer respiration flux <span class="math inline">F_{\mathrm{CO_2,C}}</span> in <span class="math inline">\mathrm{kg\ C\ ha^{-1}\ d^{-1}}</span>, summed over the organic-pool transfer processes (<code>CO2FlowArr</code>); it is not a dimensionless limitation factor. This links available carbon to denitrification through simulated mineralization (Hansen et al., 1990).</p>
+<p>Water and temperature limitations enter through <span class="math inline">f_{\mathrm{abiot,den}}</span>. The APSIM response of Thorburn et al. (2010), with the critical water-content threshold modified according to <span class="citation" data-cites="Mielenz2016">Mielenz et al. (<a href="#ref-Mielenz2016" role="doc-biblioref">2016</a>)</span>, is described in <a href="#sec-soilminnh4-abiotic-nit-den" class="quarto-xref">Section 2.3.5</a> rather than repeated here.</p>
+<p>The partitioning between <span class="math inline">N_2</span> and <span class="math inline">N_2O</span> follows the intact-soil relationship of Del Grosso et al. (2000):</p>
+<p><span id="eq-soilminnh4-den-gas-ratio"><span class="math display">
+R_{\mathrm{N_2/N_2O}}
+=\max\!\left(0.16k_1,
+k_1\exp\!\left[-0.8\frac{NO_3}{F_{\mathrm{CO_2,C}}}\right]\right)
+\max\!\left(0.1,1.5w-0.32\right).
+\tag{10}</span></span></p>
+<p>Thus, the ratio increases with WFPS and respiration and decreases with nitrate availability where the lower bounds are inactive. For <span class="math inline">F_{\mathrm{CO_2,C}}&lt;0.0001</span>, the implementation uses <span class="math inline">0.16k_1\max(0.1,1.5w-0.32)</span> to avoid division by a near-zero respiration flux. The complementary nitrogen gas flux is <span class="math inline">F_{\mathrm{N_2,den}}=J_{\mathrm{den}}R_{\mathrm{N_2/N_2O}}/(1+R_{\mathrm{N_2/N_2O}})</span>.</p>
+<p>The coefficient <span class="math inline">k_1</span> depends on relative soil gas diffusivity at field capacity, <span class="math inline">D_{\mathrm{FC}}</span>:</p>
+<p><span id="eq-soilminnh4-den-diffusivity"><span class="math display">
+k_1=\max(1.7,38.4-350D_{\mathrm{FC}}),
+\qquad
+D_{\mathrm{FC}}=\frac{\varepsilon_{\mathrm{FC}}^{10/3}}{\phi^2}.
+\tag{11}</span></span></p>
+<p>The diffusivity expression follows Millington and Quirk (1961). Here, <span class="math inline">\phi</span> is total porosity and <span class="math inline">\varepsilon_{\mathrm{FC}}=\phi-\theta_{\mathrm{FC}}</span> is air-filled pore space at field capacity, both in <span class="math inline">\mathrm{cm^3\ cm^{-3}}</span>. With a linked soil water model, the implementation uses saturated water content for <span class="math inline">\phi</span> and the water content at <span class="math inline">pF=1.8</span> for <span class="math inline">\theta_{\mathrm{FC}}</span>. Without that link, it retains <span class="math inline">k_1=25</span>.</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Interpretation of the supplied nitrogen-limitation equation">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -4641,31 +4764,32 @@ Interpretation of the supplied nitrogen-limitation equation
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The supplied text writes this response as <span class="math inline">\min(1,\max(0,x/(x+K_{\mathrm{SMN}})))</span>, where <span class="math inline">x=\mathrm{SMN}-\mathrm{SMN}_{\mathrm{crit}}</span>. Applied below the threshold, that expression can be undefined or return a positive factor, contrary to the stated cessation of decomposition. <a href="#eq-soilminnh4-kage-smn" class="quarto-xref">Eq. 3</a> explicitly implements the stated threshold behavior and retains the supplied response above it. This is a clarification of the description, not a verification of the Pascal implementation.</p>
+<p>The supplied text writes this response as <span class="math inline">\min(1,\max(0,x/(x+K_{\mathrm{SMN}})))</span>, where <span class="math inline">x=\mathrm{SMN}-\mathrm{SMN}_{\mathrm{crit}}</span>. Applied below the threshold, that expression can be undefined or return a positive factor, contrary to the stated cessation of decomposition. <a href="#eq-soilminnh4-kage-smn" class="quarto-xref">Eq. 6</a> explicitly implements the stated threshold behavior and retains the supplied response above it. This is a clarification of the description, not a verification of the Pascal implementation.</p>
 </div>
 </div>
 </section>
-<section id="surface-crop-residues" class="level3" data-number="2.2.3">
-<h3 data-number="2.2.3" class="anchored" data-anchor-id="surface-crop-residues"><span class="header-section-number">2.2.3</span> Surface crop residues</h3>
+</section>
+<section id="surface-crop-residues" class="level3" data-number="2.2.5">
+<h3 data-number="2.2.5" class="anchored" data-anchor-id="surface-crop-residues"><span class="header-section-number">2.2.5</span> Surface crop residues</h3>
 <p>Newly added crop residues are assumed to decompose at the soil surface. Their decomposition rate is 50% lower than the corresponding rate in the first soil layer.</p>
 </section>
-<section id="tillage-effects" class="level3" data-number="2.2.4">
-<h3 data-number="2.2.4" class="anchored" data-anchor-id="tillage-effects"><span class="header-section-number">2.2.4</span> Tillage effects</h3>
+<section id="tillage-effects" class="level3" data-number="2.2.6">
+<h3 data-number="2.2.6" class="anchored" data-anchor-id="tillage-effects"><span class="header-section-number">2.2.6</span> Tillage effects</h3>
 <p>Tillage temporarily increases decomposition rates in the tilled soil layer through a dimensionless factor, <span class="math inline">f_{\mathrm{Till}}</span>, whose baseline value is 1. At each tillage event, the mineralization effect, <span class="math inline">\mathrm{Min}_{\mathrm{eff}}</span>, is added to this factor:</p>
 <p><span id="eq-soilminnh4-kage-tillage-event"><span class="math display">
 f_{\mathrm{Till}}(t_{\mathrm{Till}}^{+})
 = f_{\mathrm{Till}}(t_{\mathrm{Till}}^{-}) + \mathrm{Min}_{\mathrm{eff}}
-\tag{4}</span></span></p>
+\tag{12}</span></span></p>
 <p>The superscripts <span class="math inline">-</span> and <span class="math inline">+</span> denote values immediately before and after the tillage event. Including this stimulation, the decomposition equation becomes:</p>
 <p><span id="eq-soilminnh4-kage-tillage-decomposition"><span class="math display">
 \frac{\mathrm{d}C_i}{\mathrm{d}t}
 = -k_i C_i f f_{\mathrm{Till}}
-\tag{5}</span></span></p>
+\tag{13}</span></span></p>
 <p>Between tillage events, the stimulation decays toward the baseline value:</p>
 <p><span id="eq-soilminnh4-kage-tillage-decay"><span class="math display">
 \frac{\mathrm{d}f_{\mathrm{Till}}}{\mathrm{d}t}
 = -d_{\mathrm{Till}}\left(f_{\mathrm{Till}}-1\right)
-\tag{6}</span></span></p>
+\tag{14}</span></span></p>
 <p>Here, <span class="math inline">d_{\mathrm{Till}}</span> is the decay rate coefficient. Tillage also incorporates surface crop residues into the soil and uniformly redistributes each of the four carbon pools throughout the tilled soil layer.</p>
 <p>Further details of this model approach are given by Kage (2000).</p>
 </section>
@@ -4722,13 +4846,13 @@ f_{\mathrm{Till}}(t_{\mathrm{Till}}^{+})
 w=\frac{\theta}{\theta_{\mathrm{sat}}},
 \qquad
 pF=\log_{10}\!\left(\max(1,\mathtt{psi\_arr}[\mathrm{layer}])\right).
-\tag{7}</span></span></p>
+\tag{15}</span></span></p>
 <p>The logarithm uses the water model’s pressure-head value in cm. Clay content, <span class="math inline">c</span>, is obtained from the layer texture only when the water model uses <code>fromTexture</code>; otherwise, it remains zero in this calculation. Without a linked soil water model, the fallback inputs are:</p>
 <p><span id="eq-soilminnh4-abiotic-inputs-fallback"><span class="math display">
 w=\frac{\theta}{1-\rho_b/2.65},
 \qquad pF=5(1-w),
 \qquad c=0.
-\tag{8}</span></span></p>
+\tag{16}</span></span></p>
 <p>Here, 2.65 is the particle density assumed by the porosity calculation, in <span class="math inline">\mathrm{g\,cm^{-3}}</span>. Clay content <span class="math inline">c</span> and humus content <span class="math inline">h</span> (<code>HumusContent</code>) are fractions; <code>HumusContent</code> defaults to 0.018.</p>
 </section>
 <section id="verbruggen" class="level3" data-number="2.3.2">
@@ -4740,7 +4864,7 @@ a(T)&amp;=0.22(T+0.00064)^{1.4425},\\
 b(T)&amp;=0.1737\exp(-0.119T)+0.1107,\\
 R(T,\theta,\rho_b)&amp;=a(T)\left[1-\exp\!\left(-b(T)\frac{\theta}{\rho_b}\right)\right].
 \end{aligned}
-\tag{9}</span></span></p>
+\tag{17}</span></span></p>
 <p>The response is normalized to <span class="math inline">T=20</span> °C, <span class="math inline">\theta=0.35</span>, and <span class="math inline">\rho_b=1.5\,\mathrm{g\,cm^{-3}}</span>, and bounded between 0 and 3:</p>
 <p><span id="eq-soilminnh4-verbruggen-factor"><span class="math display">
 f_{\mathrm{method}}=
@@ -4749,7 +4873,7 @@ f_{\mathrm{method}}=
 \displaystyle\min\!\left(3,\max\!\left(0,
 \frac{R(T,\theta,\rho_b)}{R(20,0.35,1.5)}\right)\right), &amp; T&gt;0.
 \end{cases}
-\tag{10}</span></span></p>
+\tag{18}</span></span></p>
 <p>Thus, the factor equals 1 at the reference conditions and may exceed 1 under more favorable conditions. The implementation comment attributes this formulation to Verbruggen (1985), cited in Groot (1987).</p>
 </section>
 <section id="daisy" class="level3" data-number="2.3.3">
@@ -4757,7 +4881,7 @@ f_{\mathrm{method}}=
 <p>For carbon mineralization (<code>minp</code>), <code>calc_f_abiot_DAISY</code> returns:</p>
 <p><span id="eq-soilminnh4-daisy-factor"><span class="math display">
 f_{\mathrm{method}}=f_W\,f_T\,f_{\mathrm{Clay,Hum}}.
-\tag{11}</span></span></p>
+\tag{19}</span></span></p>
 <p>The soil-water response is expressed in terms of <span class="math inline">pF</span>:</p>
 <p><span id="eq-soilminnh4-daisy-water"><span class="math display">
 f_W=
@@ -4767,7 +4891,7 @@ f_W=
 1-0.25(pF-2.5), &amp; 2.5\leq pF&lt;6.5,\\
 0, &amp; pF\geq6.5.
 \end{cases}
-\tag{12}</span></span></p>
+\tag{20}</span></span></p>
 <p>The temperature response is normalized by the response at 28 °C. Defining <span class="math inline">G(T)=\exp(0.47-0.027T+0.00193T^2)</span> gives:</p>
 <p><span id="eq-soilminnh4-daisy-temperature"><span class="math display">
 f_T=
@@ -4777,13 +4901,13 @@ f_T=
 G(T)/G(28), &amp; 20&lt;T\leq28,\\
 1, &amp; T&gt;28.
 \end{cases}
-\tag{13}</span></span></p>
+\tag{21}</span></span></p>
 <p>The active clay–humus modifier is:</p>
 <p><span id="eq-soilminnh4-daisy-clay-humus"><span class="math display">
 f_{\mathrm{Clay,Hum}}=
 \max\!\left(0.25,\min\!\left(1,
 1-2.727(c+10h-0.125)\right)\right).
-\tag{14}</span></span></p>
+\tag{22}</span></span></p>
 <p>It ranges from 0.25 to 1. Although the function also computes a clay-only factor, <span class="math inline">1-2\min(0.25,c)</span>, that factor is not used in the returned mineralization response. <code>WFPS</code> is passed to the DAISY function but is not used directly in its <code>minp</code> branch.</p>
 </section>
 <section id="mueller" class="level3" data-number="2.3.4">
@@ -4829,7 +4953,7 @@ f_T=
 \frac{(T+5)^{1.6}(60-T)}{40^{1.6}(35-T)},
 &amp; -5\leq T\leq60,\ T\ne35.
 \end{cases}
-\tag{15}</span></span></p>
+\tag{23}</span></span></p>
 <div class="callout callout-style-default callout-warning callout-titled" title="Mueller temperature function in the current code">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -4844,17 +4968,54 @@ Mueller temperature function in the current code
 </div>
 </div>
 </section>
-<section id="application-to-layers-and-carbon-turnover" class="level3" data-number="2.3.5">
-<h3 data-number="2.3.5" class="anchored" data-anchor-id="application-to-layers-and-carbon-turnover"><span class="header-section-number">2.3.5</span> Application to layers and carbon turnover</h3>
+<section id="sec-soilminnh4-abiotic-nit-den" class="level3" data-number="2.3.5">
+<h3 data-number="2.3.5" class="anchored" data-anchor-id="sec-soilminnh4-abiotic-nit-den"><span class="header-section-number">2.3.5</span> Abiotic factors for nitrification and denitrification</h3>
+<p>The inputs <span class="math inline">T</span>, <span class="math inline">pF</span>, <span class="math inline">w</span>, and <span class="math inline">\theta_{\mathrm{sat}}</span> are defined above. Nitrification and denitrification select their methods independently through <code>f_abiot_nit_Calcmethod</code> and <code>f_abiot_den_Calcmethod</code>. The following responses describe the DAISY nitrification and APSIM denitrification formulations used in the supplied emissions description; other selected methods use their respective process branches.</p>
+<p>For DAISY nitrification (Hansen et al., 1990), <span class="math inline">f_{\mathrm{abiot,nit}}=f_{W,\mathrm{nit}}f_{T,\mathrm{nit}}</span>, where:</p>
+<p><span id="eq-soilminnh4-nit-water"><span class="math display">
+f_{W,\mathrm{nit}}=
+\begin{cases}
+1-(1.5-pF)/1.5, &amp; pF&lt;1.5,\\
+1, &amp; 1.5\leq pF&lt;2.5,\\
+1-0.4(pF-2.5), &amp; 2.5\leq pF&lt;5,\\
+0, &amp; pF\geq5.
+\end{cases}
+\tag{24}</span></span></p>
+<p>Using the same <span class="math inline">G(T)</span> defined for carbon mineralization in the DAISY subsection:</p>
+<p><span id="eq-soilminnh4-nit-temperature"><span class="math display">
+f_{T,\mathrm{nit}}=\frac{1}{G(28)}
+\begin{cases}
+0, &amp; T\leq2,\\
+0.15(T-2), &amp; 2&lt;T\leq6,\\
+0.1T, &amp; 6&lt;T\leq20,\\
+G(T), &amp; 20&lt;T\leq28,\\
+G(28), &amp; T&gt;28.
+\end{cases}
+\tag{25}</span></span></p>
+<p>For APSIM denitrification (Thorburn et al., 2010), with the water threshold modified according to <span class="citation" data-cites="Mielenz2016">Mielenz et al. (<a href="#ref-Mielenz2016" role="doc-biblioref">2016</a>)</span>:</p>
+<p><span id="eq-soilminnh4-den-abiotic"><span class="math display">
+\begin{aligned}
+f_{\mathrm{abiot,den}}&amp;=f_{W,\mathrm{den}}f_{T,\mathrm{den}},\\
+f_{W,\mathrm{den}}&amp;=\min\!\left(1,\max\!\left(0,
+\frac{\theta-w_{\mathrm{crit,den}}\theta_{\mathrm{sat}}}
+{\theta_{\mathrm{sat}}-w_{\mathrm{crit,den}}\theta_{\mathrm{sat}}}
+\right)\right),\\
+f_{T,\mathrm{den}}&amp;=0.1\exp(0.046T).
+\end{aligned}
+\tag{26}</span></span></p>
+<p>Here, <span class="math inline">\theta=w\theta_{\mathrm{sat}}</span> and <span class="math inline">w_{\mathrm{crit,den}}</span> is <code>WFPS_crit_den</code>, a fraction below 1. The water factor is zero at or below this threshold and reaches 1 at saturation. This APSIM response differs from the DAISY denitrification branch and is selected only by the <code>APSIM</code> option.</p>
+</section>
+<section id="application-to-layers-and-carbon-turnover" class="level3" data-number="2.3.6">
+<h3 data-number="2.3.6" class="anchored" data-anchor-id="application-to-layers-and-carbon-turnover"><span class="header-section-number">2.3.6</span> Application to layers and carbon turnover</h3>
 <p>For soil layers <span class="math inline">l\geq1</span>, the selected method result is multiplied by the configured layer factor:</p>
 <p><span id="eq-soilminnh4-abiotic-layer"><span class="math display">
 f_{\mathrm{abiot,min},l}
 =f_{\mathrm{method},l}\,\mathtt{Layerfactor}[l].
-\tag{16}</span></span></p>
+\tag{27}</span></span></p>
 <p>For surface residues (layer 0), the code instead uses half the method result of the first soil layer, without multiplying by <code>Layerfactor[1]</code>:</p>
 <p><span id="eq-soilminnh4-abiotic-surface"><span class="math display">
 f_{\mathrm{abiot,min},0}=0.5\,f_{\mathrm{method},1}.
-\tag{17}</span></span></p>
+\tag{28}</span></span></p>
 <p>Mineral-nitrogen limitation (<code>f_Nmin</code>) is supplied separately to the turnover calculations. In soil layers, the tillage factor <code>BBf</code> additionally multiplies the abiotic factor for all transfer processes except <code>biom_som</code>.</p>
 <p>In the current process loop, the stored abiotic factor is also multiplied by <code>f_som_biom</code> when <code>som_biom</code> is reached. Because the same stored value is subsequently used for <code>biom_som</code>, that modifier also carries forward to the final process. These additional adjustments are distinct from the environmental response selected by <code>f_abiot_min_Calcmethod</code>.</p>
 </section>
@@ -4870,7 +5031,7 @@ f_{\mathrm{abiot,min},0}=0.5\,f_{\mathrm{method},1}.
 <div id="tbl-SoilMinNH4States" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4States-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 2: State variables of TSoilMinNH4
+Table 3: State variables of TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4States-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5518,7 +5679,7 @@ Table 2: State variables of TSoilMinNH4
 <div id="tbl-SoilMinNH4Parameters" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Parameters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 3: Parameters of TSoilMinNH4
+Table 4: Parameters of TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Parameters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5842,7 +6003,7 @@ Table 3: Parameters of TSoilMinNH4
 <div id="tbl-SoilMinNH4Variables" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 4: Variables of TSoilMinNH4
+Table 5: Variables of TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Variables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -7696,7 +7857,7 @@ Table 4: Variables of TSoilMinNH4
 <div id="tbl-SoilMinNH4ExternalVariables" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4ExternalVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 5: External variables of TSoilMinNH4
+Table 6: External variables of TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4ExternalVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -7967,7 +8128,7 @@ Table 5: External variables of TSoilMinNH4
 <div id="tbl-SoilMinNH4Options" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Options-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 6: Options of TSoilMinNH4
+Table 7: Options of TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Options-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -8055,7 +8216,7 @@ Table 6: Options of TSoilMinNH4
 <div id="tbl-SoilMinNH4Enumerations" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Enumerations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 7: Enumerations of unit USoilMineralisationNH4.pas
+Table 8: Enumerations of unit USoilMineralisationNH4.pas
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Enumerations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -8132,7 +8293,7 @@ dpm_biom, rpm_biom, som_biom, biom_som
 <div id="tbl-SoilMinNH4Constants" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Constants-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 8: Constants of unit UHumeWheatSoilMinNH4
+Table 9: Constants of unit UHumeWheatSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Constants-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -8252,7 +8413,7 @@ Table 8: Constants of unit UHumeWheatSoilMinNH4
 <div id="tbl-SoilMinNH4Functions" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Functions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 9: Functions of class TSoilMinNH4
+Table 10: Functions of class TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Functions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -8326,7 +8487,7 @@ Table 9: Functions of class TSoilMinNH4
 <div id="tbl-SoilMinNH4Procedures" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-SoilMinNH4Procedures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 10: Procedures of class TSoilMinNH4
+Table 11: Procedures of class TSoilMinNH4
 </figcaption>
 <div aria-describedby="tbl-SoilMinNH4Procedures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -8409,6 +8570,9 @@ Henke, J., Böttcher, U., Neukam, D., Sieling, K., Kage, H., 2008. Evaluation of
 </div>
 <div id="ref-Jenkinson1977b" class="csl-entry" role="listitem">
 Jenkinson, D.S., J.H. Rayner, 1977. The turnover of soil organic matter in some of the rothamstedt classical experiments. Soil Sci. 298–305.
+</div>
+<div id="ref-Mielenz2016" class="csl-entry" role="listitem">
+Mielenz, H., Thorburn, P.J., Scheer, C., Antoni Migliorati, M. de, Grace, P.R., Bell, M.J., 2016. Opportunities for mitigating nitrous oxide emissions in subtropical cereal and fiber cropping systems: A simulation study. Agriculture, Ecosystems <span>&amp;</span> Environment 218, 11–27. <a href="https://doi.org/10.1016/j.agee.2015.11.008">https://doi.org/10.1016/j.agee.2015.11.008</a>
 </div>
 <div id="ref-PETERSEN2005359" class="csl-entry" role="listitem">
 Petersen, B.M., Berntsen, J., Hansen, S., Jensen, L.S., 2005. CN-SIM—a model for the turnover of soil organic matter. I. Long-term carbon and radiocarbon development. Soil Biology and Biochemistry 37, 359–374. https://doi.org/<a href="https://doi.org/10.1016/j.soilbio.2004.08.006">https://doi.org/10.1016/j.soilbio.2004.08.006</a>

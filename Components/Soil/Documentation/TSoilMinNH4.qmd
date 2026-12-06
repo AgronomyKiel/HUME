@@ -129,7 +129,7 @@ The submodel for mineralization of carbon and nitrogen (@Henke2008) was develope
 
 ### Organic pools and decomposition
 
-The mineralization submodel is a simplified modification of the model of Verberne et al. (1990). It represents crop residues and soil organic matter using four organic carbon pools, $C_i$:
+The mineralization submodel is a simplified modification of the model of Verberne et al. (1990). It represents crop residues and soil organic matter using four active organic carbon pools, $C_i$. Inert organic matter (IOM) is listed separately and does not participate in decomposition:
 
 | Pool | Symbol | Description |
 |:--|:--|:--|
@@ -139,13 +139,38 @@ The mineralization submodel is a simplified modification of the model of Verbern
 | RPM | $C_{\mathrm{rpm}}$ | More resistant crop residues |
 | IOM | $C_{\mathrm{iom}}$ | Inert organic matter |
 
-Each pool has a fixed C/N ratio and decomposes according to first-order kinetics:
+The four carbon pools used in the model and their respective carbon to nitrogen (C/N) ratio, decomposition rate coefficient ($k$), and conversion efficiency ($E$) are listed in @tbl-soilminnh4-carbon-pools.
+
+| Pool | C/N ratio | $k$ value [d$^{-1}$] | $E$ [-] |
+|:--|--:|:--|--:|
+| BIOM | 8 | *kBiom_SOM* = 0.007 | 1 |
+| DPM | 6 | *kDPM_Biom* = 0.07 | 0.4 |
+| RPM | 150 | *kRPM_Biom* = 0.03 | 0.3 |
+| SOM | 10 | *kSOM_Biom* = 0.0012 | 0.2 |
+| IOM | 10 | - | - |
+
+: Carbon-pool C/N ratios, decomposition rate coefficients, and conversion efficiencies. {#tbl-soilminnh4-carbon-pools}
+
+Each active pool has a fixed C/N ratio and decomposes according to first-order kinetics:
 
 $$
 \frac{\mathrm{d}C_i}{\mathrm{d}t} = -k_i \cdot C_i \cdot f_{abiot}
 $$ {#eq-soilminnh4-kage-decomposition}
 
 Here, $k_i$ is the decomposition rate coefficient of pool $i$, and $f_{abiot}$ is a dimensionless factor describing abiotic limitations imposed by soil temperature and soil water content ($0 < f < 1$ in the supplied description).
+
+The conversion efficiency $E_i$ is the fraction of decomposed substrate carbon incorporated into microbial biomass. The contribution of substrate pool $i$ to microbial biomass growth is $E_i k_i C_i$ before environmental limitation. Including the abiotic factor gives:
+
+$$
+\left.\frac{\mathrm{d}C_{\mathrm{biom}}}{\mathrm{d}t}\right|_{\mathrm{growth\ from}\ i}
+= E_i k_i C_i f_{abiot}.
+$$ {#eq-soilminnh4-biomass-growth}
+
+Gross microbial biomass growth is the sum of these contributions from DPM, RPM, and SOM. Net biomass change also includes biomass turnover to SOM. The CBiom row describes this turnover, with conversion efficiency 1, rather than a biomass growth contribution. For substrate transfers to biomass, the remaining carbon fraction, $1-E_i$, is released as carbon dioxide.
+
+Net release of carbon dioxide from pool $i$ is therefore:
+ 
+$$\frac{dC{{O}_{2,i}}}{dt}=\left( 1-E_i \right)\cdot k_i\cdot C_i$$ {#eq-co2-release}
 
 The corresponding change in organic nitrogen is obtained by multiplying the carbon change by the pool-specific N/C ratio:
 
@@ -156,6 +181,12 @@ $$
 $$ {#eq-soilminnh4-kage-organic-n}
 
 Here, $\mathrm{CN}_i=C_i/N_i$. With this sign convention, decomposition gives a negative change in pool organic nitrogen. Net release to the mineral nitrogen pool additionally depends on nitrogen demand associated with transfers between organic pools, as described in the preceding nitrogen-turnover equations.
+
+The net change effect on mineral nitrogen from each carbon pool i, $\frac{SMN_{i}}{dt}$, is the sum of the contributions from each organic pool. For a substrate pool $i$, the net contribution to mineral nitrogen is the difference between the nitrogen released by decomposition and the nitrogen immobilized by microbial growth:
+$$\begin{align}
+  & \frac{d{{SMN}_{i }}}{dt}=k_i \cdot C_i\cdot {{\left( \frac{N}{C} \right)}_{s,i}}-k_i\cdot C_{BIOM}\cdot E_i{{\left( \frac{N}{C} \right)}_{BIOM}}  
+\end{align}$$ {#eq-soilminnh4-dmineral-dt}
+
 
 ### Limitation by mineral nitrogen availability
 
@@ -173,6 +204,76 @@ f_{\mathrm{SMN}} =
 $$ {#eq-soilminnh4-kage-smn}
 
 The stated values are $\mathrm{SMN}_{\mathrm{crit}}=2\,\mathrm{kg\ N\ ha^{-1}}$ and $K_{\mathrm{SMN}}=1\,\mathrm{kg\ N\ ha^{-1}}$, each referring to a soil layer of 10 cm thickness. The factor reduces decomposition in addition to abiotic limitation.
+
+### Nitrification
+
+The process of nitrification is calculated as a simple first order reaction:
+
+$$\frac{dNH_4}{dt}=-k_{nit} \cdot [NH_4] \cdot f_{abiot, nit}$$ {#eq-soilminnh4-kage-nitrification}
+
+and influenced by the abiotic factors water and temperature. See @sec-soilminnh4-abiotic-methods for details on the calculation of the abiotic factor.
+
+
+### $N_2O$ emissions {#sec-soilminnh4-n2o}
+
+Nitrous oxide emissions are calculated for each soil layer as the sum of contributions from nitrification and denitrification. The model sums these layer rates to obtain `N2O_flux` and integrates them to obtain cumulative emissions. All nitrogen pools and gas fluxes below are expressed as N mass: pools in $\mathrm{kg\ N\ ha^{-1}}$ and rates in $\mathrm{kg\ N\ ha^{-1}\ d^{-1}}$.
+
+#### Nitrification
+
+Ammonium oxidation follows the first-order reaction in @eq-soilminnh4-kage-nitrification. Writing its gross rate as $J_{\mathrm{nit}}=k_{\mathrm{nit}}f_{\mathrm{abiot,nit}}NH_4$, the fraction $f_{\mathrm{Nloss,nit}}$ (`fr_Nloss_nit`) is lost as gaseous nitrogen. This loss is partitioned between $NO_x$ and $N_2O$ according to Zhou et al. (2010):
+
+$$
+F_{\mathrm{N_2O,nit}}
+=J_{\mathrm{nit}}f_{\mathrm{Nloss,nit}}
+\frac{1}{1+R_{\mathrm{NO_x/N_2O}}},
+\qquad
+R_{\mathrm{NO_x/N_2O}}=\exp(-3.79w+2.73).
+$$ {#eq-soilminnh4-n2o-nitrification}
+
+Here, $w$ is water-filled pore space (WFPS), expressed as a fraction, not a percentage; the ratio decreases as the soil becomes wetter. The complementary $NO_x$ loss is $J_{\mathrm{nit}}f_{\mathrm{Nloss,nit}}R_{\mathrm{NO_x/N_2O}}/(1+R_{\mathrm{NO_x/N_2O}})$. The remaining fraction, $1-f_{\mathrm{Nloss,nit}}$, supplies nitrate.
+
+The abiotic factor represents soil water and temperature effects. Its DAISY formulation follows Hansen et al. (1990); see @sec-soilminnh4-abiotic-nit-den for the response functions and @sec-soilminnh4-abiotic-methods for environmental inputs and method selection.
+
+In `CalcRates`, the gross rate is evaluated as $\min(1,k_{\mathrm{nit}}f_{\mathrm{abiot,nit}})NH_4$. If net mineralization is negative, it is additionally limited to the ammonium pool plus net mineralization before gaseous losses are partitioned.
+
+#### Denitrification
+
+Potential denitrification depends on the carbon dioxide flux from organic-matter respiration (Sigunga et al., 2003). Following the supplied formulation, nitrate availability reduces this potential through Michaelis–Menten kinetics (Heinen, 2006):
+
+$$
+\begin{aligned}
+k_{\mathrm{pot,den}}&=k_{\mathrm{den}}f_{\mathrm{C,den}},\\
+J_{\mathrm{den}}&=k_{\mathrm{pot,den}}
+\frac{NO_3}{K_{\mathrm{m,den}}+NO_3}
+f_{\mathrm{abiot,den}},\\
+F_{\mathrm{N_2O,den}}&=\frac{J_{\mathrm{den}}}{1+R_{\mathrm{N_2/N_2O}}}.
+\end{aligned}
+$$ {#eq-soilminnh4-n2o-denitrification}
+
+Here, $k_{\mathrm{den}}$ and $K_{\mathrm{m,den}}$ correspond to `k_den` and `km_den`. The carbon term $f_{\mathrm{C,den}}$ is the layer respiration flux $F_{\mathrm{CO_2,C}}$ in $\mathrm{kg\ C\ ha^{-1}\ d^{-1}}$, summed over the organic-pool transfer processes (`CO2FlowArr`); it is not a dimensionless limitation factor. This links available carbon to denitrification through simulated mineralization (Hansen et al., 1990).
+
+Water and temperature limitations enter through $f_{\mathrm{abiot,den}}$. The APSIM response of Thorburn et al. (2010), with the critical water-content threshold modified according to @Mielenz2016, is described in @sec-soilminnh4-abiotic-nit-den rather than repeated here.
+
+The partitioning between $N_2$ and $N_2O$ follows the intact-soil relationship of Del Grosso et al. (2000):
+
+$$
+R_{\mathrm{N_2/N_2O}}
+=\max\!\left(0.16k_1,
+ k_1\exp\!\left[-0.8\frac{NO_3}{F_{\mathrm{CO_2,C}}}\right]\right)
+\max\!\left(0.1,1.5w-0.32\right).
+$$ {#eq-soilminnh4-den-gas-ratio}
+
+Thus, the ratio increases with WFPS and respiration and decreases with nitrate availability where the lower bounds are inactive. For $F_{\mathrm{CO_2,C}}<0.0001$, the implementation uses $0.16k_1\max(0.1,1.5w-0.32)$ to avoid division by a near-zero respiration flux. The complementary nitrogen gas flux is $F_{\mathrm{N_2,den}}=J_{\mathrm{den}}R_{\mathrm{N_2/N_2O}}/(1+R_{\mathrm{N_2/N_2O}})$.
+
+The coefficient $k_1$ depends on relative soil gas diffusivity at field capacity, $D_{\mathrm{FC}}$:
+
+$$
+k_1=\max(1.7,38.4-350D_{\mathrm{FC}}),
+\qquad
+D_{\mathrm{FC}}=\frac{\varepsilon_{\mathrm{FC}}^{10/3}}{\phi^2}.
+$$ {#eq-soilminnh4-den-diffusivity}
+
+The diffusivity expression follows Millington and Quirk (1961). Here, $\phi$ is total porosity and $\varepsilon_{\mathrm{FC}}=\phi-\theta_{\mathrm{FC}}$ is air-filled pore space at field capacity, both in $\mathrm{cm^3\ cm^{-3}}$. With a linked soil water model, the implementation uses saturated water content for $\phi$ and the water content at $pF=1.8$ for $\theta_{\mathrm{FC}}$. Without that link, it retains $k_1=25$.
 
 ::: {.callout-note title="Interpretation of the supplied nitrogen-limitation equation"}
 The supplied text writes this response as $\min(1,\max(0,x/(x+K_{\mathrm{SMN}})))$, where $x=\mathrm{SMN}-\mathrm{SMN}_{\mathrm{crit}}$. Applied below the threshold, that expression can be undefined or return a positive factor, contrary to the stated cessation of decomposition. @eq-soilminnh4-kage-smn explicitly implements the stated threshold behavior and retains the supplied response above it. This is a clarification of the description, not a verification of the Pascal implementation.
@@ -339,6 +440,50 @@ $$ {#eq-soilminnh4-mueller-temperature}
 ::: {.callout-warning title="Mueller temperature function in the current code"}
 The denominator contains $(35-T)$. The expression is undefined at 35 °C and becomes negative for $35<T<60$ °C; the function does not bound the returned factor. This documents the current implementation and should be reviewed before interpreting it as a physiological temperature response.
 :::
+
+### Abiotic factors for nitrification and denitrification {#sec-soilminnh4-abiotic-nit-den}
+
+The inputs $T$, $pF$, $w$, and $\theta_{\mathrm{sat}}$ are defined above. Nitrification and denitrification select their methods independently through `f_abiot_nit_Calcmethod` and `f_abiot_den_Calcmethod`. The following responses describe the DAISY nitrification and APSIM denitrification formulations used in the supplied emissions description; other selected methods use their respective process branches.
+
+For DAISY nitrification (Hansen et al., 1990), $f_{\mathrm{abiot,nit}}=f_{W,\mathrm{nit}}f_{T,\mathrm{nit}}$, where:
+
+$$
+f_{W,\mathrm{nit}}=
+\begin{cases}
+1-(1.5-pF)/1.5, & pF<1.5,\\
+1, & 1.5\leq pF<2.5,\\
+1-0.4(pF-2.5), & 2.5\leq pF<5,\\
+0, & pF\geq5.
+\end{cases}
+$$ {#eq-soilminnh4-nit-water}
+
+Using the same $G(T)$ defined for carbon mineralization in the DAISY subsection:
+
+$$
+f_{T,\mathrm{nit}}=\frac{1}{G(28)}
+\begin{cases}
+0, & T\leq2,\\
+0.15(T-2), & 2<T\leq6,\\
+0.1T, & 6<T\leq20,\\
+G(T), & 20<T\leq28,\\
+G(28), & T>28.
+\end{cases}
+$$ {#eq-soilminnh4-nit-temperature}
+
+For APSIM denitrification (Thorburn et al., 2010), with the water threshold modified according to @Mielenz2016:
+
+$$
+\begin{aligned}
+f_{\mathrm{abiot,den}}&=f_{W,\mathrm{den}}f_{T,\mathrm{den}},\\
+f_{W,\mathrm{den}}&=\min\!\left(1,\max\!\left(0,
+\frac{\theta-w_{\mathrm{crit,den}}\theta_{\mathrm{sat}}}
+{\theta_{\mathrm{sat}}-w_{\mathrm{crit,den}}\theta_{\mathrm{sat}}}
+\right)\right),\\
+f_{T,\mathrm{den}}&=0.1\exp(0.046T).
+\end{aligned}
+$$ {#eq-soilminnh4-den-abiotic}
+
+Here, $\theta=w\theta_{\mathrm{sat}}$ and $w_{\mathrm{crit,den}}$ is `WFPS_crit_den`, a fraction below 1. The water factor is zero at or below this threshold and reaches 1 at saturation. This APSIM response differs from the DAISY denitrification branch and is selected only by the `APSIM` option.
 
 ### Application to layers and carbon turnover
 
