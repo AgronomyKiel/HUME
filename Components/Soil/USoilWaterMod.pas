@@ -20,7 +20,6 @@ uses
   System.Diagnostics,
   System.SyncObjs;
 
-
 const
   /// <summary>      delta for changing water contents</summary>
   dWg = 1E-8;
@@ -28,10 +27,10 @@ const
   PsiAirDryness = 20000;
 
 type
-  /// <summary>TTexture_version = (RR, KA);</summary>
+  /// <summary>Enumeration type for choice of Van Genuchten parameter initialisation</summary>
   TVGParsFromTexture = (FromPar, FromTexture);
 
-  /// <summary>type for calculaiton options of evaporation</summary>
+  /// <summary>type for calculation options of evaporation</summary>
   Tact_Evaporation = (red_f, inclExfiltration);
 
   /// <summary>type of model for calculating the parameter 'm' within the van Genuchten model</summary>
@@ -201,8 +200,6 @@ type
     procedure get_delt_iter_max;
     /// <summary>setting up the new state vars</summary>
     procedure set_new_state_vars;
-    /// <summary>calculation of runoff</summary>
-    procedure CalcOverflow;
     /// <summary>Initializes one iterative water-transport calculation.</summary>
     procedure BeginIterativeTransport;
     /// <summary>Completes one iteration and adjusts the internal time step.</summary>
@@ -308,6 +305,12 @@ type
     function getLD(i: integer): TLDClass;
     function GetHorizonIndexForLayer(i: integer): integer;
 
+    /// <summary>Mirrors the current bottom iterate into every FreeFlow helper representation.</summary>
+    procedure SynchronizeFreeFlowBoundary; virtual;
+
+    /// <summary>Redistributes excess water conservatively and updates the crossed interface fluxes.</summary>
+    procedure CalcOverflow;
+
     /// <summary>Limits each layer sink to the water available above the permanent wilting point during the current time step.</summary>
     procedure LimitSinkRatesToAvailableWater; virtual;
 
@@ -355,7 +358,7 @@ type
     /// <summary>previous water contents</summary>
     theta_old: TSoilArray;
     /// <summary>New estimate of water potential [cm]</summary>
-    psi_neu: TSoilArray;
+    psi_new: TSoilArray;
     /// <summary>actual values of water balance for single layers</summary>
     SW_Balance_arr: TSoilArray;
     /// <summary>cumulative values of water balance for single layers</summary>
@@ -405,7 +408,7 @@ type
       fLD6Option: TLDOption;
 
     /// <summary> maximum change of water content in a layer within a time step </summary>
-    max_aenderWG: TPar;
+    max_changeWG: TPar;
     
     /// <summary>maximum change of water content in a layer between two iterations</summary>
     max_IterError: TPar;
@@ -556,7 +559,7 @@ type
     bil_nr: TPar;
     /// <summary>effective rooting deph [cm]</summary>
     Weff: TPar;
-    /// <summary>matric potential at which evaporation declines [hPa]</summary>
+    /// <summary>Matric suction head at which evaporation declines [cm]</summary>
     psi_critEvap: TPar;
     /// <summary>NetRain = precipitation - interception</summary>
     NetRain: TExternV;
@@ -613,8 +616,8 @@ type
 
       WG0_10, WG0_20, WG0_40, WG10_30, WG20_30, WG20_40, WG30_40, WG30_50,
       WG30_120, WG30_100, WG40_60, WG60_80, WG80_100, WG90_110, WG0_100,
-      WG0_120, wg0_90, WG60_100: TVAR;
-    
+      WG0_120, wg0_90, WG60_100, WG10_90, WG10_120: TVAR;
+
     /// <summary>plant available soil water down to effective rooting depth</summary>
     ProzNFK0_Weff: TVAR;
 
@@ -660,7 +663,7 @@ type
     property Opt_TransportAveraging: TTransportAveraging
       read fTransportAveraging write fTransportAveraging;
     property Opt_red_f: Tred_f read fred_f write fred_f;
-    property Opt_maxWGchange: TPar read max_aenderWG write max_aenderWG;
+    property Opt_maxWGchange: TPar read max_changeWG write max_changeWG;
     property Opt_IterError: TPar read max_IterError write max_IterError;
 
     property Opt_Randbed: TLowerBoundaryCondition read LowerBoundaryCondition
@@ -873,6 +876,10 @@ begin
   SetRangeAverage(WG30_120, 4, 12);
   SetRangeAverage(WG30_100, 4, 10);
   SetRangeAverage(WG60_100, 7, 10);
+  SetRangeAverage(WG10_30, 2,3);
+  SetRangeAverage(WG10_90, 2, 9);
+  SetRangeAverage(WG10_120, 2, 12);
+
 end;
 
 /// <summary>returns string for index with leading underscore if index < 10</summary>
@@ -1147,7 +1154,7 @@ var
 begin
   for i := 1 to n_comp + 1 do
   begin
-    psi_neu[i] := psi_arr[i].v;
+    psi_new[i] := psi_arr[i].v;
     theta_new[i] := theta_arr[i].v;
   end;
 end;
@@ -1522,7 +1529,7 @@ begin
     /// <summary>previous water contents</summary>
     theta_old[i] := 0;
     /// <summary>New estimate of water potential [cm]</summary>
-    psi_neu[i] := 0;
+    psi_new[i] := 0;
     SW_Balance_arr[i] := 0;
     cumSW_Balance_arr[i] := 0;
     alpha[i] := 0;
@@ -1745,6 +1752,8 @@ begin
   VarCreate('WG0_120', '[cm3/cm3]', 0.0, false, WG0_120);
   VarCreate('WG0_90', '[cm3/cm3]', 0.0, false, wg0_90);
   VarCreate('WG60_100', '[cm3/cm3]', 0.0, false, WG60_100);
+  VarCreate('WG10_90', '[cm3/cm3]', 0.0, false, wg10_90);
+  VarCreate('WG10_120',  '[cm3/cm3]', 0.0, false, wg10_120);
   VarCreate('ProzNFK0_Weff', '[%]', 0.0, false, ProzNFK0_Weff);
   VarCreate('ProzNFK0_100', '[%]', 0.0, false, ProzNFK0_100);
   VarCreate('ProzNFK0_30', '[%]', 0.0, false, ProzNFK0_30,
@@ -1871,7 +1880,7 @@ begin
   fLD5Option.AddLD;
   fLD6Option.AddLD;
 
-  OptCreate('Untere_Randb', 'freeflow', OptLowerBoundary,
+  OptCreate('LowerBoundaryCondition', 'freeflow', OptLowerBoundary,
     'Option for lower boundary condition, 4 options implemented, constant water content/matrix potential (ConstContent), n_comp + 1 keeps constant, (FreeFlow) (NoFlow)');
   OptLowerBoundary.OptionList.Add('ConstContent');
   OptLowerBoundary.OptionList.Add('NoFlux');
@@ -2091,7 +2100,7 @@ begin
     'minimum time step length for internal calculation');
   ParCreate('Itermax ', '[n]', 7, IterMax,
     'minimum number of iterations before time step is adjusted');
-  ParCreate('Max_aenderWG', '[cm3/cm3]', 0.001, max_aenderWG,
+  ParCreate('Max_aenderWG', '[cm3/cm3]', 0.001, max_changeWG,
     'maximum WChange during one internal time step');
   ParCreate('Max_IterError', '[cm3/cm3]', 0.0001, max_IterError,
     'maximum Change of Water content during one (Picard)-Iteration ');
@@ -2137,7 +2146,7 @@ begin
   ParCreate('Weff', '[cm]', 100, Weff, 'effective rooting deph [cm]');
   ParCreate('PondMax', '[mm]', 10, PondMax,
     'maximum height of ponded Water on Soil Surface');
-  ParCreate('psi_critEvap', '[hPa]', 100.0, psi_critEvap,
+  ParCreate('psi_critEvap', '[cm]', 100.0, psi_critEvap,
     'suction where evaporation switches from potential to transport limited rate');
 end;
 
@@ -2328,6 +2337,7 @@ begin
 
   SetNewPsi_and_Theta_Values;
   SetCompMethod;
+  SynchronizeFreeFlowBoundary;
   SetTransportAveraging;
   CheckForHoriIndexInitialisation;
 
@@ -2439,6 +2449,7 @@ var
   TempFactor: real;
 
 begin
+  SynchronizeFreeFlowBoundary;
   case context of
     ccDiffusion:
       begin
@@ -2450,6 +2461,11 @@ begin
             Ku_arr[i] := max(0, WPar[i].Ku_b_f(max(WPar[i].b_rest, theta_new[i])));
 //          end);
           end;
+        if LowerBoundaryCondition = FreeFlow then
+        begin
+          Dw_arr[n_comp + 1] := Dw_arr[n_comp];
+          Ku_arr[n_comp + 1] := Ku_arr[n_comp];
+        end;
         for i := 2 to n_comp + 1 do
         begin
           avg_Dw[i] := AverageTransportCoefficient(Dw_arr[i - 1],
@@ -2476,10 +2492,15 @@ begin
       begin
         for i := 1 to n_comp + 1 do
         begin
-          c_arr[i] := WPar[i].C_psi_f(psi_neu[i]);
+          c_arr[i] := WPar[i].C_psi_f(psi_new[i]);
           Ku_arr[i] := WPar[i].Ku_b_f(theta_new[i]);
         end;
 
+        if LowerBoundaryCondition = FreeFlow then
+        begin
+          c_arr[n_comp + 1] := c_arr[n_comp];
+          Ku_arr[n_comp + 1] := Ku_arr[n_comp];
+        end;
         for i := 1 to n_comp do
           avg_Ku[i] := AverageTransportCoefficient(Ku_arr[i], Ku_arr[i + 1]);
 
@@ -2520,10 +2541,15 @@ begin
  //         procedure(i: Int64)
           for i := 1 to n_comp + 1 do
           begin
-            c_arr[i] := WPar[i].C_psi_f(psi_neu[i]);
-            Ku_arr[i] := WPar[i].Ku_psi_f(psi_neu[i]);
+            c_arr[i] := WPar[i].C_psi_f(max(0.0, psi_new[i]));
+            Ku_arr[i] := WPar[i].Ku_psi_f(max(0.0, psi_new[i]));
 //          end);
           end;
+        if LowerBoundaryCondition = FreeFlow then
+        begin
+          c_arr[n_comp + 1] := c_arr[n_comp];
+          Ku_arr[n_comp + 1] := Ku_arr[n_comp];
+        end;
         avg_Ku[0] := AverageTransportCoefficient(WPar[1].Ks, Ku_arr[1]);
 
  //       TParallel.For(1, n_comp,
@@ -2672,7 +2698,7 @@ begin
     for i := 1 to n_comp + 1 do
     begin
       theta_new[i] := theta_arr[i].v; // set back to old values
-      psi_neu[i] := psi_arr[i].v;
+      psi_new[i] := psi_arr[i].v;
     end;
     last_iter := iter;
     iter := 0;
@@ -2723,7 +2749,7 @@ begin
   global_iter.v := global_iter.v + total_iter;
   total_iter := 0;
   if max(MaxActChangeSWC, NetRain.v * dt.v / (Thick[1] * 10)) <> 0.0 then
-    dt_neu := (dt.v*max_aenderWG.v / max(MaxActChangeSWC,
+    dt_neu := (dt.v*max_changeWG.v / max(MaxActChangeSWC,
       NetRain.v * dt.v / (Thick[1] * 10)));
   dt_neu_flow := 1E5 * max_flow_ratio;
   if dt_neu > dt_neu_flow then
@@ -2769,9 +2795,24 @@ begin
 
 end;
 
+procedure TSoilWaterMod.SynchronizeFreeFlowBoundary;
+begin
+  if LowerBoundaryCondition <> FreeFlow then
+    exit;
+  if fCompMethod = Diffusion then
+    psi_new[n_comp] := WPar[n_comp].psi_b_f(theta_new[n_comp]);
+  theta_new[n_comp + 1] := theta_new[n_comp];
+  psi_new[n_comp + 1] := psi_new[n_comp];
+  /// <summary>Keep accepted-state and trial-state representations separate during iteration.</summary>
+  theta_arr[n_comp + 1].v := theta_arr[n_comp].v;
+  psi_arr[n_comp + 1].v := psi_arr[n_comp].v;
+  WAmount[n_comp + 1].v := theta_arr[n_comp].v * Thick[n_comp + 1];
+end;
+
 procedure TSoilWaterMod.BeginIterativeTransport;
 begin
   get_water_contents;
+  SynchronizeFreeFlowBoundary;
   get_new_dt;
   LimitSinkRatesToAvailableWater;
   success := false;
@@ -2806,70 +2847,59 @@ end;
 
 procedure TSoilWaterMod.FinishIteration;
 begin
+  SynchronizeFreeFlowBoundary;
   get_delt_iter_max;
   UpdateDebugForm;
   adjust_dt;
+  SynchronizeFreeFlowBoundary;
 end;
 
 procedure TSoilWaterMod.FinishIterativeTransport(ApplyOverflow: Boolean);
 begin
   if ApplyOverflow then
     CalcOverflow;
+  SynchronizeFreeFlowBoundary;
   GetWaterBalance;
   set_new_state_vars;
 end;
 
 procedure TSoilWaterMod.CalcOverflow;
-
 var
-  i: integer;
-  Overflow, maxstorage: real;
-  layer: byte;
-
+  i, layer: integer;
+  Overflow, Stored, Capacity, FluxCorrection: real;
+  Before: TSoilArray;
 begin
+  /// <summary>Redistribute excess water upward, then correct every crossed interface from storage changes.</summary>
+  Before := theta_new;
   for i := n_comp downto start do
   begin
-    if theta_new[i] > WPar[i].b_sat then
+    Overflow := max(0.0, (theta_new[i] - WPar[i].b_sat) * Thick[i]);
+    if Overflow > 0.0 then
     begin
-      Overflow := (theta_new[i] - WPar[i].b_sat) * Thick[i]; // [cm]
-      // save overshooting amount of water
       theta_new[i] := WPar[i].b_sat;
-      psi_neu[i] := 0;
-      WflowInt_arr[i].v := WflowInt_arr[i].v - Overflow / dt.v; // [cm/d]
+      psi_new[i] := 0.0;
       layer := i - 1;
-      // start with the layer above the layer where overflow occurred
-      repeat
-        if layer >= 1 then
+      while (layer >= start) and (Overflow > 0.0) do
+      begin
+        Capacity := max(0.0, (WPar[layer].b_sat - theta_new[layer]) * Thick[layer]);
+        Stored := min(Overflow, Capacity);
+        if Stored > 0.0 then
         begin
-          if theta_new[layer] < WPar[layer].b_sat then
-          begin // water capacity available?
-            maxstorage := (WPar[layer].b_sat - theta_new[layer]) * Thick[layer];
-            // [cm]
-            // how much?
-            if Overflow > maxstorage then
-            begin // everything fits in this layer ?
-              theta_new[layer] := WPar[layer].b_sat;
-              psi_neu[layer] := 0.0;
-              WflowInt_arr[layer].v := WflowInt_arr[layer].v -
-                maxstorage / dt.v;
-              Overflow := Overflow - maxstorage;
-            end
-            else // all fits into this layer
-            begin
-              theta_new[layer] := theta_new[layer] + Overflow / Thick[layer];
-              psi_neu[layer] := WPar[layer].psi_b_f(theta_new[layer]);
-              // increase water content
-              Overflow := 0.0;
-            end;
-          end;
-          dec(layer);
+          theta_new[layer] := theta_new[layer] + Stored / Thick[layer];
+          psi_new[layer] := WPar[layer].psi_b_f(theta_new[layer]);
+          Overflow := Overflow - Stored;
         end;
-      until (layer = 0) or (Overflow <= 0);
-      // all overflow distributed or surface layer reached ...
-      if Overflow > 0 then
-        PondedWater.c := PondedWater.c + Overflow * 10 * dt.v;
+        dec(layer);
+      end;
+      /// <summary>Overflow is an amount in cm, added immediately to surface storage in mm.</summary>
+      PondedWater.v := PondedWater.v + Overflow * 10.0;
     end;
-
+  end;
+  FluxCorrection := 0.0;
+  for i := n_comp downto start do
+  begin
+    FluxCorrection := FluxCorrection + (theta_new[i] - Before[i]) * Thick[i] / dt.v;
+    WflowInt_arr[i].v := WflowInt_arr[i].v + FluxCorrection;
   end;
 end;
 
@@ -3047,26 +3077,10 @@ begin
     if self.Opt_CompMethod = Diffusion then
       psi_arr[i].v := WPar[i].psi_b_f(theta_arr[i].v)
     else
-      psi_arr[i].v := psi_neu[i];
+      psi_arr[i].v := psi_new[i];
     WAmount[i].v := theta_arr[i].v * Thick[i];
   end;
-  if LowerBoundaryCondition = FreeFlow then
-  begin
-    if Opt_CompMethod = Diffusion then
-    begin
-      theta_arr[n_comp + 1].v := theta_new[n_comp];
-      psi_arr[n_comp + 1].v := WPar[n_comp].psi_b_f(theta_arr[n_comp].v);
-      theta_new[n_comp + 1] := theta_arr[n_comp].v;
-      WAmount[n_comp + 1].v := theta_arr[n_comp + 1].v * Thick[n_comp + 1];
-    end
-    else
-    begin
-      psi_arr[n_comp + 1].v := psi_arr[n_comp].v;
-      theta_arr[n_comp + 1].v := WPar[n_comp].b_psi_f(psi_arr[n_comp + 1].v);
-      psi_neu[n_comp + 1] := psi_arr[n_comp + 1].v;
-      theta_new[n_comp + 1] := theta_arr[n_comp + 1].v;
-    end;
-  end;
+  SynchronizeFreeFlowBoundary;
 end;
 
 procedure TSoilWaterMod.UpperBoundaryCondition;
@@ -3089,7 +3103,7 @@ begin
   if MaxFlow1 > 0 then
   begin
     psi_top := -PondedWater.v / 10; // tension including ponded water [cm]
-    MaxInfil := 2.0 * avg_Ku[1] * ((psi_neu[1] - psi_top) / Thick[1]) +
+    MaxInfil := 2.0 * avg_Ku[1] * ((psi_new[1] - psi_top) / Thick[1]) +
       avg_Ku[1];
   end;
 
@@ -3152,20 +3166,25 @@ var
     bzw. eine 0-Gradienten Randbedingung vorgegeben }
 
   begin
-    if (LowerBoundaryCondition = ConstContent) or
-      (LowerBoundaryCondition = Groundwatertable) or
-      (LowerBoundaryCondition = FreeFlow) then
+    if LowerBoundaryCondition = FreeFlow then
+      B_vektor[act_n_comp] := theta_arr[act_n_comp].v +
+        (Ku_fact[act_n_comp] - Ku_fact[act_n_comp + 1] -
+         Sink_arr[act_n_comp].v * dt.v) / Thick[act_n_comp]
+    else if (LowerBoundaryCondition = ConstContent) or
+      (LowerBoundaryCondition = Groundwatertable) then
       { Gehalts-Randbedingungen }
       B_vektor[act_n_comp] := theta_arr[act_n_comp].v + Ku_fact[act_n_comp] /
-        Thick[act_n_comp] - Ku_fact[act_n_comp + 1] / Thick[act_n_comp + 1] +
+        Thick[act_n_comp] - Ku_fact[act_n_comp + 1] / Thick[act_n_comp] +
         Dw_fact[act_n_comp + 1] * theta_arr[act_n_comp + 1].v /
-        Thick[act_n_comp + 1] - Sink_arr[act_n_comp].v * dt.v /
+        Thick[act_n_comp] - Sink_arr[act_n_comp].v * dt.v /
         Thick[act_n_comp]
     else if (LowerBoundaryCondition = NoFlow) then
-      { no-flow flux boundary condition }
+    begin
+      /// <summary>No lower-interface transport contributes to the closed bottom control volume.</summary>
+      WflowInt_arr[n_comp + 1].v := 0.0;
       B_vektor[n_comp] := theta_arr[n_comp].v + Ku_fact[n_comp] / Thick[n_comp]
-        - WflowInt_arr[n_comp + 1].v / Thick[n_comp] - Sink_arr[n_comp].v * dt.v
-        / Thick[n_comp]
+        - Sink_arr[n_comp].v * dt.v / Thick[n_comp];
+    end
     else if ShowWarnings then
 
 {$IFNDEF NONVISUAL}
@@ -3174,11 +3193,14 @@ var
       writeln('Lower Boundary not defined!');
 {$ENDIF}
     lower[act_n_comp] := -Dw_fact[act_n_comp] / Thick[act_n_comp];
-    diag[act_n_comp] := Dw_fact[act_n_comp] / Thick[act_n_comp] +
-      Dw_fact[act_n_comp + 1] / Thick[act_n_comp + 1] + 1.0;
+    diag[act_n_comp] := Dw_fact[act_n_comp] / Thick[act_n_comp] + 1.0;
+    if (LowerBoundaryCondition = ConstContent) or
+      (LowerBoundaryCondition = Groundwatertable) then
+      diag[act_n_comp] := diag[act_n_comp] +
+        Dw_fact[act_n_comp + 1] / Thick[act_n_comp];
   end;
 
-  procedure Loesung_Gleichungssystem;
+  procedure solve_equation_system;
   var
     i: byte;
   begin
@@ -3225,6 +3247,15 @@ var
     PondDischargeRate: real;
     i: byte;
   begin
+    if LowerBoundaryCondition = NoFlow then
+    begin
+      /// <summary>Retain internal redistribution fluxes while closing only the bottom interface.</summary>
+      for i := 2 to n_comp do
+        WflowInt_arr[i].v := avg_Dw[i] * (theta_new[i - 1] - theta_new[i]) /
+          Dist[i - 1] + avg_Ku[i];
+      WflowInt_arr[n_comp + 1].v := 0.0;
+    end;
+
     if (LowerBoundaryCondition = ConstContent) or
       (LowerBoundaryCondition = FreeFlow) then
     begin
@@ -3295,7 +3326,7 @@ begin { procedure Diffwater_solut }
     UpperBoundaryCondition;
     MainLoop;
     LowerBoundary;
-    Loesung_Gleichungssystem;
+    solve_equation_system;
     FinishIteration;
   until (success);
   Find_flows;
@@ -3312,7 +3343,7 @@ var
   /// <summary>Returns the modified-Picard pressure base including the nonlinear storage correction.</summary>
   function StorageCorrectedPsi(const LayerIndex: integer): real;
   begin
-    result := psi_neu[LayerIndex];
+    result := psi_new[LayerIndex];
     if c_arr[LayerIndex] < 0.0 then
       result := result + (theta_arr[LayerIndex].v - theta_new[LayerIndex]) /
         c_arr[LayerIndex];
@@ -3339,7 +3370,7 @@ var
     if MaxFlow1 > 0 then
     begin
       psi_top := -PondedWater.v / 10; // tension including ponded water [cm]
-      MaxInfil := 2.0 * avg_Ku[0] * ((psi_neu[1] - psi_top) / Thick[1]) +
+      MaxInfil := 2.0 * avg_Ku[0] * ((psi_new[1] - psi_top) / Thick[1]) +
         avg_Ku[0];
       if MaxFlow1 > MaxInfil then
       begin
@@ -3348,7 +3379,7 @@ var
       end;
     end;
 
-    if (psi_neu[1] > PsiAirDryness) then
+    if (psi_new[1] > PsiAirDryness) then
     begin
       dry := true;
       psi_top := PsiAirDryness;
@@ -3423,15 +3454,18 @@ var
     if LowerBoundaryCondition = Groundwatertable then
     begin
       BoundaryPsi := 0.0;
-      psi_neu[BoundaryLayer + 1] := BoundaryPsi;
+      psi_new[BoundaryLayer + 1] := BoundaryPsi;
       theta_new[BoundaryLayer + 1] := WPar[BoundaryLayer + 1].b_sat;
     end
     else
       BoundaryPsi := psi_arr[BoundaryLayer + 1].v;
 
-    if (LowerBoundaryCondition = ConstContent) or
-      (LowerBoundaryCondition = Groundwatertable) or
-      (LowerBoundaryCondition = FreeFlow) then
+    if LowerBoundaryCondition = FreeFlow then
+      B_vektor[BoundaryLayer] := StorageCorrectedPsi(BoundaryLayer) +
+        P[BoundaryLayer] * (avg_Ku[BoundaryLayer - 1] - avg_Ku[BoundaryLayer] -
+        Sink_arr[BoundaryLayer].v)
+    else if (LowerBoundaryCondition = ConstContent) or
+      (LowerBoundaryCondition = Groundwatertable) then
     begin
       { Gehalts-Randbedingungen }
       B_vektor[BoundaryLayer] := StorageCorrectedPsi(BoundaryLayer) +
@@ -3459,6 +3493,9 @@ var
     diag[BoundaryLayer] := -wf[BoundaryLayer] * P[BoundaryLayer] *
       kf[BoundaryLayer - 1] - wf[BoundaryLayer] * P[BoundaryLayer] *
       kf[BoundaryLayer] + 1;
+    if LowerBoundaryCondition = FreeFlow then
+      diag[BoundaryLayer] := 1.0 - wf[BoundaryLayer] * P[BoundaryLayer] *
+        kf[BoundaryLayer - 1];
     upper[BoundaryLayer] := 0.0;
   end;
 
@@ -3485,8 +3522,8 @@ var
     for i := act_n_comp downto start do
     begin
       last_iter_theta[i] := theta_new[i];
-      psi_neu[i] := max(0, B_vektor[i]);
-      theta_new[i] := WPar[i].b_psi_f(psi_neu[i]);
+      psi_new[i] := max(0, B_vektor[i]);
+      theta_new[i] := WPar[i].b_psi_f(psi_new[i]);
       if ShowWarnings then
       begin
         if theta_new[i] < 1E-20 then
@@ -3517,7 +3554,7 @@ var
   begin
     for i := 2 to n_comp + 1 do
       WflowInt_arr[i].v := wf[i] * avg_Ku[i - 1] *
-        ((psi_neu[i] - psi_neu[i - 1]) / Dist[i - 1]) + avg_Ku[i - 1];
+        ((psi_new[i] - psi_new[i - 1]) / Dist[i - 1]) + avg_Ku[i - 1];
 
     if wet then
     begin // inflow higher than max. infiltration, infiltration is at its maximum value
@@ -3557,7 +3594,7 @@ var
       begin
         GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) * Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
-        psi_neu[i] := 0.0;
+        psi_new[i] := 0.0;
       end;
 
       for i := act_n_comp + 2 to n_comp + 1 do
@@ -3570,7 +3607,7 @@ begin { procedure Richardswater_solut }
   repeat
     if LowerBoundaryCondition = Groundwatertable then
     begin
-      psi_neu[act_n_comp + 1] := 0.0;
+      psi_new[act_n_comp + 1] := 0.0;
       theta_new[act_n_comp + 1] := WPar[act_n_comp + 1].b_sat;
     end;
     CalcConductivities(ccRichardsMixed, true, false);
@@ -3611,7 +3648,7 @@ var
     if MaxFlow1 > 0.0 then
     begin
       psi_top := -PondedWater.v / 10.0;
-      MaxInfil := SurfaceKf * (psi_neu[1] - psi_top) + avg_Ku[0];
+      MaxInfil := SurfaceKf * (psi_new[1] - psi_top) + avg_Ku[0];
       if MaxFlow1 > MaxInfil then
       begin
         wet := true;
@@ -3619,7 +3656,7 @@ var
       end;
     end;
 
-    if psi_neu[1] > PsiAirDryness then
+    if psi_new[1] > PsiAirDryness then
     begin
       dry := true;
       psi_top := PsiAirDryness;
@@ -3629,7 +3666,7 @@ var
     begin
       Res[1] := MaxFlow1 / Thick[1]
         - avg_Ku[1] / (Thick[1] * Dist[1]) *
-          (psi_neu[2] - psi_neu[1])
+          (psi_new[2] - psi_new[1])
         - avg_Ku[1] / Thick[1]
         - (theta_new[1] - theta_arr[1].v) / dt.v
         - Sink_arr[1].v / Thick[1];
@@ -3641,10 +3678,10 @@ var
     end
     else
     begin
-      Res[1] := SurfaceKf / Thick[1] * (psi_neu[1] - psi_top)
+      Res[1] := SurfaceKf / Thick[1] * (psi_new[1] - psi_top)
         + avg_Ku[0] / Thick[1]
         - avg_Ku[1] / (Thick[1] * Dist[1]) *
-          (psi_neu[2] - psi_neu[1])
+          (psi_new[2] - psi_new[1])
         - avg_Ku[1] / Thick[1]
         - (theta_new[1] - theta_arr[1].v) / dt.v
         - Sink_arr[1].v / Thick[1];
@@ -3662,9 +3699,9 @@ var
     for i := start + 1 to act_n_comp - 1 do
     begin
       Res[i] := avg_Ku[i - 1] / (Thick[i] * Dist[i - 1]) *
-        (psi_neu[i] - psi_neu[i - 1]) // inflow from upper layer
+        (psi_new[i] - psi_new[i - 1]) // inflow from upper layer
         - avg_Ku[i] / (Thick[i] * Dist[i]) *
-          (psi_neu[i + 1] - psi_neu[i]) // outflow to lower layer
+          (psi_new[i + 1] - psi_new[i]) // outflow to lower layer
         + (avg_Ku[i - 1] - avg_Ku[i]) / Thick[i] // gravitational flows
         - (theta_new[i] - theta_arr[i].v) / dt.v // soil water change
         - Sink_arr[i].v / Thick[i]; // sink term
@@ -3682,19 +3719,30 @@ var
     BoundaryLayer := act_n_comp;
     if LowerBoundaryCondition = Groundwatertable then
     begin
-      psi_neu[BoundaryLayer + 1] := 0.0;
+      psi_new[BoundaryLayer + 1] := 0.0;
       theta_new[BoundaryLayer + 1] := WPar[BoundaryLayer + 1].b_sat;
     end;
-    if (LowerBoundaryCondition = ConstContent) or
-      (LowerBoundaryCondition = Groundwatertable) or
-      (LowerBoundaryCondition = FreeFlow) then
+    if LowerBoundaryCondition = FreeFlow then
+    begin
+      Res[BoundaryLayer] := avg_Ku[BoundaryLayer - 1] /
+        (Thick[BoundaryLayer] * Dist[BoundaryLayer - 1]) *
+        (psi_new[BoundaryLayer] - psi_new[BoundaryLayer - 1]) +
+        (avg_Ku[BoundaryLayer - 1] - avg_Ku[BoundaryLayer]) / Thick[BoundaryLayer] -
+        (theta_new[BoundaryLayer] - theta_arr[BoundaryLayer].v) / dt.v -
+        Sink_arr[BoundaryLayer].v / Thick[BoundaryLayer];
+      alpha[BoundaryLayer] := avg_Ku[BoundaryLayer - 1] /
+        (Dist[BoundaryLayer - 1] * Thick[BoundaryLayer]);
+      beta[BoundaryLayer] := c_arr[BoundaryLayer] / dt.v - alpha[BoundaryLayer];
+    end
+    else if (LowerBoundaryCondition = ConstContent) or
+      (LowerBoundaryCondition = Groundwatertable) then
     begin
       // Prescribed pressure head in the additional boundary compartment.
       Res[BoundaryLayer] := avg_Ku[BoundaryLayer - 1] /
         (Thick[BoundaryLayer] * Dist[BoundaryLayer - 1]) *
-        (psi_neu[BoundaryLayer] - psi_neu[BoundaryLayer - 1])
+        (psi_new[BoundaryLayer] - psi_new[BoundaryLayer - 1])
         - avg_Ku[BoundaryLayer] / (Thick[BoundaryLayer] * Dist[BoundaryLayer]) *
-          (psi_neu[BoundaryLayer + 1] - psi_neu[BoundaryLayer])
+          (psi_new[BoundaryLayer + 1] - psi_new[BoundaryLayer])
         + (avg_Ku[BoundaryLayer - 1] - avg_Ku[BoundaryLayer]) / Thick[BoundaryLayer]
         - (theta_new[BoundaryLayer] - theta_arr[BoundaryLayer].v) / dt.v
         - Sink_arr[BoundaryLayer].v / Thick[BoundaryLayer];
@@ -3709,7 +3757,7 @@ var
       // Zero lower-boundary flux.
       Res[BoundaryLayer] := avg_Ku[BoundaryLayer - 1] /
         (Thick[BoundaryLayer] * Dist[BoundaryLayer - 1]) *
-        (psi_neu[BoundaryLayer] - psi_neu[BoundaryLayer - 1])
+        (psi_new[BoundaryLayer] - psi_new[BoundaryLayer - 1])
         + avg_Ku[BoundaryLayer - 1] / Thick[BoundaryLayer]
         - (theta_new[BoundaryLayer] - theta_arr[BoundaryLayer].v) / dt.v
         - Sink_arr[BoundaryLayer].v / Thick[BoundaryLayer];
@@ -3748,8 +3796,8 @@ var
     for i := act_n_comp downto start do
     begin
       last_iter_theta[i] := theta_new[i];
-      psi_neu[i] := max(0, psi_neu[i] + Res[i]);
-      theta_new[i] := WPar[i].b_psi_f(psi_neu[i]);
+      psi_new[i] := max(0, psi_new[i] + Res[i]);
+      theta_new[i] := WPar[i].b_psi_f(psi_new[i]);
       if ShowWarnings and (theta_new[i] < 1E-20) then
       begin
 {$IFNDEF NONVISUAL}
@@ -3772,13 +3820,13 @@ var
   begin
     for i := 2 to n_comp + 1 do
       WflowInt_arr[i].v := avg_Ku[i - 1] *
-        ((psi_neu[i] - psi_neu[i - 1]) / Dist[i - 1] + 1);
+        ((psi_new[i] - psi_new[i - 1]) / Dist[i - 1] + 1);
 
     if wet then
       WflowInt_arr[1].v := MaxInfil
     else if dry then
       WflowInt_arr[1].v := 2.0 * avg_Ku[0] / Thick[1] *
-        (psi_neu[1] - psi_top) + avg_Ku[0]
+        (psi_new[1] - psi_top) + avg_Ku[0]
     else
       WflowInt_arr[1].v := MaxFlow1;
 
@@ -3818,7 +3866,7 @@ var
         GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) *
           Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
-        psi_neu[i] := 0.0;
+        psi_new[i] := 0.0;
       end;
 
       for i := act_n_comp + 2 to n_comp + 1 do
@@ -3831,7 +3879,7 @@ begin { procedure Mixedwater_solut }
   repeat
     if LowerBoundaryCondition = Groundwatertable then
     begin
-      psi_neu[act_n_comp + 1] := 0.0;
+      psi_new[act_n_comp + 1] := 0.0;
       theta_new[act_n_comp + 1] := WPar[act_n_comp + 1].b_sat;
     end;
     CalcConductivities(ccRichardsMixed, false, true);
@@ -3850,13 +3898,17 @@ procedure TSoilWaterMod.MixedHydruswater_solut;
 
 var
   result: byte;
-  i: integer;
-  psi_top, MaxFlow1: real;
+  i, IterationLimit: integer;
+  psi_top, MaxFlow1, Extraction, TotalThickness, BalanceResidual, PreviousResidual, MinimumStep: real;
+  InitiallySaturated, HoldBoundary: Boolean;
+  CurrentResidual: TSoilArray;
 
   procedure CalcUpperBoundary;
 
   var
     i: integer;
+    FullySaturated: Boolean;
+    RequiredInflow: real;
 
     { To prevent invalid function calls, first check whether a decline of the
       water content below the residual water content b_rest or a rise above the
@@ -3872,10 +3924,10 @@ var
     MaxFlow1 := DayFlow1 + 0.1 * PondedWater.v / dt.v;
     // maximum possible water influx rate [cm/d]
 
+    psi_top := -PondedWater.v / 10;
     if MaxFlow1 > 0 then
     begin
-      psi_top := -PondedWater.v / 10; // tension including ponded water [cm]
-      MaxInfil := 2.0 * avg_Ku[0] * ((psi_neu[1] - psi_top) / Thick[1]) +
+      MaxInfil := 2.0 * avg_Ku[0] * ((psi_new[1] - psi_top) / Thick[1]) +
         avg_Ku[0];
       if MaxFlow1 > MaxInfil then
       begin
@@ -3883,166 +3935,89 @@ var
         WflowInt_arr[1].v := MaxInfil;
       end;
     end;
-    if (psi_neu[1] > PsiAirDryness) then
+    /// <summary>When storage capacity vanishes, a supplied saturated column needs a surface pressure reference.</summary>
+    FullySaturated := LowerBoundaryCondition in [NoFlow, FreeFlow];
+    RequiredInflow := 0.0;
+    if LowerBoundaryCondition = FreeFlow then
+      RequiredInflow := avg_Ku[act_n_comp];
+    for i := 1 to act_n_comp do
+    begin
+      FullySaturated := FullySaturated and (theta_new[i] >= WPar[i].b_sat - 1E-12);
+      RequiredInflow := RequiredInflow + Sink_arr[i].v;
+    end;
+    if FullySaturated and (MaxFlow1 >= RequiredInflow) then
+    begin
+      wet := true;
+      MaxInfil := RequiredInflow;
+    end;
+    if (psi_new[1] > PsiAirDryness) then
     begin
       dry := true;
       psi_top := PsiAirDryness;
     end;
 
-    if not(wet or dry) then // Wassergehalte im erlaubten Rahmen
-    begin
-
-      Res[1] := psi_neu[1] * P[1] + MaxFlow1 // Fluxcondition, known
-        - avg_Ku[1] // gravitational flow induced to second layer
-        - (theta_new[1] - theta_arr[1].v) * Thick[1] / dt.v // soil water change
-        - Sink_arr[1].v; // sink
-      alpha[1] := 0.0;
-      beta[1] := P[1] - kf[1];
-      gamma[1] := kf[1];
-
-    end
-    else
-    begin // fixed tension on soil surface
-
-      Res[1] := psi_neu[1] * P[1] + avg_Ku[0] - avg_Ku[1] // gravitational flows
-        + psi_top * kf[0] - (theta_new[1] - theta_arr[1].v) * Thick[1] / dt.v
-      // soil water change
-        - Sink_arr[1].v; // sink term
-      alpha[1] := 0.0;
-      beta[1] := P[1] - kf[0] - kf[1];
-      gamma[1] := kf[1];
-    end;
   end;
 
-  procedure CalcMainLayers;
-  var
-    i: integer;
-  begin
-
-//    TParallel.For(start + 1, n_comp - 1,
-//      procedure(i: Int64)
-    for I := start + 1 to act_n_comp - 1 do
-      begin
-        Res[i] := psi_neu[i] * P[i] + avg_Ku[i - 1] - avg_Ku[i]
-        // gravitational flows
-          - (theta_new[i] - theta_arr[i].v) * Thick[i] / dt.v
-        // soil water change
-          - Sink_arr[i].v; // sink term
-        alpha[i] := kf[i - 1];
-        beta[i] := P[i] - kf[i - 1] - kf[i];
-        gamma[i] := kf[i];
-      end;
-
-
-  end;
-
-  procedure CalcLowerBoundary;
-  var
-    BoundaryLayer: integer;
-
-  { In diesem Fall ist ein vorgegebener unterer Wassergehalt,
-    bzw. eine 0-Gradienten Randbedingung vorgegeben }
-
-  begin
-    BoundaryLayer := act_n_comp;
-    if LowerBoundaryCondition = Groundwatertable then
-    begin
-      psi_neu[BoundaryLayer + 1] := 0.0;
-      theta_new[BoundaryLayer + 1] := WPar[BoundaryLayer + 1].b_sat;
-    end;
-    if (LowerBoundaryCondition = ConstContent) or
-      (LowerBoundaryCondition = Groundwatertable) or
-      (LowerBoundaryCondition = FreeFlow) then
-    begin
-      { Gehalts-Randbedingungen }
-      Res[BoundaryLayer] := psi_neu[BoundaryLayer] * P[BoundaryLayer] + avg_Ku[BoundaryLayer - 1]
-      // gravitational inflow
-        - avg_Ku[BoundaryLayer] // gravitational outflow
-        - kf[BoundaryLayer] * psi_neu[BoundaryLayer + 1]
-      // tension induce flow to bottom layer
-        - (theta_new[BoundaryLayer] - theta_arr[BoundaryLayer].v) * Thick[BoundaryLayer] / dt.v
-      // water balance term
-        - Sink_arr[BoundaryLayer].v;
-
-      beta[BoundaryLayer] := P[BoundaryLayer] - kf[BoundaryLayer - 1]
-      // tension induced inflow from upper layer
-        - kf[BoundaryLayer]; // tension induce i
-
-    end
-    else if (LowerBoundaryCondition = NoFlow) then
-    begin
-      // no-flow flux boundary condition }
-      Res[BoundaryLayer] := psi_neu[BoundaryLayer] * P[BoundaryLayer] + avg_Ku[BoundaryLayer - 1] -
-        (theta_new[BoundaryLayer] - theta_arr[BoundaryLayer].v) * Thick[BoundaryLayer] / dt.v -
-        Sink_arr[BoundaryLayer].v;
-      beta[BoundaryLayer] := P[BoundaryLayer] - kf[BoundaryLayer - 1];
-
-    end
-    else if ShowWarnings then
-
-{$IFNDEF NONVISUAL}
-      showmessage('Lower Boundary not defined!');
-
-{$ELSE}
-      writeln('Lower Boundary not defined!');
-{$ENDIF}
-    alpha[BoundaryLayer] := kf[BoundaryLayer - 1];
-    gamma[BoundaryLayer] := 0.0;
-
-    { B_vektor[BoundaryLayer] := psi_arr[BoundaryLayer].v + P[BoundaryLayer] *
-      (avg_Ku[BoundaryLayer - 1] - avg_Ku[BoundaryLayer]) - psi_arr[BoundaryLayer + 1].v * kf
-      [BoundaryLayer] * P[BoundaryLayer] - Sink_arr[BoundaryLayer].v * P[BoundaryLayer];
-      lower[BoundaryLayer] := kf[BoundaryLayer - 1] * P[BoundaryLayer];
-      diag[BoundaryLayer] := -P[BoundaryLayer] * kf[BoundaryLayer - 1] - P[BoundaryLayer] * kf[BoundaryLayer] + 1; }
-  end;
+  function WaterBalanceResidual: real; forward;
 
   procedure SolveEquationSystem;
   var
-    i: byte;
-    c: real; // specific soil water capacity [1/cm])
+    i, j, Backtrack: integer;
+    PreviousPsi, PreviousTheta, SolvedPsi, BaseResidual: TSoilArray;
+    Damping, TrialResidual, Perturbation: real;
   begin
+    PreviousPsi := psi_new;
+    PreviousTheta := theta_new;
+    BaseResidual := CurrentResidual;
+    /// <summary>Differentiate the conservative residual, including conductivity changes. Hold the active surface condition fixed during differentiation.</summary>
+    HoldBoundary := true;
+    alpha[start] := 0.0;
+    gamma[act_n_comp] := 0.0;
+    for j := start to act_n_comp do
+    begin
+      Perturbation := max(1E-5, abs(PreviousPsi[j]) * 1E-6);
+      if PreviousPsi[j] <= 0.0 then
+        Perturbation := -Perturbation;
+      psi_new[j] := PreviousPsi[j] + Perturbation;
+      theta_new[j] := WPar[j].b_psi_f(max(0.0, psi_new[j]));
+      TrialResidual := WaterBalanceResidual;
+      beta[j] := -(CurrentResidual[j] - BaseResidual[j]) / Perturbation;
+      if j > start then
+        gamma[j - 1] := -(CurrentResidual[j - 1] - BaseResidual[j - 1]) / Perturbation;
+      if j < act_n_comp then
+        alpha[j + 1] := -(CurrentResidual[j + 1] - BaseResidual[j + 1]) / Perturbation;
+      psi_new := PreviousPsi;
+      theta_new := PreviousTheta;
+    end;
+    HoldBoundary := false;
+    /// <summary>Water-content residuals provide a consistent row scaling for the pressure Jacobian.</summary>
+    Res := BaseResidual;
     result := trdiag(false, act_n_comp, start, alpha, beta, gamma, Res);
     if result <> 0 then
-      if ShowWarnings then
-
-{$IFNDEF NONVISUAL}
-        showmessage('Error solving equation system');
-
-{$ELSE}
-        writeln('Error solving equation system');
-
-{$ENDIF}
-    if (LowerBoundaryCondition = Groundwatertable) then
-      for i := n_comp downto act_n_comp { + 1 } do
-      begin
-        last_iter_theta[i] := theta_new[i];
-      end;
-    for i := act_n_comp downto start do
+      raise EInvalidOp.Create('MixedHydrus singular pressure system');
+    SolvedPsi := Res;
+    Damping := 1.0;
+    for Backtrack := 0 to 30 do
     begin
-      last_iter_theta[i] := theta_new[i];
-      { Apply the calculated potentials }
-      psi_neu[i] := max(0, Res[i]);
-      // TODO if necessary, further check whether resetting to zero is required ...
-      // New water contents derived from water potential
-      theta_new[i] := WPar[i].b_psi_f(psi_neu[i]);
-      if ShowWarnings then
+      for i := start to act_n_comp do
       begin
-        if theta_new[i] < 1E-20 then
-        begin
-
-{$IFNDEF NONVISUAL}
-          showmessage('Fehler: WMenge_' + IntTostr(i) + ' = 0');
-          showmessage('Datum: ' + floattostr(GlobTime.v));
-
-{$ELSE}
-          writeln('Fehler: WMenge_' + IntTostr(i) + ' = 0');
-          writeln('Datum: ' + floattostr(GlobTime.v));
-
-{$ENDIF}
-        end;
+        psi_new[i] := PreviousPsi[i] + Damping * SolvedPsi[i];
+        theta_new[i] := WPar[i].b_psi_f(max(0.0, psi_new[i]));
       end;
+      TrialResidual := WaterBalanceResidual;
+      if (TrialResidual <= PreviousResidual * (1.0 - 1E-4 * Damping)) or
+        (TrialResidual <= min(max_IterErrorsave, 1E-10)) then
+        break;
+      Damping := Damping * 0.5;
     end;
-
+    if (TrialResidual > PreviousResidual) and
+      (TrialResidual > min(max_IterErrorsave, 1E-10)) then
+    begin
+      psi_new := PreviousPsi;
+      theta_new := PreviousTheta;
+    end;
+    for i := start to act_n_comp do
+      last_iter_theta[i] := PreviousTheta[i];
   end;
 
   procedure Find_flows;
@@ -4054,7 +4029,13 @@ var
   begin
     for i := 2 to n_comp + 1 do
       WflowInt_arr[i].v := wf[i] * avg_Ku[i - 1] *
-        ((psi_neu[i] - psi_neu[i - 1]) / Dist[i - 1]) + avg_Ku[i - 1];
+        ((psi_new[i] - psi_new[i - 1]) / Dist[i - 1]) + avg_Ku[i - 1];
+
+    /// <summary>Report the accepted pressure-boundary flux, rather than the pre-iteration estimate.</summary>
+    if wet or dry then
+      WflowInt_arr[1].v := avg_Ku[0] + kf[0] * (psi_new[1] - psi_top);
+    if wet then
+      MaxInfil := WflowInt_arr[1].v;
 
     if wet then
     begin // inflow higher than max. infiltration, infiltration is at its maximum value
@@ -4094,7 +4075,7 @@ var
       begin
         GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) * Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
-        psi_neu[i] := 0.0;
+        psi_new[i] := 0.0;
       end;
 
       for i := act_n_comp + 2 to n_comp + 1 do
@@ -4104,20 +4085,128 @@ var
     end;
   end;
 
+  function WaterBalanceResidual: real;
+  var
+    i: integer;
+    Inflow, Outflow, Defect: real;
+  begin
+    SynchronizeFreeFlowBoundary;
+    CalcConductivities(ccMixedHydrus, true, true);
+    if not HoldBoundary then
+      CalcUpperBoundary;
+    Inflow := MaxFlow1;
+    if wet or dry then
+      Inflow := avg_Ku[0] + kf[0] * (psi_new[1] - psi_top);
+    Result := 0.0;
+    for i := 1 to act_n_comp do
+    begin
+      Outflow := avg_Ku[i] + kf[i] * (psi_new[i + 1] - psi_new[i]);
+      if (i = act_n_comp) and (LowerBoundaryCondition = NoFlow) then
+        Outflow := 0.0;
+      Defect := (Inflow - Outflow - Sink_arr[i].v) * dt.v / Thick[i] -
+        (theta_new[i] - theta_arr[i].v);
+      CurrentResidual[i] := Defect;
+      Result := max(Result, abs(Defect));
+      Inflow := Outflow;
+    end;
+  end;
+
+  procedure SeedSaturatedExtraction;
+  var
+    i: integer;
+    LocalExtraction: real;
+  begin
+    InitiallySaturated := LowerBoundaryCondition in [NoFlow, FreeFlow, ConstContent];
+    Extraction := -DayFlow1;
+    if LowerBoundaryCondition = FreeFlow then
+      Extraction := Extraction + WPar[n_comp].Ku_psi_f(max(0.0, psi_new[n_comp]));
+    if LowerBoundaryCondition = ConstContent then
+      Extraction := Extraction + AverageTransportCoefficient(
+        WPar[n_comp].Ku_psi_f(max(0.0, psi_new[n_comp])),
+        WPar[n_comp + 1].Ku_psi_f(max(0.0, psi_new[n_comp + 1]))) *
+        (1.0 + (psi_new[n_comp + 1] - psi_new[n_comp]) / Dist[n_comp]);
+    TotalThickness := 0.0;
+    for i := 1 to act_n_comp do
+    begin
+      InitiallySaturated := InitiallySaturated and (theta_new[i] >= WPar[i].b_sat - 1E-12);
+      Extraction := Extraction + Sink_arr[i].v;
+      TotalThickness := TotalThickness + Thick[i];
+    end;
+    if InitiallySaturated and (Extraction > 0.0) then
+      for i := 1 to act_n_comp do
+      begin
+        LocalExtraction := Extraction / TotalThickness;
+        if LowerBoundaryCondition = NoFlow then
+        begin
+          LocalExtraction := Sink_arr[i].v;
+          if i = 1 then
+            LocalExtraction := max(0.0, LocalExtraction - DayFlow1);
+          LocalExtraction := LocalExtraction / Thick[i];
+        end;
+        if LocalExtraction > 0.0 then
+        begin
+          theta_new[i] := max(WPar[i].b_rest + 1E-10,
+            theta_arr[i].v - LocalExtraction * dt.v);
+          psi_new[i] := WPar[i].psi_b_f(theta_new[i]);
+        end;
+      end;
+  end;
+
 begin { procedure MixedHydruswater_solut }
   BeginIterativeTransport;
+  /// <summary>A final partial interval may be shorter than Min_dt; never integrate past the outer endpoint.</summary>
+  MinimumStep := min(Min_dt.v, GlobTime.c - SumOfInternalTimeSteps.v);
+  dt.v := min(dt.v, GlobTime.c - SumOfInternalTimeSteps.v);
+  LimitSinkRatesToAvailableWater;
+  HoldBoundary := false;
   repeat
+    if iter = 0 then
+      SeedSaturatedExtraction;
     if LowerBoundaryCondition = Groundwatertable then
     begin
-      psi_neu[act_n_comp + 1] := 0.0;
+      psi_new[act_n_comp + 1] := 0.0;
       theta_new[act_n_comp + 1] := WPar[act_n_comp + 1].b_sat;
     end;
-    CalcConductivities(ccMixedHydrus, true, true);
-    CalcUpperBoundary;
-    CalcMainLayers;
-    CalcLowerBoundary;
-    SolveEquationSystem;
-    FinishIteration;
+    PreviousResidual := WaterBalanceResidual;
+    if PreviousResidual > min(max_IterErrorsave, 1E-10) then
+      SolveEquationSystem
+    else
+      for i := start to act_n_comp do
+        last_iter_theta[i] := theta_new[i];
+    BalanceResidual := WaterBalanceResidual;
+    get_delt_iter_max;
+    UpdateDebugForm;
+    inc(iter);
+    inc(total_iter);
+    success := (iter >= 2) and (delt_iter_max < max_IterErrorsave) and
+      (BalanceResidual <= min(max_IterErrorsave, 1E-10));
+    if success then
+    begin
+      last_iter := 0;
+      iter := 0;
+    end
+    else
+    begin
+      IterationLimit := max(2, trunc(IterMax.v));
+      /// <summary>At the minimum timestep allow bounded pressure active-set refinement instead of relaxing the balance tolerance.</summary>
+      if dt.v <= MinimumStep then
+        IterationLimit := max(IterationLimit, 50);
+      if iter >= IterationLimit then
+      begin
+        if dt.v <= MinimumStep then
+          raise EInvalidOp.CreateFmt('MixedHydrus failed at Min_dt: water-content balance residual %.12g',
+            [BalanceResidual]);
+        last_iter := iter;
+        iter := 0;
+        dt.v := max(MinimumStep, dt.v / 10.0);
+        for i := 1 to n_comp + 1 do
+        begin
+          theta_new[i] := theta_arr[i].v;
+          psi_new[i] := psi_arr[i].v;
+        end;
+      end;
+    end;
+    SynchronizeFreeFlowBoundary;
   until (success);
   Find_flows;
   FinishIterativeTransport(false);

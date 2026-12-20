@@ -636,7 +636,10 @@ type
     /// Sensititvity of ChiSquare Values over 1 to several simulation runs
     procedure CalcChiSquareSensitivity;
     /// write some text file for documentation
-    procedure write_documentation;
+    procedure write_documentation; overload;
+    /// <summary>Exports one initialized INI and submodel instance as a UTF-8 CSV.</summary>
+    procedure write_documentation(const AIniFileIndex, ASubmodelIndex: Integer;
+      const AFileName: string); overload;
 
     /// Array property for convenient Access of Submodels, allows to access submodels by their index
     /// index is the index of the submodel in the list of submodels, starting with 0
@@ -1169,6 +1172,9 @@ procedure Register;
 implementation
 
 uses
+{$IF DEFINED(MSWINDOWS) AND DEFINED(NONVISUAL)}
+  Winapi.Windows,
+{$IFEND}
 {$IFNDEF NONVISUAL}
   vcl.Forms,
 {$ENDIF}
@@ -3660,6 +3666,122 @@ begin
   f2.Close;
   // CloseFile(f);
   // CloseFile(f2);
+end;
+
+/// <summary>Writes the configured objects of one submodel using quoted CSV fields.</summary>
+procedure TMod.write_documentation(const AIniFileIndex, ASubmodelIndex: Integer;
+  const AFileName: string);
+var
+  Scenario: TMyIniFile;
+  SelectedSubmodel: TSubmodel;
+  IniFileName, SubmodelUnit: string;
+  TargetFileName, TemporaryFileName, PreviousDirectory: string;
+  NumberFormat: TFormatSettings;
+  Writer: TStreamWriter;
+  ClassTypeData: PTypeData;
+  EntityIndex: Integer;
+  ExternalValue: TExternV;
+  ModelOption: TOption;
+
+  procedure WriteRow(const Fields: array of string);
+  var
+    FieldIndex: Integer;
+  begin
+    for FieldIndex := Low(Fields) to High(Fields) do
+    begin
+      if FieldIndex > Low(Fields) then
+        Writer.Write(';');
+      Writer.Write('"' + StringReplace(Fields[FieldIndex], '"', '""',
+        [rfReplaceAll]) + '"');
+    end;
+    Writer.WriteLine;
+  end;
+
+  procedure WriteEntity(Entity: THumeEntity; const EntityType, Value,
+    OptionOrSource: string);
+  begin
+    WriteRow([IniFileName, SelectedSubmodel.Name, SelectedSubmodel.ClassName,
+      SubmodelUnit, EntityType, Entity.Name, Entity.Units, Value, OptionOrSource,
+      Entity.Comment, Entity.DeclarationClassName, Entity.DeclarationUnitName,
+      Entity.DeclarationSourceFile]);
+  end;
+
+  procedure WriteNumericEntities(Entities: TStrings; const EntityType: string);
+  var
+    Index: Integer;
+    Entity: TVar;
+  begin
+    for Index := 0 to Entities.Count - 1 do
+    begin
+      Entity := TVar(Entities.Objects[Index]);
+      WriteEntity(Entity, EntityType, FloatToStr(Entity.v, NumberFormat), 'NA');
+    end;
+  end;
+
+begin
+  if (AIniFileIndex < 0) or (AIniFileIndex >= IniFileNames.Count) then
+    raise EArgumentOutOfRangeException.Create('Select a valid INI file.');
+  if (ASubmodelIndex < 0) or (ASubmodelIndex >= SubModStrList.Count) then
+    raise EArgumentOutOfRangeException.Create('Select a valid submodel.');
+  if Trim(AFileName) = '' then
+    raise EArgumentException.Create('Specify an output CSV filename.');
+
+  Scenario := TMyIniFile(IniFileNames.Objects[AIniFileIndex]);
+  SelectedSubmodel := SubModel[ASubmodelIndex];
+  if not Assigned(Scenario) or not Assigned(SelectedSubmodel) then
+    raise EInvalidOperation.Create('The selected INI file or submodel is unavailable.');
+
+  IniFileName := IniFileNames[AIniFileIndex];
+  TargetFileName := ExpandFileName(AFileName);
+  PreviousDirectory := GetCurrentDir;
+  try
+    // Keep the selected object reference because initialization can reorder the list.
+    InitializeRun(Scenario);
+  finally
+    SetCurrentDir(PreviousDirectory);
+  end;
+
+  ClassTypeData := GetTypeData(SelectedSubmodel.ClassInfo);
+  SubmodelUnit := '';
+  if Assigned(ClassTypeData) then
+    SubmodelUnit := string(ClassTypeData^.UnitName);
+  NumberFormat := TFormatSettings.Invariant;
+  TemporaryFileName := System.IOUtils.TPath.Combine(ExtractFilePath(TargetFileName),
+    TGUID.NewGuid.ToString + '.tmp');
+  try
+    Writer := TStreamWriter.Create(TemporaryFileName, False, TEncoding.UTF8);
+    try
+      WriteRow(['IniFile', 'Submodel', 'SubmodelClass', 'SubmodelUnit', 'EntityType',
+        'EntityName', 'Units', 'Value', 'Option', 'Comment', 'DeclarationClass',
+        'DeclarationUnit', 'SourceFile']);
+      WriteNumericEntities(SelectedSubmodel.StateStrList, 'State');
+      WriteNumericEntities(SelectedSubmodel.VarStrList, 'Variable');
+      WriteNumericEntities(SelectedSubmodel.ConstStrList, 'Constant');
+      WriteNumericEntities(SelectedSubmodel.ParStrList, 'Parameter');
+      for EntityIndex := 0 to SelectedSubmodel.ExternVStrList.Count - 1 do
+      begin
+        ExternalValue := TExternV(SelectedSubmodel.ExternVStrList.Objects[EntityIndex]);
+        WriteEntity(ExternalValue, 'ExternalValue', 'NA', ExternalValue.Source);
+      end;
+      for EntityIndex := 0 to SelectedSubmodel.OptionStrList.Count - 1 do
+      begin
+        ModelOption := TOption(SelectedSubmodel.OptionStrList.Objects[EntityIndex]);
+        WriteEntity(ModelOption, 'Option', 'NA', ModelOption.Option);
+      end;
+    finally
+      Writer.Free;
+    end;
+{$IFDEF MSWINDOWS}
+    if not MoveFileEx(PChar(TemporaryFileName), PChar(TargetFileName),
+      MOVEFILE_REPLACE_EXISTING) then
+{$ELSE}
+    if not RenameFile(TemporaryFileName, TargetFileName) then
+{$ENDIF}
+      RaiseLastOSError;
+  finally
+    if FileExists(TemporaryFileName) then
+      System.SysUtils.DeleteFile(TemporaryFileName);
+  end;
 end;
 
 {$IFNDEF NONVISUAL}

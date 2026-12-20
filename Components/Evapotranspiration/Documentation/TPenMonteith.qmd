@@ -8,7 +8,7 @@ date: "`r Sys.Date()`"
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -71,166 +71,6 @@ The unit `r NameSource` defines the following classes:
 ## Descendence
 
 The class TPenMonteith is derived from: `r paste(output$ancestor_names, collapse = " <- ")`
-
-# Submodel objects
-
-Dynamic system model consists according to the Forrester approach of state variable, parameters, variables and external driving forces. This is implemented in Hume by dynamic lists, which contents is given in the following sections.
-
-## State variables
-
-```{r}
-#| label: ReadCSVInformation
-#| echo: false
-#| message: false
-#| warning: false
-#| include: false
-
-
-Entities <- ExtractInformationFromCSV(fn_csv)
-
-
-```
-
-The class TPenMonteith has `r trunc(nrow(Entities$df.state))` following state variable(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.state)
-```
-
-## Parameters
-
-The class TPenMonteith has `r trunc(nrow(Entities$df.par))` following parameter(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.par,  escape = FALSE)
-```
-
-## Variables
-
-The class TPenMonteith has `r trunc(nrow(Entities$df.var))` following variable(s).
-
-```{r}
-kable(Entities$df.var,  escape = FALSE)
-```
-
-## External variables
-
-The class TPenMonteith has `r trunc(nrow(Entities$df.ext))` following external variable(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.ext,  escape = FALSE)
-```
-
-## Options
-
-The class TPenMonteith has `r trunc(nrow(Entities$df.opt))` following option(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.opt,  escape = FALSE)
-```
-
-# Further source code documentation
-
-The following section includes information extracted from the XML documentation of the class TPenMonteith. It includes constants, enumerations and functions.
-
-## Enumerations
-
-Within the unit (`r trunc(nrow(output$enum_df))`) enumeration types are defined :
-
-```{r}
-#| label: tbl-TPenMonteithEnumerationsTable
-#| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Enumerations of unit UPenMonteith
-
-
-kable(output$enum_df, escape = FALSE, col.names = c("Name", "Summary", "Elements")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "30em") %>%
-  column_spec(3, width = "30em")
-
-```
-
-The enumeration types are used to internally define options for different process formulation. By setting an TOption object
-
-## Constants
-
-The following internal constants are defined within the Unit
-
-```{r}
-#| label: tbl-TPenMonteithConstantsTable
-#| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Constants of unit UPenMonteith
-
-
-kable(output$const_df, escape = FALSE, col.names = c("Name", "Type", "Summary", "Value")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "10em") %>%
-  column_spec(3, width = "30em") %>%
-  column_spec(4, width = "20em")
-```
-
-## Functions
-
-```{r}
-#| label: tbl-TPenMonteithFunctionsTableSimple
-#| echo: true
-#| message: false
-#| warning: false
-#| tbl-cap: Functions of class TPenMonteith
-
-paged_table(output$fun_df)
-```
-
-```{r}
-#| label: tbl-TPenMonteithFunctionsTable
-#| eval: false
-#| message: false
-#| warning: false
-#| include: false
-#| tbl-cap: Functions of class TPenMonteith
-
-fun_df[] <- lapply(fun_df, function(x) gsub(":::", "::: ", x, fixed = TRUE))
-
-kable(fun_df, escape = FALSE, col.names = c("Name", "Visibility", "Parameters", "Summary", "Parameter Summary")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "10em") %>%
-  column_spec(3, width = "20em") %>%
-  column_spec(4, width = "30em") %>%
-  column_spec(5, width = "30em")
-
-
-```
-
-The procedures defined in the class TPenMonteith are:
-
-```{r}
-#| label: tbl-TPenMonteithProceduresTableSimple
-#| echo: true
-#| message: false
-#| warning: false
-#| tbl-cap: Functions of class TPenMonteith
-
-paged_table(output$proc_df)
-```
 
 # Scientific Background
 
@@ -650,3 +490,144 @@ The potential evaporation then gets:
 $${{E}_{p}}=\left( E{{T}_{p}}-I \right)\cdot \frac{{{R}_{ns}}}{{{R}_{n}}}$$ {#eq-Ep}
 
 Actual evaporation was determined from an empirical function using potential evaporation and the water potential in 10 cm depth as input parameters (@Beese1978). The potential transpiration is calculated as the remaining part of the potential evapo-transpiration after subtracting potential evaporation and interception and taking also into account an empirical crop resistance.
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/PenMonteith1.csv", "PenMonteith1",
+  "XML_Delphi_Docu/UPenMonteith.xml", "TPenMonteith"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TPenMonteithStates
+#| echo: false
+#| tbl-cap: "State variables of TPenMonteith"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-TPenMonteithParameters
+#| echo: false
+#| tbl-cap: "Parameters of TPenMonteith"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TPenMonteithVariables
+#| echo: false
+#| tbl-cap: "Variables of TPenMonteith"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TPenMonteithExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TPenMonteith"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TPenMonteithOptions
+#| echo: false
+#| tbl-cap: "Options of TPenMonteith"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/UPenMonteith.xml", "TPenMonteith")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TPenMonteith` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TPenMonteithEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TPenMonteith"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TPenMonteithConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TPenMonteith"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TPenMonteithFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TPenMonteith"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TPenMonteithProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TPenMonteith"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
+```

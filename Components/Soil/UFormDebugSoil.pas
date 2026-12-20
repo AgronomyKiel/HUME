@@ -186,7 +186,7 @@ begin
       // FormDebugSoil.SeriesSink.AddXY(fSoilWatermodel.cumBilanz_f_arr[i]*100 , -Tiefe[i].v+Dicke[i]/2, '', ClTeeColor);
       FormDebugSoil.SeriesTension.AddXY(psi_arr[i].v, -Depth[i].v + Thick[i] /
         2, '', ClTeeColor);
-      FormDebugSoil.SeriesNewTension.AddXY(psi_neu[i], -Depth[i].v + Thick[i] /
+      FormDebugSoil.SeriesNewTension.AddXY(psi_new[i], -Depth[i].v + Thick[i] /
         2, '', ClTeeColor);
     end;
   end;

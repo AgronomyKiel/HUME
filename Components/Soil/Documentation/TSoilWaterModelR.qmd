@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -124,13 +124,13 @@ The empirical heuristic approaches define reduction functions for root water upt
 
 The `SinkTermMethod` option selects the calculation of actual transpiration (T~act~) and the sink term for the different soil layers:
 
-- psicrit: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) but independently on the actual transpiration rate.
+- psicrit: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) but independently on the potential transpiration rate.
 
-- nFK~crit~: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water content in each soil layer (theta~i~) but independently on the actual transpiration rate.
+- nFK~crit~: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water content in each soil layer (theta~i~) but independently on the potential transpiration rate.
 
 - psicrit~corr~: The reduction factor for root water uptake (f~sinkred~) is calculated from an estimate of the soil water potential at the root surface. This estimate depends on the water influx rate and the unsaturated hydraulic conductivity near the roots and is based on the steady-state radial-flow solution of @Gardner1960.
 
-- Feddes: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) and the actual transpiration rate (T~act~), following a Feddes-like approach [@feddes1978].
+- Feddes: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) and the potential transpiration rate (T~pot~), following a Feddes-like approach [@feddes1978].
 
 - MFP: Water uptake is limited by the maximum flow towards roots calculated from the matrix flux potential [@vanLier2013; @Metselaar2011]. Two additional options independently select the spatial resolution and the distribution of potential uptake.
 
@@ -208,8 +208,8 @@ df <- data.frame(depths, rlds)
 p1 <- ggplot(df, aes(y = depths, x = rlds)) +
   geom_line(size=1.5) +
   scale_y_reverse() +
-  labs(title = "", y = "Depth (cm)", x = "Root Length Density (cm/cm3)") +
-  theme_minimal(base_size = 12)
+  labs(title = "", y = "Depth (cm)", x = "Root Length Density (cm/cm³)") +
+  theme_minimal(base_size = 20)
 
 CompF <- c(0.5, 0.75, 1, 1.25)
 
@@ -224,7 +224,7 @@ p2 <- ggplot(df_comp, aes(y = depths, x = SinkTerm, color = as.factor(CompF))) +
   scale_y_reverse() +
   scale_color_manual(values = c("blue", "green", "orange", "red"), labels = c("0.5", "0.75", "1", "1.25")) +
   labs(title = "", y = "Depth (cm)", x = "Pot. sink Term (mm/d)", color = "CompF") +
-  theme_minimal(base_size = 18) 
+  theme_minimal(base_size = 20) 
 
 
 
@@ -235,7 +235,7 @@ p
 
 ## Reduction of potential water uptake by soil water potential / soil water content
 
-The potential sink term is reduced by the reduction factor for root water uptake (f~sinkred~). The reduction of potential water uptake by soil water potential / soil water content, f~sinkred~, is calculated by the soil water potential in each soil layer psi~i~ \[hPa\], the soil water potential \[hPa\] psi~0~ from which on water uptake is 0 and psi~crit~ \[hPa\], a parameter for the soil water potential from which on water uptake decrease. For historical reasons this parameter psi~crit~ is named psi2 in the code of the component TSoilWaterModelR.
+The potential sink term is reduced by the reduction factor for root water uptake (f~sinkred~). The reduction of potential water uptake by soil water potential / soil water content, f~sinkred~, is calculated by the soil water potential in each soil layer psi~i~ \[cm\], the soil water potential \[cm\] psi~0~ from which on water uptake is 0 and psi~crit~ \[cm\], a parameter for the soil water potential from which on water uptake decrease. For historical reasons this parameter psi~crit~ is named psi2 in the code of the component TSoilWaterModelR.
 
 With the option "psi_logscale" = false, the reduction factor for root water uptake (f~sinkred~) based on the untransformed soil water potential in each soil layer (psi~i~), the soil water potential from which on water uptake is 0 (psi0) and a parameter for the soil water potential from which on water uptake decrease (psi~crit~) as shown in Eq. @eq-fsinkred2.
 
@@ -294,8 +294,6 @@ p
 #ggsave("Components/Soil/Documentation/Figures/psi2redf.png", p, width = 12, height = 6, dpi = 400)
 ```
 
-
-
 With the option "psi_logscale" = true the reduction factor is from log-scaled psi values:
 
 $$f_{sinkred}=max \left( 0, min \left(1, \frac{log10(psi)-log10(psi_3)}{log10(psi_2)-log10(psi_3)}\right) \right)$$ {#eq-fsinkred_logscale}
@@ -304,29 +302,31 @@ The option "nFK~crit~" calculates the reduction factor for root water uptake (f~
 
 $$f_{sinkred}=max \left( 0, min \left(1, \frac{nFK-PWP}{nFK_{crit}-PWP}\right) \right)$$ {#eq-fsinkrednFK}
 
-For the option psicrit, the values of psi_2 is a fixed value during a simulation period. Its value is usually set to a value of around 200 hPa.
+For the option psicrit, the values of psi_2 is a fixed value during a simulation period. Its value is usually set to a value of around 200 cm.
 
-With the option *Feddes* it is variable, depending on the actual transpiration rate. The value of psi_2 is calculated based on the actual transpiration rate (T~act~) and the potential transpiration rate (T~pot~) as shown in Eq. @eq-psi2Feddes.
+With the option *Feddes* it is variable, depending on the potential transpiration rate (T~pot~, `PotTrans` in the code). The value of psi_2 is calculated from this atmospheric demand as shown in Eq. @eq-psi2Feddes.
 
-The value of psi_2 can vary between two limits $\psi_{2,low}$ at very high potential transpiration rates and $\psi_{2,high}$ at very low potential transpiration rates. These values are calculated from a value of the parameter $psi_2$ also used for the option psi~crit~ and another parameter $psi_{2, diff}$:
+The value of psi_2 can vary between two limits $\psi_{2,high}$ at high potential transpiration rates and $\psi_{2,low}$ at low potential transpiration rates. These values are calculated from a value of the parameter $psi_2$ also used for the option psi~crit~ and another parameter $psi_{2, diff}$:
 
 $$\psi_{2,high} = max \left(\psi_2-\frac{\psi_{2,diff}}{2}, \psi_{FK} \right)$$ {#eq-psi2Feddes_hightrans}
 
-$$\psi_{2,low} = max\left(\psi_2+\frac{\psi_{2,diff}}{2}, \psi_{PWP}\right)$$
+$$\psi_{2,low} = min\left(\psi_2+\frac{\psi_{2,diff}}{2}, \psi_{PWP}\right)$$
+
+Here high/low refer to potential transpiration, so the high-transpiration threshold has the lower tension. The code fixes $\psi_{FK}=10^{1.8}$ cm and $\psi_{PWP}=10^{4.2}$ cm; the latter cap is independent of the extraction-stop parameter `psi_3`. All tensions in these equations are positive suction heads in cm of water, and transpiration rates are in mm d^-1^.
 
 In between the value of $psi_2^{*}$ is calculated by linear interpolation (@eq-psi2Feddes).
 
 $$\psi_2^*=
 \begin{cases}
-\psi_{2,low} & \text{if } T_{act} \le T_{ref,low},\\
-\psi_{2,high} & \text{if } T_{act} > T_{ref,high},\\
+\psi_{2,low} & \text{if } T_{pot} < T_{ref,low},\\
+\psi_{2,high} & \text{if } T_{pot} \ge T_{ref,high},\\
 \psi_{2,low} + f \cdot (\psi_{2, high}-\psi_{2, low})
-& \text{if } T_{ref,low} < T_{act} \le T_{ref,high}
+& \text{if } T_{ref,low} \le T_{pot} < T_{ref,high}
 \end{cases}$$ {#eq-psi2Feddes}
 
 with:
 
-$$f= \frac{T_{p} - T_{p,low}} {T_{ref,high} - T_{ref,low}}$$ {#eq-psi2Feddesf}
+$$f= \frac{T_{pot} - T_{ref,low}} {T_{ref,high} - T_{ref,low}}$$ {#eq-psi2Feddesf}
 
 ```{r}
 #| label: fig-SinkTerm
@@ -443,7 +443,7 @@ p3 <- ggplot(df_psis, aes(x = depths, y = psis)) +
   coord_flip() +
   scale_x_reverse() +
   scale_y_log10() +
-  labs(title = "", x = "Depth (cm)", y = "Soil water potential (hPa)") +
+  labs(title = "", x = "Depth (cm)", y = "Soil water potential (cm)") +
   theme_minimal(base_size = 16)
 #p3
 
@@ -500,7 +500,7 @@ kable(df.sum, digits = 2)
 #| echo: false
 #| message: false
 #| warning: false
-#| fig-cap: Example for the calculation of the reduction factor for root water uptake (f~sinkred~) based on the soil water potential in each soil layer (psi~i~) and the actual transpiration rate (T~act~) based on a Feddes-like approach [@feddes1978]. The parameters psi2_hightrans = 200, psi2_lowtrans = 2000, Trefhigh = 6, Treflow = 1.
+#| fig-cap: Example for the calculation of the reduction factor for root water uptake (f~sinkred~) based on the soil water potential in each soil layer (psi~i~) and the potential transpiration rate (T~pot~) based on a Feddes-like approach [@feddes1978]. The parameters psi2_hightrans = 200, psi2_lowtrans = 2000, Trefhigh = 6, Treflow = 1.
 
 
 
@@ -527,7 +527,7 @@ p <- ggplot(df.redf, aes(x = psi, y = fred, color = as.factor(PotTrans))) +
   geom_line(size=1.5) +
   scale_x_log10() +
   scale_color_manual(values = c("blue", "green", "orange", "red", "purple", "brown"), labels = c("1", "2", "3", "4", "5", "6")) +
-  labs(title = "", x = "Soil water potential (hPa)", y = "Reduction factor for root water uptake", color = "Potential transpiration (mm/d)") +
+  labs(title = "", x = "Soil water potential (cm)", y = "Reduction factor for root water uptake", color = "Potential transpiration (mm/d)") +
   theme_minimal(base_size = 18)
 p
 
@@ -621,17 +621,21 @@ The above equation assumes that each root absorbs water from an infinite amount 
 
 ### Boundary conditions
 
+#### Inner boundary condition
+
 For t \> 0 and at the root surface, i.e. the inner boundary condition, the water influx rate per unis root length $I_w$ is derived from the daily crop transpiration rate $\overline{T_w}$ $[cm^.d^{-1}]$ and the total root length $L_r$ $[cm^.cm^{-2}]$. The most simple assumption is that the water uptake rate is equal for the whole root system:
 
-$$t>0, \; r=a, \; 2\pi rD_w \left( \theta  \right) \frac{\partial \theta }{\partial r} = \overline{I_w} \frac{\left( x^2-r^2 \right)}{\left( x^2-a^2 \right)} = \frac{\overline{Tr}}{2\pi a L_r} = -\frac{\overline{I_w}}{2\pi a} $$ {#eq-BoundarySR}
+$$t>0, \; r=a, \; D_w \left( \theta  \right) \frac{\partial \theta }{\partial r} = \frac{\overline{Tr}}{2\pi a L_r} = -\frac{\overline{I_w}}{2\pi a} $$ {#eq-BoundarySR}
 
-A bit more realistic is the assumption of a diurnal variation of transpiration rate and water influx rate following the radiation intensity:
+A bit more realistic is the assumption of a diurnal variation of transpiration rate and water influx rate following the radiation intensity. The following equation gives an approaximation for the distribution of daily transpiration rate over the day, with a maximum at noon and a 16 hour water uptake:
 
 $$I_w\left( t \right)=\frac{Tr\left( t \right)}{L_r}=\frac{{{\overline{{{T}_{r}}}}\cdot}{{\frac{5}{3}}\cdot}\left[ 0.5+sin\left( {{\pi }^{.}}\frac{t}{12}+1.5 \right) \right]}{{{L}_{r}}} $$ {#eq-Iwt}
 
+with L~r~ being the total root length per unit soil surface area and $\overline{{{T}_{r}}}$ the daily transpiration rate.
+
 It was further assumed that the water potential at the root surface can not be lower than the permanent wilting point, defined as a water potential of 1.5 MPa.
 
-#### outer boundary condition
+#### Outer boundary condition
 
 It was assumed that there is a watershed between two neighboring roots. At this line the flow rate is zero:
 
@@ -883,7 +887,7 @@ m <- m + scale_y_log10(limits=c(1e-4, 1e3),breaks = MyBreaks, minor_breaks=minor
 m <- m + guides(colour=guide_legend(title="Texture"))
 #m <- m + geom_rect(data=nFKframe, aes(xmin=logpsiFK, xmax=logpsiPWP, ymin=PWP, ymax=FK, colour=texturetype, fill=texturetype),alpha=0.1)
 m <- m + theme(panel.border = element_blank(), panel.grid.minor.x = element_blank())
-m <- m + ylab("Matrix flux potential [cm2.d-1]") + xlab("Tension [hPa]")
+m <- m + ylab("Matrix flux potential [cm2.d-1]") + xlab("Tension [cm]")
 m <- m + scale_colour_brewer(palette="Set1")
 m <- m + scale_fill_brewer(palette="Set1")
 #m <- set_theme(m,20)
@@ -1110,3 +1114,161 @@ Assigning `PlantModel` to a `TGrowthCurvePlantRoots` component now connects both
 For variation to affect water contents, use `CalcMoments = true` in the root model, nonzero resulting `VK_lrv` coefficients, and `SinkTermMethod = MFP` with `WithClasses = true` in the soil-water model. The class uptake calculation reads **effective** root-density quantiles. A missing matrix falls back to the mean layer density; a linked zero row represents no active roots and gives zero uptake. Disabling `CalcMoments` gives uniform quantiles in both root models.
 
 Each class starts with one tenth of the layer water amount. Different class uptake rates subsequently produce different water contents; vertical flow is shared equally among classes. `theta_stdev_XX` reports the resulting within-layer standard deviation in cm³/cm³. `SoilWaterAmountMatrix[i,j]` is the class's contribution to layer water amount in cm, so its local volumetric water content is `10 * SoilWaterAmountMatrix[i,j] / Thick[i]`. The ten contributions sum to the layer's `WAmount[i]`.
+
+## Cumulative transpiration and water balance
+
+Root uptake updates the `CumTrans` state inherited from `TSoilWaterMod`. The state is registered and integrated once, so the rooted-soil output and the base-class global water balance use the same cumulative transpiration. For saturated `MixedHydrus` layers, negative tension denotes positive pressure; matric-flux-potential lookup uses zero tension for those layers.
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/SoilWaterModelR.csv", "SoilWaterModel",
+  "XML_Delphi_Docu/URootedSoil.xml", "TSoilWaterModelR"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+objects_constant <- SubmodelObjectTable(submodel_objects, "Constant")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TSoilWaterModelRStates
+#| echo: false
+#| tbl-cap: "State variables of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-TSoilWaterModelRParameters
+#| echo: false
+#| tbl-cap: "Parameters of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TSoilWaterModelRVariables
+#| echo: false
+#| tbl-cap: "Variables of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TSoilWaterModelRExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TSoilWaterModelROptions
+#| echo: false
+#| tbl-cap: "Options of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+## Constants
+
+The selected inventory records `r nrow(objects_constant)` constants.
+
+```{r}
+#| label: tbl-TSoilWaterModelRObjectConstants
+#| echo: false
+#| tbl-cap: "Constants of TSoilWaterModelR"
+
+ShowSubmodelObjectTable(objects_constant)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/URootedSoil.xml", "TSoilWaterModelR")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TSoilWaterModelR` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TSoilWaterModelREnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TSoilWaterModelR"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TSoilWaterModelRConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TSoilWaterModelR"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TSoilWaterModelRFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TSoilWaterModelR"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TSoilWaterModelRProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TSoilWaterModelR"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
+```

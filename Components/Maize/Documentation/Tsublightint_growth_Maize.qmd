@@ -13,7 +13,7 @@ editor_options:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 
 rm(list = ls(all.names = TRUE))
 
@@ -35,35 +35,6 @@ library(here)
 source("ExtractInformationFromXML.R")
 source("Rlib/DokuUtilFunctions.R")
 
-ExtractInformationFromCSV <- function(fn) {
-
-  df <- read.delim(fn, header = TRUE, sep = ";")|>filter(Submodel==!!Submodel) 
-  df.state <- df |> filter( EntityType == "State")  |> dplyr::select(EntityName, Units, Value, Comment)|>distinct()|>
-        mutate(Value=as.numeric(Value))
-  names(df.state) <- c("State variable", "Units", "Initial Value", "Description")
-  
-  df.par <- df |> filter( EntityType == "Parameter") |> dplyr::select(EntityName, Units, Value, Comment)|>distinct()|>
-    mutate(Value=as.numeric(Value))
-  names(df.par) <- c("Parameter", "Units", "Value", "Description")
-
-  df.var <- df |> filter( EntityType == "Variable") |> dplyr::select(EntityName, Units, Comment)|>distinct()
-  names(df.var) <- c("Variable", "Units", "Description")
-
-  df.ext <- df |> filter( EntityType == "ExternalValue") |> dplyr::select(EntityName, Units, Comment, Option)|>distinct()
-  names(df.ext) <- c("External Variable", "Units", "Description", "Source")
-
-  df.opt <- df |> filter(EntityType == "Option" ) |>  dplyr::select(EntityName, Option, Comment)|>distinct()
-  names(df.opt) <- c("Option", "Selection", "Description")
-
-  result <- list(
-    df.state = df.state,
-    df.par = df.par,
-    df.var = df.var,
-    df.ext = df.ext,
-    df.opt = df.opt
-  )
-
-}
 
 ```
 
@@ -72,16 +43,13 @@ ExtractInformationFromCSV <- function(fn) {
 
 fn_source <- here("Components/Maize/Usublightint_growth_Maize.pas")
 fn_xml_docu <- here("XML_Delphi_Docu/Usublightint_growth_Maize.xml")
-fn <- here("csv_Hume_Docu/Docu_Docu_MAIZE.csv")
 
-Submodel <- c("sublightint_growth_Maize1")
 NameSource <- file_path_sans_ext(basename(fn_source))
 
 doc <- read_xml(fn_xml_docu)
 
 output <- ExtractXMLDocuInformation(fn_xml_docu, ClassName = "Tsublightint_growth_Maize")
 
-Entities <- ExtractInformationFromCSV(fn)
 
 ```
 
@@ -164,119 +132,143 @@ The large-scale evaluation for the prediction of final silage maize yields of th
 
 ![Large-scale evaluation of the HUME-Maize model approaches, utilising 287 datapoints of final silage maize yields across Germany from 2006-2021. Diamond depicts the mean of relative root mean square error (rRMSE). B: Residual analysis of the hybrid-specific model for both, old and new hybrids, showing the residuals (measured-simulated) across cumulative drought stress, which is the sum of (1-SWDF) throughout the season.](Plots/RRMSE_Residuals.png){#fig-RRMSE}
 
-# Submodel objects
+# Submodel Objects
 
-Dynamic system model consists according to the Forrester approach of state variable, parameters, variables and external driving forces. This is implemented in Hume by dynamic lists, which contents is given in the following sections.
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/Docu_Docu_MAIZE.csv", "sublightint_growth_Maize1",
+  "XML_Delphi_Docu/Usublightint_growth_Maize.xml", "Tsublightint_growth_Maize"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
 
 ## State variables
 
-The class Tsublightint_growth_Maize has `r trunc(nrow(Entities$df.state))` following state variable(s).
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
 #| label: tbl-States
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Initial Values of State Variables"
+#| tbl-cap: "State variables of Tsublightint_growth_Maize"
 
-kable(
-  Entities$df.state,
-  format = "html",
-  booktabs = TRUE
- ) %>%
-   kable_styling(full_width = FALSE, position = "center")
-
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The class Tsublightint_growth_Maize has `r trunc(nrow(Entities$df.par))` following parameter(s).
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
 #| label: tbl-Parameters
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Parameter values, units and descriptions"
+#| tbl-cap: "Parameters of Tsublightint_growth_Maize"
 
-Entities$df.par$Value <- format(
-  round(Entities$df.par$Value,4),
- nsmall = 2,
- trim = T, 
- scientific = FALSE
-)
-
-kable(Entities$df.par, 
-      escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
-
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-The class Tsublightint_growth_Maize has `r trunc(nrow(Entities$df.var))` following variable(s).
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
 #| label: tbl-Variables
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Variables, Units and Descriptions"
+#| tbl-cap: "Variables of Tsublightint_growth_Maize"
 
-kable(Entities$df.var, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-The class Tsublightint_growth_Maize has `r trunc(nrow(Entities$df.ext))` following external variable(s).
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
 #| label: tbl-ext.Variables
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "External Variables"
+#| tbl-cap: "External variables of Tsublightint_growth_Maize"
 
-
-kable(Entities$df.ext, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) #|>
-#  kableExtra::row_spec(0, bold = TRUE)
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
 ## Options
 
-The class Tsublightint_growth_Maize has `r trunc(nrow(Entities$df.opt))` following option(s).
+The selected inventory records `r nrow(objects_option)` options.
 
 ```{r}
 #| label: tbl-Options
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Options and Descriptions"
-kable(Entities$df.opt, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+#| tbl-cap: "Options of Tsublightint_growth_Maize"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/Usublightint_growth_Maize.xml", "Tsublightint_growth_Maize")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `Tsublightint_growth_Maize` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-Tsublightint_growth_MaizeEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for Tsublightint_growth_Maize"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-Tsublightint_growth_MaizeConstants
+#| echo: false
+#| tbl-cap: "Constants documented for Tsublightint_growth_Maize"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-Tsublightint_growth_MaizeFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for Tsublightint_growth_Maize"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-Tsublightint_growth_MaizeProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for Tsublightint_growth_Maize"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```

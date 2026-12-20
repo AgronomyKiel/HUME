@@ -128,6 +128,7 @@ type
     TabSheetDocumentation: TTabSheet;
     ToolBarDocu: TToolBar;
     SpeedButtonCreateDocu: TSpeedButton;
+    SpeedButtonExportSelectedDocu: TSpeedButton;
     MemoModelDocu: TMemo;
     EditDokuFilename: TEdit;
     AdvStringGridModelSummary: TAdvStringGrid;
@@ -293,6 +294,7 @@ type
     procedure SpeedButtonIncFontSizeClick(Sender: TObject);
     procedure SpeedButtonDecFontSizeClick(Sender: TObject);
     procedure SpeedButtonCreateDocuClick(Sender: TObject);
+    procedure SpeedButtonExportSelectedDocuClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure TabSheetGraphResultShow(Sender: TObject);
     procedure TabSheetResultTabShow(Sender: TObject);
@@ -3059,6 +3061,56 @@ begin
   AdvStringGridModelSummary.LoadFromCSV(LMod.fModel.Docu_fn2);
   AdvStringGridModelSummary.AutoSizeColumns(True);
   // .LoadFromFile();
+end;
+
+/// <summary>Saves the Documentation tab's current INI and submodel selection.</summary>
+procedure TFormMod.SpeedButtonExportSelectedDocuClick(Sender: TObject);
+var
+  Model: TMod;
+  IniIndex, SubmodelIndex: Integer;
+  IniName, SubmodelName, DefaultDirectory: string;
+  SaveDialog: TSaveDialog;
+begin
+  if (ComboBoxIniFile.ItemIndex < 0) or (ComboBoxSubMod.ItemIndex < 0) then
+  begin
+    ShowMessage('Select an INI file and a submodel before exporting.');
+    Exit;
+  end;
+
+  Model := LMod.fModel;
+  IniName := ComboBoxIniFile.Items[ComboBoxIniFile.ItemIndex];
+  SubmodelName := ComboBoxSubMod.Items[ComboBoxSubMod.ItemIndex];
+  IniIndex := Model.IniFileNames.IndexOf(IniName);
+  SubmodelIndex := Model.SubModStrList.IndexOf(SubmodelName);
+  if (IniIndex < 0) or (SubmodelIndex < 0) then
+  begin
+    ShowMessage('The selected INI file or submodel is no longer available.');
+    Exit;
+  end;
+
+  DefaultDirectory := ExpandFileName('csv_Hume_Docu');
+  if not ForceDirectories(DefaultDirectory) then
+    raise EInOutError.CreateFmt('Could not create the documentation folder "%s".',
+      [DefaultDirectory]);
+
+  SaveDialog := TSaveDialog.Create(Self);
+  try
+    SaveDialog.Title := 'Export selected submodel documentation';
+    SaveDialog.InitialDir := DefaultDirectory;
+    SaveDialog.DefaultExt := 'csv';
+    SaveDialog.Filter := 'CSV documentation (*.csv)|*.csv';
+    SaveDialog.FileName := SubmodelName + '_' +
+      System.IOUtils.TPath.GetFileNameWithoutExtension(IniName) + '.csv';
+    SaveDialog.Options := SaveDialog.Options +
+      [ofOverwritePrompt, ofPathMustExist, ofNoChangeDir];
+    if SaveDialog.Execute then
+    begin
+      Model.write_documentation(IniIndex, SubmodelIndex, SaveDialog.FileName);
+      ShowMessage('Documentation CSV saved to ' + SaveDialog.FileName);
+    end;
+  finally
+    SaveDialog.Free;
+  end;
 end;
 
 // ==============================================================================

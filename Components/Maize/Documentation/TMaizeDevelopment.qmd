@@ -13,7 +13,7 @@ editor_options:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 
 rm(list = ls(all.names = TRUE))
 
@@ -35,35 +35,6 @@ library(here)
 source("ExtractInformationFromXML.R")
 source("Rlib/DokuUtilFunctions.R")
 
-ExtractInformationFromCSV <- function(fn) {
-
-  df <- read.delim(fn, header = TRUE, sep = ";")|>filter(Submodel==!!Submodel) 
-  df.state <- df |> filter( EntityType == "State")  |> dplyr::select(EntityName, Units, Value, Comment)|>distinct()|>
-        mutate(Value=as.numeric(Value))
-  names(df.state) <- c("State variable", "Units", "Initial Value", "Description")
-  
-  df.par <- df |> filter( EntityType == "Parameter") |> dplyr::select(EntityName, Units, Value, Comment)|>distinct()|>
-    mutate(Value=as.numeric(Value))
-  names(df.par) <- c("Parameter", "Units", "Value", "Description")
-
-  df.var <- df |> filter( EntityType == "Variable") |> dplyr::select(EntityName, Units, Comment)|>distinct()
-  names(df.var) <- c("Variable", "Units", "Description")
-
-  df.ext <- df |> filter( EntityType == "ExternalValue") |> dplyr::select(EntityName, Units, Comment, Option)|>distinct()
-  names(df.ext) <- c("External Variable", "Units", "Description", "Source")
-
-  df.opt <- df |> filter(EntityType == "Option" ) |>  dplyr::select(EntityName, Option, Comment)|>distinct()
-  names(df.opt) <- c("Option", "Selection", "Description")
-
-  result <- list(
-    df.state = df.state,
-    df.par = df.par,
-    df.var = df.var,
-    df.ext = df.ext,
-    df.opt = df.opt
-  )
-
-}
 
 ```
 
@@ -72,16 +43,13 @@ ExtractInformationFromCSV <- function(fn) {
 
 fn_source <- here("Components/Maize/UsubDevelopment_Maize.pas")
 fn_xml_docu <- here("XML_Delphi_Docu/UsubDevelopment_Maize.xml")
-fn <- here("csv_Hume_Docu/Docu_Docu_MAIZE.csv")
 
-Submodel <- c("subDevelopment_Maize1")
 NameSource <- file_path_sans_ext(basename(fn_source))
 
 doc <- read_xml(fn_xml_docu)
 
-output <- ExtractXMLDocuInformation(fn_xml_docu, ClassName = "TDevelopmentMaize")
+output <- ExtractXMLDocuInformation(fn_xml_docu, ClassName = "TsubDevelopment_Maize")
 
-Entities <- ExtractInformationFromCSV(fn)
 
 ```
 
@@ -162,123 +130,143 @@ Plant development describing XStages, translated to BBCH (@lancashire1991a) was 
 
 ![Model simulation of BBCH development stages (line) and measured BBCH of the evaluation datasets (point) over the vegetation period of maize. Depicted are evaluation datasets of 7, 11 (site A), 9, 13 (site C) and 10, 14 (site D) with their individual soil types starting at different sowing dates](Plots/Figure_EV_BBCH.png){#fig-ev}
 
-# Submodel objects
+# Submodel Objects
 
-Dynamic system model consists according to the Forrester approach of state variable, parameters, variables and external driving forces. This is implemented in Hume by dynamic lists, which contents is given in the following sections.
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/Docu_Docu_MAIZE.csv", "subDevelopment_Maize1",
+  "XML_Delphi_Docu/UsubDevelopment_Maize.xml", "TsubDevelopment_Maize"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
 
 ## State variables
 
-The class TsubDevelopment_Maize has `r trunc(nrow(Entities$df.state))` following state variable(s).
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
 #| label: tbl-States
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Initial Values of State Variables"
+#| tbl-cap: "State variables of TsubDevelopment_Maize"
 
-kable(
-  Entities$df.state,
-  format = "html",
-  booktabs = TRUE
- ) %>%
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
-
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The class TsubDevelopment_Maize has `r trunc(nrow(Entities$df.par))` following parameter(s).
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
 #| label: tbl-Parameters
 #| echo: false
-#| message: false
-#| warning: false
-#| tlb-cap: "Parameter Values, Units and Description"
+#| tbl-cap: "Parameters of TsubDevelopment_Maize"
 
-Entities$df.par$Value <- format(
-  round(Entities$df.par$Value,4),
- nsmall = 2,
- trim = T, 
- scientific = FALSE
-)
-
-kable(Entities$df.par, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
-
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-The class TsubDevelopment_Maize has `r trunc(nrow(Entities$df.var))` following variable(s).
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
 #| label: tbl-Variables
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Variables, Units and Description"
+#| tbl-cap: "Variables of TsubDevelopment_Maize"
 
-kable(Entities$df.var, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-The class TsubDevelopment_Maize has `r trunc(nrow(Entities$df.ext))` following external variable(s).
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
 #| label: tbl-ext.Variables
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "External Variables"
+#| tbl-cap: "External variables of TsubDevelopment_Maize"
 
-
-kable(Entities$df.ext, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
 ## Options
 
-The class TsubDevelopment_Maize has `r trunc(nrow(Entities$df.opt))` following option(s).
+The selected inventory records `r nrow(objects_option)` options.
 
 ```{r}
 #| label: tbl-Options
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Options"
+#| tbl-cap: "Options of TsubDevelopment_Maize"
 
+ShowSubmodelObjectTable(objects_option)
+```
 
-kable(Entities$df.opt, escape = FALSE,
-      format = "html",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/UsubDevelopment_Maize.xml", "TsubDevelopment_Maize")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TsubDevelopment_Maize` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TMaizeDevelopmentEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TsubDevelopment_Maize"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TMaizeDevelopmentConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TsubDevelopment_Maize"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TMaizeDevelopmentFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TsubDevelopment_Maize"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TMaizeDevelopmentProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TsubDevelopment_Maize"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```

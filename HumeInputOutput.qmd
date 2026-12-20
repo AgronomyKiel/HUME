@@ -1,0 +1,208 @@
+---
+title: "HUME input and output files"
+---
+
+A HUME model reads a control file listing the scenarios to run. Each scenario INI sets the simulation clock and points to that run's parameter, state, option, and data files. For an existing run, start with the result index (`_res.hrl`) to find its per-scenario reports and time series.
+
+# Input files
+
+## Control file
+
+The control file (`.fn`) groups individual runs for batch simulation, evaluation, or parameter optimization. Enter one scenario INI filename per line. The current reader accepts absolute paths and resolves relative entries against the control-file directory, with a fallback to the executable directory. Blank lines and lines beginning with `#` are skipped.
+
+For example, a control file in the same directory as the Uelzen scenario INIs could contain these entries.
+
+~~~text
+LT_Scenario_Uelzen_1972.ini
+LT_Scenario_Uelzen_1973.ini
+LT_Scenario_Uelzen_1974.ini
+LT_Scenario_Uelzen_1975.ini
+~~~
+
+## Scenario INI
+
+The scenario INI describes one run. It uses Windows INI syntax with section headings in brackets and one key=value entry per line. The following example adapts the Uelzen scenario from the Word draft.
+
+~~~ini
+[TimeInit]
+Startzeit=26177
+Endzeit=26542
+TimeStep=1
+
+[FileNames]
+ParamIniFN=Q:\WHEAT\GW_Scenarios\Inis\Uelzen\PAR_LT_Scenario_Uelzen_1972.ini
+StateIniFN=Q:\WHEAT\GW_Scenarios\Inis\Uelzen\STATE_LT_Scenario_Uelzen_1972.ini
+OptionsIniFN=Q:\WHEAT\GW_Scenarios\Inis\Uelzen\Options_LT_Scenario_Uelzen.ini
+WeatherFileFN=Q:\WEATHER\HUME_WEATHER_Station_Uelzen_05146.txt
+OutPutDir=P:\GW_Scenario\Uelzen
+
+[MeasurementFiles]
+Development1=Q:\WHEAT\Measurements\Uelzen_1972_Development.txt
+~~~
+
+| Entry | Role |
+|---|---|
+| [TimeInit] | `Startzeit` and `Endzeit` bound the run. `TimeStep` is the increment in days. For a daily run it is `1`. |
+| `ParamIniFN` | Parameter values for the run, grouped by submodel instance. |
+| `StateIniFN` | Initial state values, grouped by submodel instance. |
+| `OptionsIniFN` | Settings that select model options, grouped by submodel instance. |
+| `WeatherFileFN` | Weather time series needed by the model. The current reader can resolve relative weather paths against the scenario INI directory. |
+| `OutPutDir` | Output location when the model is configured to read the output path from the INI. Use a consistent output directory for runs that share batch files. |
+| [MeasurementFiles] | Associates each submodel **instance name** with a file of observations or other values to compare with the simulation. The section may be empty when no measurements are needed. |
+
+Use the same time coordinate in the scenario, weather data, and observations. Calendar-based projects typically use Delphi serial dates, which count days from 1899-12-30. For example, `26177` denotes 1971-09-01. Demo projects can use elapsed time such as `0` through `99` instead. Keep fractional days when the model runs at a subdaily time step.
+
+## State, parameter, and option INIs
+
+These three files have the same section structure. The section name is the configured instance such as `Development1`. Within that section, each key is the name registered by the submodel. Two instances of the same Delphi class can therefore have separate settings.
+
+| File | Example entry | Meaning |
+|---|---|---|
+| State INI | `cumvern=0` under `[Development1]` | Initializes cumulative vernalization at the start of the run. |
+| Parameter INI | `Internode=3` under `[Development1]` | Sets a parameter for the selected run. |
+| Option INI | `ContOutput=true` under `[Development1]` | Enables continuous output for that instance when the run enables continuous output. |
+
+Use the relevant component's **Submodel objects** tables to look up names, units, and available options. Supply the intended input files explicitly when reproducing a run, since HUME can add entries or create files with defaults during initialization.
+
+## Weather and measurement tables
+
+HUME's text-table reader uses the first row for column names, the second for units, and subsequent rows for data. It accepts comma-separated tables and legacy whitespace-delimited tables, including tab-delimited weather files. Use a decimal point in comma-separated input. For legacy whitespace files, numeric conversion follows the application locale.
+
+The weather file used by the comparison run includes columns such as `TMPM`, `Rain`, `GlobRad`, and `Wind`. In its first data row, `Time` is `37834`, `TMPM` is `23` °C, and `Rain` is `0` mm/d. Supply every weather column required by the configured external variables, using the names and units expected by those components. Sort the weather records by time and cover the simulation period.
+
+A measurement table uses the same name and unit rows. Put the time coordinate first and name the other columns after the quantities to be compared. Assign the file to the correct instance under `[MeasurementFiles]`. Different instances can read different tables in the same scenario.
+
+## Project properties
+
+`Properties.ini` stores model-editor settings. Its `[Files]` section can remember the control file. Sections named after submodel instances store entity settings, including plotting and output selections. This example follows the convention in the Word draft.
+
+~~~ini
+[SoilWaterModelR1]
+act_evap.PlotTograpH=0
+act_evap.WriteToFile=1
+act_evap.WriteFinalValue=0
+~~~
+
+The flags select plotting, time-series output, and end-of-run output independently. See [Controlling output files](#sec-output-control) for the batch and submodel settings. The entity and instance names in this file must match the model used for the run.
+
+# Controlling output files {#sec-output-control}
+
+HUME controls output at three levels. The **Global** tab selects the continuous-output mode for the batch, each submodel's **Options** tab sets its output options, and the variable tabs select the quantities to write or plot.
+
+## Select variables to write or plot
+
+Select the submodel instance, then open **State Variables**, **Variables**, or **ExternalValues**. Use the available checkboxes for each quantity. HUME saves these selections under the instance name in `Properties.ini` and restores them when the project starts.
+
+| Checkbox | Property suffix | Effect |
+|---|---|---|
+| **WriteToFile** | `.WriteToFile` | Includes the quantity in the continuous state file for this scenario and instance when that output is enabled. |
+| **Plot** | `.PlotTograpH` | Selects the quantity for plotting in HUME. Enable **WriteToFile** and run with continuous output to make simulated values available to the plot. |
+| **GlobalOutput** | `.GlobalOutput` | Includes the quantity in the batch-wide `<control>_GlobalOutput.csv` when continuous output is enabled. |
+| **WriteFinalValue** | `.WriteFinalValue` | Includes the end-of-run value in the instance's batch-wide file under `finalstate/` when final output is enabled for that instance. |
+
+For example, the following properties select development stage `ec` in `Development1` for the state time series, plotting, and the global output table.
+
+~~~ini
+[Development1]
+ec.PlotTograpH=1
+ec.WriteFinalValue=0
+ec.GlobalOutput=1
+ec.WriteToFile=1
+~~~
+
+Use the on/off switch in a variable tab to set or clear **WriteToFile** and **Plot** for that category in the selected instance. The **NoContOutputChecks** and **AllContOutputChecks** buttons in the **Global** tab apply those checkbox changes across all submodels' states, calculated variables, and external values. Use the adjacent output-mode selector to choose which continuous files the run writes.
+
+## Set output options for a submodel
+
+In the **Options** tab, set and save `ContOutput` and `FinalOutput` for the selected submodel. The options INI stores them under the instance name.
+
+~~~ini
+[Development1]
+ContOutput=true
+FinalOutput=false
+~~~
+
+In submodel-specific mode, `ContOutput=true` enables the instance's continuous state and rate files. The contents follow the entity selections. `FinalOutput=true` enables final values for an active instance and uses its **WriteFinalValue** selections. Final output is independent of the continuous-output mode.
+
+## Choose a batch output mode
+
+On the **Global** tab, use **SubModel Level Output control**. The selector stores the mode as `ContOutput` under `[ModelSettings]` in `Properties.ini`. The selector preserves the existing variable checkboxes and saved submodel options.
+
+| Current interface label | Stored value | Continuous output |
+|---|---|---|
+| **NoContOutputFiles** | `NoContOutput` | Skips state and rate time series for this run. The global CSV has a header and zero data rows. Enabled final outputs are still written. |
+| **AllContoutputFiles** | `AllContoutput` | Writes continuous time-series rows for all active submodels using their individual variable selections. |
+| **SubmodelSpecificContOutputFiles** | `SubmodelSpecific` | Writes continuous time-series rows for active submodels with `ContOutput=true` in their options INI. |
+
+In either continuous-output mode, the global CSV uses the **GlobalOutput** selections across the model. In submodel-specific mode, an instance with `ContOutput=false` can still contribute its selected quantities to that global table.
+
+For example, use the following batch setting together with `ContOutput=true` in the `Development1` options INI and the `ec` selections above. The next run will provide `ec` in its per-instance state file and in the combined global file.
+
+~~~ini
+[ModelSettings]
+ContOutput=SubmodelSpecific
+~~~
+
+*Adapted from Dorothee Neukam's HUME output-control guide of 17 December 2024.*
+
+# Simulation outputs
+
+The examples below come from the batch in `P:\weateval\SinkEval\mfp_classes`. It contains 26 run reports. Current HUME writers default to commas for numerical output, and projects can configure a different separator. Check the actual header before importing a file.
+
+| Location in the example | Contents |
+|---|---|
+| `All94_res.hrl` | Paths to the per-scenario result INIs, one per line. |
+| `*_res.ini` | One run's input INI, measurement references, state and rate output paths, parameter values, and options. |
+| `state/*_dat.csv` | Time series for one scenario and one submodel instance. |
+| `rate/*_rat.csv` | State-rate time series for one scenario and one submodel instance. |
+| `finalstate/All94_SoilWaterModel_dat.csv` | End-of-run values for one submodel instance across the batch. |
+| `All94_GlobalOutput.csv` | Selected time-series values from multiple submodels, stacked across scenarios. |
+| `1_1/*_1_1.csv` | Simulated and measured values paired by time. |
+| `statistics/` and `CalcTimes.txt` | Evaluation statistics and calculation timing. |
+
+## Run index and result reports
+
+When result INI output is enabled, the batch writes `<control>_res.hrl` and lists a `<scenario>_res.ini` for each run. The list is plain text without a header. If moving the output tree, check the paths in the list and reports. The sample records absolute drive-letter paths.
+
+The report's `[SimulationRun]` section records the input `iniFile` and the wall-clock `TimeOfRun`. `[MeasurementFiles]` records available measurement paths, and `[StateOutput]` and `[RateOutput]` map instance names to output files. Parameter and option keys use the form `Instance.Entity`. The writer spells the parameters section `[Paramters]`. Use that spelling when parsing existing reports.
+
+For example, `V94_2004_NVar1_WVar1_Block1_Plot1_res.ini` identifies the SoilWaterModel state time series at `state/V94_2004_NVar1_WVar1_Block1_Plot1_SoilWaterModel_dat.csv` within the output directory.
+
+## State and rate time series
+
+State files begin with a name row and a units row. `Time` comes first, followed by selected states, calculated variables, and external values. In the example SoilWaterModel file, `ActTrans` is reported in `[mm.d-1]` and `WG0_120` in `[cm3/cm3]`. The file also has layer-indexed columns such as `effWLD__1`. Keep the original column names and infer the layer mapping from the component and run configuration.
+
+Rate files use the corresponding state names and contain the state rate fields. A file can contain only `Time` when no state rates are selected. The writer can leave a trailing separator on rate data rows. Use the header to identify modeled quantities and discard an extra empty field if present. Some unit cells in both formats are blank. Use the component documentation to interpret those quantities.
+
+The sampled state and rate files start at `37883`, while the scenario starts at `37884` and the global file first reports `37884`. HUME writes an initial state and rate record before its calculation loop. The series writers label rows with the model time minus one time step. Join the tables by scenario and `Time` when comparing outputs.
+
+This R example reads the sampled state-file layout from the output directory and keeps the units separate from the numeric observations.
+
+~~~r
+file <- file.path("state",
+  "V94_2004_NVar1_WVar1_Block1_Plot1_SoilWaterModel_dat.csv")
+unit_row <- read.csv(file, nrows = 1, check.names = FALSE,
+                     colClasses = "character", fileEncoding = "UTF-8-BOM")
+series <- read.csv(file, skip = 2, header = FALSE,
+                   col.names = names(unit_row), check.names = FALSE,
+                   fileEncoding = "UTF-8-BOM")
+units <- setNames(unlist(unit_row, use.names = FALSE), names(unit_row))
+series$Date <- as.Date(series$Time, origin = "1899-12-30")
+~~~
+
+## Final values and global output
+
+A final-state file groups end-of-run values for one instance across scenarios. The name row begins with `IniFile,Time`, and the units row begins with `Ini,[d]` in this example. Each subsequent row identifies a run and gives the selected final values. In `finalstate/All94_SoilWaterModel_dat.csv`, those values include cumulative drainage (`CumDrainage`), evaporation (`CumEvap`), and transpiration (`CumTrans`), all in millimetres. This table is useful for comparisons of totals by scenario.
+
+The global output file also begins with `IniFile,Time`, followed by quantities selected for global output. It has a single header row. The same `IniFile` appears repeatedly because the file contains time-series records across scenarios. In `All94_GlobalOutput.csv`, for example, the selected quantities include `LAI`, `SRL`, `ActTrans`, and `WG0_120`. Use `IniFile` together with `Time` to find records and obtain units from the corresponding component or state files.
+
+## Evaluation and timing
+
+- The paired files in `1_1/` have a name row and a units row. For example, `LAI_1_1.csv` has columns `Time`, `LAI_sim`, `LAI_meas`, and `Source`. `Source` identifies the input INI. A paired file can contain headers only if there are no comparable records for that quantity.
+- In this run, `statistics/regression.dat` has a whitespace-separated header and comma-separated data rows. It includes submodel and quantity names, slope and intercept with standard errors, `r2`, sample size `n`, `RMSE`, `EF`, and `CD`. The sibling `All94.stat` exists but is empty in this batch.
+- `CalcTimes.txt` is a text report with submodel instance and class names followed by measured calculation times in milliseconds.
+
+# Submodel documentation exports
+
+The **Documentation** tab's **Export selected CSV** action exports the selected INI and submodel instance to a quoted, semicolon-separated UTF-8 table. The save dialog defaults to `csv_Hume_Docu`. Each row describes a registered object, including its type, name, units, configured value or connection where applicable, runtime comment, and recorded declaration class, unit, and source file. Use these exports to build object inventories. Use state, rate, final-state, or global outputs to analyze the numerical results of a run.
+

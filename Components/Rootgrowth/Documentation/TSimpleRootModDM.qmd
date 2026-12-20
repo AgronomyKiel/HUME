@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -505,43 +505,145 @@ The calibration of the root growth parameters was done with independent data of 
 
 ![Panel A: Root depth growth. Linear relation of root depth $z$ to thermal time ($\\mathrm{d}z_r/\\mathrm{d}t = k_{zr} \\cdot T_{\\text{eff}}$, $k_{zr} = 0.0703$). Panel B: Vertical root growth is described by an exponential function over soil depth $z$ ($\\mathrm{RLD} = \\mathrm{RLD}_0 \\cdot e^{k_{r} \\cdot z_r}$). Panel C: Specific root length (SRL) depicted as the regression between root dry matter \[g/m²\] ($\\mathrm{DM}_{\\text{root}}$) and root length (RL).](Figure_roots.png){#fig-Maize_roots}
 
+# Submodel Objects
+
 ```{r}
+#| label: ReadCSVInformation
 #| include: false
 
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/Docu_Docu_MAIZE.csv", "SimpleRootModDM1",
+  "XML_Delphi_Docu/USimpleRootModDM.xml", "TSimpleRootModDM"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
 
-fn <- here("csv_Hume_Docu/Docu_Docu_MAIZE.csv")
+`r DescribeSubmodelObjects(submodel_objects)`
 
-df <- read.delim(fn, header = TRUE, sep = ";")|>filter(Submodel=="SimpleRootModDM1") |> filter( EntityType == "Parameter") |> dplyr::select(EntityName, Units, Value, Comment)|>distinct()|>
-    mutate(Value=as.numeric(Value))
-names(df) <- c("Parameter", "Units", "Value", "Description")
+The parameters in the selected silage maize configuration are shown in @tbl-Parameter.
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TSimpleRootModDMStates
+#| echo: false
+#| tbl-cap: "State variables of TSimpleRootModDM"
+
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The parameters configured for `SimpleRootModDM1` in the silage maize model are shown in @tbl-Parameter.
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
 #| label: tbl-Parameter
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: "Parameter Values, Units and Description fitted for silage maize"
+#| tbl-cap: "Parameters of TSimpleRootModDM"
 
-df$Value <- format(df$Value,
-#  round(df$Value,4),
- #nsmall = 2,
-# trim = T, 
- scientific = FALSE
-)
+ShowSubmodelObjectTable(objects_parameter)
+```
 
-kable(df, escape = FALSE,
-      format = "html",
-      caption = "Parameter",
-      booktabs = TRUE
- )|>
-   kable_styling(full_width = FALSE, position = "center",
-                 htmltable_class = "table"
-  ) |>
-  kableExtra::row_spec(0, bold = TRUE)
+## Variables
 
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TSimpleRootModDMVariables
+#| echo: false
+#| tbl-cap: "Variables of TSimpleRootModDM"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TSimpleRootModDMExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TSimpleRootModDM"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TSimpleRootModDMOptions
+#| echo: false
+#| tbl-cap: "Options of TSimpleRootModDM"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/USimpleRootModDM.xml", "TSimpleRootModDM")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TSimpleRootModDM` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TSimpleRootModDMEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TSimpleRootModDM"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TSimpleRootModDMConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TSimpleRootModDM"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TSimpleRootModDMFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TSimpleRootModDM"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TSimpleRootModDMProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TSimpleRootModDM"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```

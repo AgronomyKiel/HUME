@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -58,33 +58,6 @@ fn_xml_docu <- "XML_Delphi_Docu/USoilNitrogenUp.xml"
 # Summary
 
 `TSoilNitrogenUp` combines the nitrate transport and nitrogen balances inherited from `TSoilNitrogen` with root nitrate uptake limited by transport capacity and external plant demand. Soil water flow and root-distribution inputs are inherited from [TSoilWaterModelR](TSoilWaterModelR.qmd). Organic-matter turnover and ammonium transformations are handled by a separate mineralization component, such as [TSoilMinNH4](TSoilMinNH4.qmd), which supplies the layer mineralization terms.
-
-```{r}
-#| echo: false
-#| results: "asis"
-#| message: false
-#| warning: false
-
-# Load declarations for the uptake model and its nitrate-transport ancestor.
-NameSource <- file_path_sans_ext(basename(fn_source))
-
-output <- ExtractXMLDocuInformation(
-  fn_xml_docu,
-  ClassName = "TSoilNitrogenUp"
-)
-
-fn_xml_docu_ancestor <- "XML_Delphi_Docu/USoilNitrogen.xml"
-output_ancestor <- ExtractXMLDocuInformation(
-  fn_xml_docu_ancestor,
-  ClassName = "TSoilNitrogen"
-)
-
-
-# Include declarations from both nitrogen-model classes.
-output <- combine_doc_lists(output, output_ancestor)
-
-
-```
 
 ```{r}
 #| echo: false
@@ -354,236 +327,158 @@ The availability safeguard compares a layer uptake rate directly with its stored
 
 For interpretation of nitrogen balances, `SumNmin` and cumulative uptake, mineralization, and leaching are evaluated over the profile selected by `bil_nr`. Leaching is accumulated at the interface below that profile, which can differ from the full model depth. Check the computational nitrogen-balance outputs together with nitrate stocks and boundary fluxes, particularly when groundwater, restricted leaching periods, or concentration clipping are active.
 
-# Submodel objects
-
-Following the Hume implementation of dynamic system models, the submodel registers state variables, parameters, calculated variables, external driving variables, and options. The tables below are generated from `csv_Hume_Docu/SoilNitrogenUp.csv`. They report only entities declared by `TSoilNitrogen` and `TSoilNitrogenUp`. Entities inherited from [TSoilWaterModelR](TSoilWaterModelR.qmd) and its ancestors are omitted; configured values do not affect this inheritance filter.
+# Submodel Objects
 
 ```{r}
 #| label: ReadCSVInformation
-#| echo: false
 #| include: false
-fn_csv <- "csv_Hume_Docu/SoilNitrogenUp.csv"
 
-csv_entities <- read.delim(
-  fn_csv,
-  header = TRUE,
-  sep = ";",
-  stringsAsFactors = FALSE,
-  check.names = FALSE
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/SoilNitrogenUp.csv", "SoilNitrogenUp1",
+  "XML_Delphi_Docu/USoilNitrogenUp.xml", "TSoilNitrogenUp"
 )
-
-# Keep declarations introduced after TSoilWaterModelR in the inheritance chain.
-# Use declaration metadata rather than names or configuration-dependent values.
-stopifnot("DeclarationClass" %in% names(csv_entities))
-nitrogen_classes <- c("TSoilNitrogen", "TSoilNitrogenUp")
-csv_entities <- csv_entities %>%
-  filter(
-    !is.na(EntityType),
-    EntityType != "",
-    DeclarationClass %in% nitrogen_classes
-  )
-
-# Build every table from the same filtered rows, including empty tables.
-entity_table <- function(types, columns, headings) {
-  result <- csv_entities %>%
-    filter(EntityType %in% types) %>%
-    select(all_of(columns)) %>%
-    distinct()
-  names(result) <- headings
-  result
-}
-
-Entities <- list(
-  df.state = entity_table(
-    "State", c("EntityName", "Units", "Value", "Comment"),
-    c("State variable", "Units", "InitialValue", "Description")
-  ),
-  df.par = entity_table(
-    "Parameter", c("EntityName", "Units", "Value", "Comment"),
-    c("Parameter", "Units", "Value", "Description")
-  ),
-  df.var = entity_table(
-    "Variable", c("EntityName", "Units", "Comment"),
-    c("Variable", "Units", "Description")
-  ),
-  df.ext = entity_table(
-    c("ExtVar", "ExternalValue"),
-    c("EntityName", "Units", "Comment", "Option"),
-    c("External variable", "Units", "Description", "Source")
-  ),
-  df.opt = entity_table(
-    "Option", c("EntityName", "Option", "Comment"),
-    c("Option", "Configured value", "Description")
-  )
-)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+objects_constant <- SubmodelObjectTable(submodel_objects, "Constant")
 ```
+
+`r DescribeSubmodelObjects(submodel_objects)`
 
 ## State variables
 
-The nitrogen-model extension declares `r nrow(Entities$df.state)` state variable(s) beyond `TSoilWaterModelR` and its ancestors.
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
 #| label: tbl-SoilNitrogenUpStates
 #| echo: false
-#| results: asis
-#| tbl-cap: State variables introduced by TSoilNitrogen and TSoilNitrogenUp
+#| tbl-cap: "State variables of TSoilNitrogenUp"
 
-if (nrow(Entities$df.state) == 0) {
-  cat("No additional entities of this type are declared beyond TSoilWaterModelR and its ancestors.")
-} else {
-  print(kable(Entities$df.state, escape = FALSE))
-}
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The nitrogen-model extension declares `r nrow(Entities$df.par)` parameter(s) beyond `TSoilWaterModelR` and its ancestors.
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
 #| label: tbl-SoilNitrogenUpParameters
 #| echo: false
-#| results: asis
-#| tbl-cap: Parameters introduced by TSoilNitrogen and TSoilNitrogenUp
+#| tbl-cap: "Parameters of TSoilNitrogenUp"
 
-if (nrow(Entities$df.par) == 0) {
-  cat("No additional entities of this type are declared beyond TSoilWaterModelR and its ancestors.")
-} else {
-  print(kable(Entities$df.par, escape = FALSE))
-}
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-The nitrogen-model extension declares `r nrow(Entities$df.var)` calculated variable(s) beyond `TSoilWaterModelR` and its ancestors.
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
 #| label: tbl-SoilNitrogenUpVariables
 #| echo: false
-#| results: asis
-#| tbl-cap: Variables introduced by TSoilNitrogen and TSoilNitrogenUp
+#| tbl-cap: "Variables of TSoilNitrogenUp"
 
-if (nrow(Entities$df.var) == 0) {
-  cat("No additional entities of this type are declared beyond TSoilWaterModelR and its ancestors.")
-} else {
-  print(kable(Entities$df.var, escape = FALSE))
-}
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-The nitrogen-model extension declares `r nrow(Entities$df.ext)` external variable(s) beyond `TSoilWaterModelR` and its ancestors.
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
 #| label: tbl-SoilNitrogenUpExternalVariables
 #| echo: false
-#| results: asis
-#| tbl-cap: External variables introduced by TSoilNitrogen and TSoilNitrogenUp
+#| tbl-cap: "External variables of TSoilNitrogenUp"
 
-if (nrow(Entities$df.ext) == 0) {
-  cat("No additional entities of this type are declared beyond TSoilWaterModelR and its ancestors.")
-} else {
-  print(kable(Entities$df.ext, escape = FALSE))
-}
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
-
-The source column reflects the configuration from which the CSV documentation was generated and can differ between model setups.
 
 ## Options
 
-The nitrogen-model extension declares `r nrow(Entities$df.opt)` option(s) beyond `TSoilWaterModelR` and its ancestors.
+The selected inventory records `r nrow(objects_option)` options.
 
 ```{r}
 #| label: tbl-SoilNitrogenUpOptions
 #| echo: false
-#| results: asis
-#| tbl-cap: Options introduced by TSoilNitrogen and TSoilNitrogenUp
+#| tbl-cap: "Options of TSoilNitrogenUp"
 
-if (nrow(Entities$df.opt) == 0) {
-  cat("No additional entities of this type are declared beyond TSoilWaterModelR and its ancestors.")
-} else {
-  print(kable(Entities$df.opt, escape = FALSE))
-}
+ShowSubmodelObjectTable(objects_option)
+```
+
+## Constants
+
+The selected inventory records `r nrow(objects_constant)` constants.
+
+```{r}
+#| label: tbl-TSoilNitrogenUpObjectConstants
+#| echo: false
+#| tbl-cap: "Constants of TSoilNitrogenUp"
+
+ShowSubmodelObjectTable(objects_constant)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/USoilNitrogenUp.xml", "TSoilNitrogenUp")
 ```
 
 # Further source code documentation
 
-The following tables combine XML documentation for `TSoilNitrogenUp` and `TSoilNitrogen`. They include unit-level enumerations and constants, and methods of both classes. Overridden methods can therefore appear twice with different descriptions. The XML and CSV are snapshots and should be regenerated through the normal documentation workflow after source changes.
+The tables list declarations from the Delphi XML exports for `TSoilNitrogenUp` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
 
 ## Enumerations
 
-The documented units define `r nrow(output$enum_df)` enumeration type(s).
-
 ```{r}
-#| label: tbl-SoilNitrogenUpEnumerations
+#| label: tbl-TSoilNitrogenUpEnumerations
 #| echo: false
-#| results: asis
-#| tbl-cap: Enumerations documented in USoilNitrogenUp and USoilNitrogen
+#| tbl-cap: "Enumerations documented for TSoilNitrogenUp"
 
-if (nrow(output$enum_df) == 0) {
-  cat("No enumeration types are documented in these units.")
-} else {
-  print(kable(
-    output$enum_df,
-    escape = FALSE,
-    col.names = c("Name", "Summary", "Elements")
-  ) %>%
-    kable_styling(
-      full_width = FALSE,
-      bootstrap_options = c("striped", "hover")
-    ) %>%
-    column_spec(1, bold = TRUE) %>%
-    column_spec(2, width = "30em") %>%
-    column_spec(3, width = "30em"))
-}
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
 ```
 
 ## Constants
 
 ```{r}
-#| label: tbl-SoilNitrogenUpConstants
+#| label: tbl-TSoilNitrogenUpConstants
 #| echo: false
-#| results: asis
-#| tbl-cap: Constants documented in USoilNitrogenUp and USoilNitrogen
+#| tbl-cap: "Constants documented for TSoilNitrogenUp"
 
-if (nrow(output$const_df) == 0) {
-  cat("No standalone constants are documented in these units.")
-} else {
-  print(kable(
-    output$const_df,
-    escape = FALSE,
-    col.names = c("Name", "Type", "Summary", "Value")
-  ))
-}
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
 ```
 
 ## Functions
 
 ```{r}
-#| label: tbl-SoilNitrogenUpFunctions
+#| label: tbl-TSoilNitrogenUpFunctions
 #| echo: false
-#| results: asis
-#| tbl-cap: Functions documented for TSoilNitrogenUp and TSoilNitrogen
+#| tbl-cap: "Functions documented for TSoilNitrogenUp"
 
-if (nrow(output$fun_df) == 0) {
-  cat("No functions are documented for this class.")
-} else {
-  print(kable(output$fun_df, escape = FALSE))
-}
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
 ```
 
 ## Procedures
 
 ```{r}
-#| label: tbl-SoilNitrogenUpProcedures
+#| label: tbl-TSoilNitrogenUpProcedures
 #| echo: false
-#| results: asis
-#| tbl-cap: Procedures documented for TSoilNitrogenUp and TSoilNitrogen
+#| tbl-cap: "Procedures documented for TSoilNitrogenUp"
 
-if (nrow(output$proc_df) == 0) {
-  cat("No procedures are documented for this class.")
-} else {
-  print(kable(output$proc_df, escape = FALSE))
-}
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```
 
-## References
+# References

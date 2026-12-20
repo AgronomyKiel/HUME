@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -187,7 +187,7 @@ the original function according to Beese1978 however is available as well:
 
 $$red_{evap} = max\left(0, min \left(1,-0.5767 * log_{10}(psi_{arr1}) + 1.78\right)\right)$$ {#eq-fevapBeese}
 
-Thereby psi~arr~\[1\] is the soil water tension in the top soil compartment and psi~critevap~ is the soil water tension at which evaporation is reduced. The initiation of soil water potential (psi) is simply done by a parameter psi~ini~. The parameter value of psi~critevap~ has a default value of 500 \[hPa\].
+Thereby psi~arr~\[1\] is the soil water tension in the top soil compartment and psi~critevap~ is the soil water tension at which evaporation is reduced. The parameter psi~critevap~ has a default value of 100 cm of water head. Both tensions are expressed in cm of water head, consistent with the hydraulic functions; 1 cm of water corresponds to approximately 0.980665 hPa. The initial head is set by `PsiStart1` (default 500 cm).
 
 ```{r}
 #| echo: false
@@ -214,7 +214,7 @@ p <- ggplot(data = illu) +
   geom_line( aes(x = abs(psi_arr_1), y = ReductionFactor, group=Method, color=Method), size = 1) +
   scale_x_log10() +
   scale_color_manual(values = c("blue", "red"), labels = c("Modified Beese", "Original Beese")) +
-  labs(x = "Soil water tension in the top soil layer (psi_arr[1]) [kPa]",
+  labs(x = "Soil water tension in the top soil layer (psi_arr[1]) [cm]",
        y = "Reduction factor for soil evaporation (fevap)") +
   theme_minimal(base_size = 14)
 p
@@ -223,19 +223,15 @@ p
 
 ## Lower boundary conditions
 
-The lower boundary condition can be defined in different ways. The default is a free drainage, which means that water can freely flow out of the last soil compartment if the soil water potential gradient between the last soil compartment and the groundwater is negative. If the soil water potential gradient is positive, capillary rise can occur, which means that water can flow from the groundwater into the last soil compartment. The capillary rise is calculated based on the soil water retention curve and the hydraulic conductivity of the last soil compartment.
+The lower boundary condition can be defined in different ways.
 
-### Free drainage boundary condition
-
-For the free drainage boundary condition, the matrix potential and the soil water content of the compartment n+1 is set to the value of the compartmen n. Therefore the water flow is only driven by the gravitational potential:
-
-$$Fw_{n+1}  = -Ku \left( \theta  \right)\cdot \left( \frac{0}{dz}+1 \right)=-Ku\left( \theta  \right)$$ {#eq-FreeDrainage}
-
-### Fixed water table and no flow boundary condition
-
-There is also an option for a fixed water table, which means that the soil water potential at the lower boundary i.e. in the compartment n+1 is fixed to a certain value. This can be used to simulate situations where the groundwater level is close to the soil surface and can influence the soil water dynamics.
-
-Furthermore a no flow boundary condition is available, which means that water cannot flow out of the last soil compartment. This can be used to simulate situations where the groundwater level is very deep and does not influence the soil water dynamics.
+- `ConstContent` retains the initialized water content of compartment
+  \(N+1\).
+- `Groundwater` shortens the actively solved profile according to the
+  external `Groundwaterdepth` input and saturates the deeper compartments.
+- `FreeFlow` mirrors the last active water content in the boundary
+  compartment, giving gravity-driven drainage.
+- `NoFlux` supplies zero flow at the lower boundary.
 
 ## Options
 
@@ -445,7 +441,7 @@ where \(A_s^k=\overline D_{w,s}^k\Delta t/(D_1d_s)\) and
 
 ### Lower boundary
 
-For `ConstContent`, `Groundwater`, and `FreeFlow`, the water content of the
+For `ConstContent` and `Groundwater`, the water content of the
 additional boundary compartment is known. Let \(N\) denote the last active
 compartment. The implementation-specific final row is
 
@@ -457,7 +453,7 @@ $$
 \theta_N^t+A_N^+\theta_{N+1}
 +\Delta t\left(
   \frac{\overline K_{N-1/2}^k-S_N}{D_N}
-  -\frac{\overline K_{N+1/2}^k}{D_{N+1}}
+  -\frac{\overline K_{N+1/2}^k}{D_N}
  \right),
 \end{aligned}
 $$ {#eq-diffusion-lower-fixed}
@@ -469,12 +465,11 @@ A_N^-=
 \frac{\overline D_{w,N-1/2}^k\Delta t}{D_Nd_{N-1/2}},
 \qquad
 A_N^+=
-\frac{\overline D_{w,N+1/2}^k\Delta t}{D_{N+1}d_{N+1/2}}.
+\frac{\overline D_{w,N+1/2}^k\Delta t}{D_Nd_{N+1/2}}.
 $$ {#eq-diffusion-lower-coefficients}
 
-The use of \(D_{N+1}\) in the lower-interface terms follows the current
-Pascal implementation. It is equivalent to the usual control-volume form
-when the last active and boundary compartments have equal thickness.
+All terms in the last active control volume use its thickness \(D_N\),
+including the prescribed-boundary diffusion and gravity contributions.
 
 The boundary alternatives are applied as follows:
 
@@ -485,6 +480,27 @@ The boundary alternatives are applied as follows:
 - `FreeFlow` mirrors the last active water content in the boundary
   compartment, giving gravity-driven drainage.
 - `NoFlux` supplies zero flow at the lower boundary.
+
+For `NoFlux`, the final matrix row contains only the upper-interface
+diffusion coefficient, so its diagonal is \(1+A_N^-\). No lower-interface
+diffusion or gravity term is included. Internal interface fluxes are still
+calculated for water-balance accounting and coupled solute transport; only
+the flux out of the profile is set to zero.
+
+For `FreeFlow`, the lower gradient term is eliminated from the final matrix
+row. The diagonal is also \(1+A_N^-\), but gravity drainage remains on the
+right-hand side as \(-\overline K_{N+1/2}\Delta t/D_N\). The helper
+compartment mirrors the current water content and matric potential at
+initialization, before coefficient evaluation, after each iteration (including
+retries), and after each accepted internal timestep. Its water amount uses
+its own thickness. `ConstContent` is excluded from this synchronization and
+retains both initialized water content and initialized matric potential.
+
+Overflow above saturation is redistributed upward through the profile. Each
+interface flux is corrected from the cumulative storage change below that
+interface, including interfaces between saturated compartments and the
+partially filled receiving compartment. Water reaching the surface is added
+immediately to `PondedWater` as an amount in mm, without another timestep factor.
 
 ### Temperature correction and Picard iteration
 
@@ -627,7 +643,7 @@ surface-head boundary. Water that cannot infiltrate is stored as
 
 ### Lower boundary
 
-For **ConstContent**, **Groundwater**, and **FreeFlow**, the pressure head in
+For **ConstContent** and **Groundwater**, the pressure head in
 the additional boundary compartment \(N+1\) is known. Its contribution is
 moved to the right-hand side:
 
@@ -656,6 +672,10 @@ The boundary alternatives have the following meanings:
   gravity-driven drainage.
 - **NoFlux** sets the flow through the lower boundary to zero.
 
+For `FreeFlow`, the final row instead eliminates the lower-interface pressure
+term from both the diagonal and right-hand side. Gravity drainage remains;
+the helper pressure equals the current bottom pressure throughout iteration.
+
 ### Iteration and time-step control
 
 During each iteration, the solver recalculates hydraulic conductivities and
@@ -672,7 +692,7 @@ calculated, and the new state variables are stored.
 
 ## Mixed-form Picard solutions {#sec-mixed-form-solutions}
 
-In addition to the pressure-head- and water-content-based solutions, `TSoilWaterMod` implements two mixed-form solutions. The mixed form retains the water-content change in the storage term while expressing the fluxes in terms of pressure head. This generally improves mass conservation and follows the modified Picard approach of @Celia1990. Both implementations recalculate the nonlinear coefficients and solve a tridiagonal system until the water-content iteration tolerance is met. The water balance is evaluated after a solution has been accepted.
+In addition to the pressure-head- and water-content-based solutions, `TSoilWaterMod` implements two mixed-form solutions. The mixed form retains the water-content change in the storage term while expressing the fluxes in terms of pressure head. This generally improves mass conservation and follows the modified Picard approach of @Celia1990. `Mixed` uses a Picard correction. `MixedHydrus` uses a damped Newton correction of the conservative flux/storage residual, including conductivity changes, and checks each compartment balance before accepting a timestep.
 
 The notation in this section follows the implementation:
 
@@ -770,7 +790,7 @@ are updated from the accepted infiltration rate.
 
 #### Lower boundary
 
-For `ConstContent`, `Groundwater`, and `FreeFlow`, the pressure head in the additional compartment $N+1$ is prescribed. Consequently, its correction is zero and the upper-diagonal coefficient in the final matrix row is set to zero. The residual is still calculated with both interface fluxes by using the known $h_{N+1}$ in @eq-mixed-residual.
+For `ConstContent` and `Groundwater`, the pressure head in the additional compartment $N+1$ is prescribed. Consequently, its correction is zero and the upper-diagonal coefficient in the final matrix row is set to zero. The residual is still calculated with both interface fluxes by using the known $h_{N+1}$ in @eq-mixed-residual.
 
 With `Groundwater`, $N$ is the last actively solved compartment determined from `Groundwaterdepth`. After convergence, `Mixed` saturates compartments $N+1$ through the bottom of the profile and sets their pressure heads to zero. The water needed to saturate each compartment is converted to a groundwater-induced interface flow and accumulated downwards from the flow at the lower edge of the active profile. This is the same groundwater-flow accounting used by `MixedHydrus` and keeps the subsequent compartment water-balance calculation consistent with the imposed water table.
 
@@ -793,9 +813,9 @@ R_N^k={}&
 \end{aligned}
 $$ {#eq-mixed-noflux-system}
 
-### Direct pressure-head formulation (`MixedHydrus`) {#sec-mixed-hydrus}
+### Conservative pressure-head formulation (`MixedHydrus`) {#sec-mixed-hydrus}
 
-The `MixedHydrus` implementation uses the same mixed storage approximation but solves directly for $h^{t+1,k+1}$ rather than for a correction. Define
+The following frozen-coefficient pressure-head equations show the mixed storage and boundary conventions. The implementation now solves their nonlinear conservative residual with a damped Newton correction, described below. Define
 
 $$
 P_i^k=\frac{C_i^{t+1,k}D_i}{\Delta t},
@@ -818,7 +838,7 @@ P_i^k h_i^{t+1,k}
 \end{aligned}
 $$ {#eq-mixed-hydrus-interior}
 
-The three coefficients on the left are stored in the Pascal arrays `alpha`, `beta`, and `gamma`; the right-hand side is stored in `Res`. After the tridiagonal solve, `Res` contains the new pressure heads.
+In this reference linearization the left-hand coefficients form a tridiagonal system. The implementation stores the differentiated residual in `alpha`, `beta`, and `gamma`; after the solve, `Res` contains a pressure correction rather than an absolute pressure.
 
 #### Upper boundary
 
@@ -842,7 +862,7 @@ $$
 \left(P_1^k-Kf_{1/2}^k-Kf_{3/2}^k\right)h_1^{t+1,k+1}
 +Kf_{3/2}^k h_2^{t+1,k+1}
 ={}&P_1^k h_1^{t+1,k}+K_{1/2}^k-K_{3/2}^k
-+Kf_{1/2}^k h_0 \\
+-Kf_{1/2}^k h_0 \\
 &-\frac{\left(\theta_1^{t+1,k}-\theta_1^t\right)D_1}{\Delta t}-S_1.
 \end{aligned}
 $$ {#eq-mixed-hydrus-upper-head}
@@ -857,7 +877,7 @@ The factor multiplies both the mean hydraulic conductivity and $Kf$ at the surfa
 
 #### Lower boundary
 
-For `ConstContent`, `Groundwater`, and `FreeFlow`, $h_{N+1}$ is known and its contribution is moved to the right-hand side:
+For `ConstContent` and `Groundwater`, $h_{N+1}$ is known and its contribution is moved to the right-hand side:
 
 $$
 \begin{aligned}
@@ -873,6 +893,15 @@ P_N^k h_N^{t+1,k}
 \end{aligned}
 $$ {#eq-mixed-hydrus-lower-fixed}
 
+For `FreeFlow`, the new boundary pressure equals the new bottom pressure.
+The lower-interface conductance is eliminated from the diagonal and the
+prescribed-pressure term is omitted from the right-hand side, while
+\(-K_{N+1/2}^k\) remains as gravity drainage. The same elimination applies
+to the pressure correction in `Mixed`: its boundary correction equals the
+bottom correction instead of zero. Helper water content and signed pressure
+are copied directly from the bottom iterate, so a pressurized `MixedHydrus`
+helper remains saturated rather than being evaluated at an absolute tension.
+
 For `NoFlux`, all lower-interface terms are removed:
 
 $$
@@ -884,7 +913,50 @@ Kf_{N-1/2}^k h_{N-1}^{t+1,k+1}
 \end{aligned}
 $$ {#eq-mixed-hydrus-lower-noflux}
 
-In both mixed-form methods, conductivities and capacities are recalculated from the current iterate before the matrix is assembled. The iteration continues with an adjusted internal time step until convergence; interface flows and the profile water balance are then calculated from the accepted solution.
+`MixedHydrus` retains negative tension values as positive pressure in saturated
+soil. Water content, conductivity, and capacity are evaluated at zero tension
+in that regime, while Darcy fluxes use the signed pressure gradient. This
+allows a saturated lower zone above a `NoFlux` bottom to balance gravity.
+A fully saturated closed column without extraction uses the surface pressure
+as a reference; excess rain remains at the surface or becomes runoff. When
+extraction begins in a fully saturated column, an unsaturated trial storage
+initializes the iteration. For a prescribed surface pressure, the reported
+surface flux is recalculated from the accepted pressure solution.
+
+#### Nonlinear convergence and fully saturated columns
+
+`MixedHydrus` solves the per-compartment residual
+
+$$
+r_i = \frac{\Delta t}{D_i}(q_i-q_{i+1}-S_i)
+      -(\theta_i-\theta_i^t).
+$$
+
+The tridiagonal Jacobian is obtained by local pressure perturbations, including
+conductivity changes. The active surface condition is held fixed while
+forming this Jacobian, and saturated derivatives are taken on the pressurized
+side of zero tension. A backtracking line search reduces the maximum absolute
+residual. Pressure remains signed; hydraulic properties use zero matric tension
+in pressurized soil.
+
+A fully saturated extracting column is given an unsaturated trial storage on
+each attempt, including retries. The trial includes free drainage or the flux
+through a fixed lower boundary. A saturated supplied column with `NoFlux` or
+`FreeFlow` uses surface pressure as a reference when storage capacity vanishes.
+
+Acceptance requires both the configured water-content iteration tolerance and
+`max(abs(r_i)) <= min(Max_IterError, 1e-10)`. Timestep retries do not loosen these
+tolerances. At `Min_dt`, up to the greater of `Itermax` and 50 pressure iterations
+are allowed for the saturation active-set transition; failure then raises an
+exception instead of committing an unbalanced step. The final partial interval
+may be shorter than `Min_dt` so the outer simulation endpoint is not exceeded.
+
+Regression coverage in `Tests/MixedHydrusFullSaturationTest.dpr` includes fully
+pressurized columns with free drainage, a fixed boundary, and a closed bottom;
+initial tensions of -5 and -100 cm; rainfall, ponding and runoff; unequal helper
+thickness; and forced retries. It checks every accepted compartment balance,
+accumulated storage, surface storage, unchanged tolerances and exact endpoints.
+
 
 # Layered-soil infiltration evaluation {#sec-constant-infiltration-comparison}
 
@@ -1344,4 +1416,161 @@ bsat_scaling3=1.05
 bsat_scaling4=1.00
 bsat_scaling5=0.98
 bsat_scaling6=1.00
+```
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/SoilWaterModelR.csv", "SoilWaterModel",
+  "XML_Delphi_Docu/USoilWaterMod.xml", "TSoilWaterMod",
+  representative_descendant = TRUE
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+objects_constant <- SubmodelObjectTable(submodel_objects, "Constant")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+The rooted soil-water configuration supplies the declaration metadata for the base component. Its standalone exports, `SoilWaterMod1.csv` and `SoilWaterMod2.csv`, lack declaration classes.
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TSoilWaterModStates
+#| echo: false
+#| tbl-cap: "State variables of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-TSoilWaterModParameters
+#| echo: false
+#| tbl-cap: "Parameters of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TSoilWaterModVariables
+#| echo: false
+#| tbl-cap: "Variables of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TSoilWaterModExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TSoilWaterModOptions
+#| echo: false
+#| tbl-cap: "Options of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+## Constants
+
+The selected inventory records `r nrow(objects_constant)` constants.
+
+```{r}
+#| label: tbl-TSoilWaterModObjectConstants
+#| echo: false
+#| tbl-cap: "Constants of TSoilWaterMod"
+
+ShowSubmodelObjectTable(objects_constant)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/USoilWaterMod.xml", "TSoilWaterMod")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TSoilWaterMod` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TSoilWaterModEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TSoilWaterMod"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TSoilWaterModConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TSoilWaterMod"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TSoilWaterModFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TSoilWaterMod"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TSoilWaterModProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TSoilWaterMod"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```

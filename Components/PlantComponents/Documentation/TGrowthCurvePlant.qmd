@@ -8,7 +8,7 @@ date: "`r Sys.Date()`"
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 8, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 8, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -270,118 +270,146 @@ $$ \frac{dW}{dt} = rgr \cdot T_{eff} \cdot W \cdot (1 - \frac{W}{W_{max}}) - k \
 where $dW/dt$ is the growth rate, $rgr$ is a growth rate parameter, $W$ is the weight, $W_{max}$ is the maximum weight and $k$ is a decay parameter.
 
 
-## State variables
+# Submodel Objects
 
 ```{r}
-#| label: StateVariables
-#| message: false
-#| warning: false
+#| label: ReadCSVInformation
 #| include: false
-#fn <- "Q:/SimProject/project/GrowthCurvePlant1.csv"
-fn <- "csv_Hume_Docu/GrowthCurvePlant1.csv"
-df <- read.delim(fn, header = TRUE, sep = ";", fileEncoding = "UTF-8-BOM")
-df.state <- df %>% filter(SubModel == "GrowthCurvePlant1", EntityType == "State") %>% dplyr::select(EntityName, Units, Value, Comment)
-names(df.state) <- c("State variable", "Units", "InitialValue", "Description")
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/GrowthCurvePlantRoots1.csv", "GrowthCurvePlantRoots1",
+  "XML_Delphi_Docu/UGrowthCurvePlant.xml", "TGrowthCurvePlant",
+  representative_descendant = TRUE
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
 ```
 
-The class TGrowthCurvePlant has `r trunc(nrow(df.state))` following state variable(s).
+`r DescribeSubmodelObjects(submodel_objects)`
+
+The rooted growth-curve configuration identifies the declaring classes. The standalone `GrowthCurvePlant1.csv` export lacks declaration classes.
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
-#| label: StateVariablesOutput
+#| label: tbl-TGrowthCurvePlantStates
 #| echo: false
-#| message: false
-#| warning: false
-kable(df.state)
+#| tbl-cap: "State variables of TGrowthCurvePlant"
+
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-```{r}
-#| label: Parameters
-#| message: false
-#| warning: false
-#| include: false
-
-df.par <- df %>% filter(SubModel == "GrowthCurvePlant1", EntityType == "Parameter") %>% dplyr::select(EntityName, Units, Value, Comment)
-names(df.par) <- c("Parameter", "Units", "Value", "Description")
-
-```
-
-The class TGrowthCurvePlant has `r trunc(nrow(df.par))` following parameter(s).
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
-#| label: ParametersOutput
+#| label: tbl-TGrowthCurvePlantParameters
 #| echo: false
-#| message: false
-#| warning: false
-kable(df.par,  escape = FALSE)
+#| tbl-cap: "Parameters of TGrowthCurvePlant"
+
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-```{r}
-#| label: Variables
-#| message: false
-#| warning: false
-#| include: false
-
-df.var <- df %>% filter(SubModel == "GrowthCurvePlant1", EntityType == "Variable") %>% dplyr::select(EntityName, Units, Comment)
-names(df.var) <- c("Variable", "Units", "Description")
-
-```
-
-The class TGrowthCurvePlant has `r trunc(nrow(df.var))` following variable(s).
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
-#| label: VariablesOutput
+#| label: tbl-TGrowthCurvePlantVariables
 #| echo: false
-#| message: false
-#| warning: false
-kable(df.var,  escape = FALSE)
+#| tbl-cap: "Variables of TGrowthCurvePlant"
+
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-```{r}
-#| label: ExternalVariables
-#| message: false
-#| warning: false
-#| include: false
-
-df.ext <- df %>% filter(SubModel == "GrowthCurvePlant1", EntityType == "ExtVar") %>% dplyr::select(EntityName, Units, Comment, Option)
-names(df.ext) <- c("External variable", "Units", "Description", "Source")
-
-```
-
-The class TGrowthCurvePlant has `r trunc(nrow(df.ext))` following external variable(s).
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
-#| label: ExternalVariablesOutput
+#| label: tbl-TGrowthCurvePlantExternalVariables
 #| echo: false
-#| message: false
-#| warning: false
-kable(df.ext,  escape = FALSE)
+#| tbl-cap: "External variables of TGrowthCurvePlant"
+
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
 ## Options
 
+The selected inventory records `r nrow(objects_option)` options.
+
 ```{r}
-#| label: Options
-#| message: false
-#| warning: false
-#| include: false
+#| label: tbl-TGrowthCurvePlantOptions
+#| echo: false
+#| tbl-cap: "Options of TGrowthCurvePlant"
 
-df.opt <- df %>% filter(SubModel == "GrowthCurvePlant1",EntityType == "Option" ) %>% dplyr::select(EntityName, Units, Comment)
-names(df.opt) <- c("Option", "Units", "Description")
-
+ShowSubmodelObjectTable(objects_option)
 ```
 
-The class TGrowthCurvePlant has `r trunc(nrow(df.opt))` following option(s).
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/UGrowthCurvePlant.xml", "TGrowthCurvePlant")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TGrowthCurvePlant` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
 
 ```{r}
-#| label: OptionsOutput
 #| echo: false
-#| message: false
-#| warning: false
-kable(df.opt,  escape = FALSE)
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TGrowthCurvePlantEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TGrowthCurvePlant"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TGrowthCurvePlantConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TGrowthCurvePlant"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TGrowthCurvePlantFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TGrowthCurvePlant"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TGrowthCurvePlantProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TGrowthCurvePlant"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```

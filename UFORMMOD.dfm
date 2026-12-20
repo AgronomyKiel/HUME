@@ -3124,11 +3124,21 @@ object FormMod: TFormMod
           Caption = 'CreateDocu'
           OnClick = SpeedButtonCreateDocuClick
         end
-        object EditDokuFilename: TEdit
-          AlignWithMargins = True
+        object SpeedButtonExportSelectedDocu: TSpeedButton
           Left = 90
           Top = 0
-          Width = 847
+          Width = 142
+          Height = 23
+          Hint = 'Export the selected INI and submodel as a CSV'
+          Caption = 'Export selected CSV'
+          ShowHint = True
+          OnClick = SpeedButtonExportSelectedDocuClick
+        end
+        object EditDokuFilename: TEdit
+          AlignWithMargins = True
+          Left = 232
+          Top = 0
+          Width = 705
           Height = 23
           Align = alClient
           TabOrder = 0

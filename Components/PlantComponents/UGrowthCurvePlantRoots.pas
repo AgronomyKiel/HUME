@@ -321,15 +321,15 @@ begin
   CalcMoments.OptionList.Add('true');
   ParCreate('VK_lrv_int', '[%]', 0.0, VK_lrv_int, 'Intercept of CV versus ln(mean RLD)');
   ParCreate('VK_lrv_slope', '[%]', 0.0, VK_lrv_slope, 'Slope of CV versus ln(mean RLD)');
-  ParCreate('k_za', '[1/degCd]', 0.01, k_za, 'Exponential root depth growth rate');
+  ParCreate('k_za', '[1/degCd]', 0.0125, k_za, 'Exponential root depth growth rate');
   ParCreate('zr_0', '[cm]', 10, zr_0, 'planting/sowing depth');
   ParCreate('zr_max', '[cm]', 120, zr_max, 'maximum rooting depth');
   ParCreate('WL_0', '[cmcm2]', 1, WL_0, 'root length at begin of root growth');
   ParCreate('WL_max', '[cm/cm2]', 15, WL_max, 'maximum root length');
-  ParCreate('k_z', '[cm.d-1.C]', 0.09, k_z,
+  ParCreate('k_z', '[cm.d-1.C]', 0.11, k_z,
     'rooting depth increase parameter, value depends on choice of rooting depth model! ');
   ParCreate('k_WL', '[cm.d-1.�C]', 0.002, k_Wl);
-  ParCreate('k_a', '[-]', 0.01, K_a, 'Ratio of RLD at z=0 and RLD at z=zr');
+  ParCreate('k_a', '[-]', 0.0125, K_a, 'Ratio of RLD at z=0 and RLD at z=zr');
   ParCreate('TempSumRootBaseTemp', '[°C]', 0, TempSumRootBaseTemp,
     'Base temperature for root growth');
   VarCreate('N_Rootcomp', '[n]', 20, true, N_Rootcomp);

@@ -1,0 +1,1695 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<namespace name="Vorwinterentwicklung_Winterruebe" platform="Win32">
+  <const name="Daylength_TSum" type="TSLA_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="10">
+    <value>
+      Daylength_TSum
+    </value>
+  </const>
+  <const name="TSum" type="TSLA_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="10">
+    <value>
+      TSum
+    </value>
+  </const>
+  <const name="Sugarpartioning" type="TSugar_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="11">
+    <value>
+      Sugarpartioning
+    </value>
+  </const>
+  <const name="potential" type="TSugar_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="11">
+    <value>
+      potential
+    </value>
+  </const>
+  <const name="internal" type="TLAI_Source" file="Vorwinterentwicklung_Winterruebe.pas" line="12">
+    <value>
+      internal
+    </value>
+  </const>
+  <const name="external_fit" type="TLAI_Source" file="Vorwinterentwicklung_Winterruebe.pas" line="12">
+    <value>
+      external_fit
+    </value>
+  </const>
+  <const name="Radfactor" type="TLUE_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="13">
+    <value>
+      Radfactor
+    </value>
+  </const>
+  <const name="No_Radfactor" type="TLUE_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="13">
+    <value>
+      No_Radfactor
+    </value>
+  </const>
+  <const name="Bolting" type="TBolting_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="14">
+    <value>
+      Bolting
+    </value>
+  </const>
+  <const name="Non_Bolting" type="TBolting_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="14">
+    <value>
+      Non_Bolting
+    </value>
+  </const>
+  <enum name="TSLA_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="10">
+    <element value="0" name="Daylength_TSum" file="Vorwinterentwicklung_Winterruebe.pas" line="10" />
+    <element value="1" name="TSum" file="Vorwinterentwicklung_Winterruebe.pas" line="10" />
+  </enum>
+  <enum name="TSugar_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="11">
+    <element value="0" name="Sugarpartioning" file="Vorwinterentwicklung_Winterruebe.pas" line="11" />
+    <element value="1" name="potential" file="Vorwinterentwicklung_Winterruebe.pas" line="11" />
+  </enum>
+  <enum name="TLAI_Source" file="Vorwinterentwicklung_Winterruebe.pas" line="12">
+    <element value="0" name="internal" file="Vorwinterentwicklung_Winterruebe.pas" line="12" />
+    <element value="1" name="external_fit" file="Vorwinterentwicklung_Winterruebe.pas" line="12" />
+  </enum>
+  <enum name="TLUE_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="13">
+    <element value="0" name="Radfactor" file="Vorwinterentwicklung_Winterruebe.pas" line="13" />
+    <element value="1" name="No_Radfactor" file="Vorwinterentwicklung_Winterruebe.pas" line="13" />
+  </enum>
+  <enum name="TBolting_Calc" file="Vorwinterentwicklung_Winterruebe.pas" line="14">
+    <element value="0" name="Bolting" file="Vorwinterentwicklung_Winterruebe.pas" line="14" />
+    <element value="1" name="Non_Bolting" file="Vorwinterentwicklung_Winterruebe.pas" line="14" />
+  </enum>
+  <class name="Tvorwinterentwicklung_Winterruebe" file="Vorwinterentwicklung_Winterruebe.pas" line="16">
+    <ancestor name="TAbstractPlant" namespace="UAbstractPlant">
+      <methodref name="setNextCrop" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="GetLAI" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="SetLai" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="GetCropHeight" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="SetCropHeight" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="GetNUptakeRate" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="SetNUptakeRate" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="GetWLD" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="GetWldMomentsAddress" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="GetEffWldMomentsAddress" visibility="protected" procflags="virtual" />
+      <methodref name="GetSumRootLength" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="GetSumRootLength_eff" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="SetWLD" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="getExtCoeffPAR" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="getExtCoeffGlobRad" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="getrc0" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="getPsi2" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="getWeff" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="getDM_c" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="setDM_c" visibility="protected" procflags="abstract virtual">
+      </methodref>
+      <methodref name="SetDMprodModel" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="setSoilNitrogenMod" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="SetSowingDate" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="Integrate" visibility="public" procflags="override">
+      </methodref>
+      <methodref name="CalcRates" visibility="public" procflags="override">
+      </methodref>
+      <methodref name="CreateAll" visibility="public" procflags="override">
+      </methodref>
+      <methodref name="Init" visibility="public" procflags="override">
+      </methodref>
+      <propertyref name="WldMomentsAddress" visibility="public">
+      </propertyref>
+      <propertyref name="EffWldMomentsAddress" visibility="public" />
+      <propertyref name="ExtCoeffPAR" visibility="public">
+      </propertyref>
+      <propertyref name="ExtCoeffGlobRad" visibility="public">
+      </propertyref>
+      <propertyref name="rc0" visibility="public">
+      </propertyref>
+      <propertyref name="Psi2" visibility="public">
+      </propertyref>
+      <propertyref name="Weff" visibility="public">
+      </propertyref>
+      <propertyref name="p_WLD" visibility="public">
+      </propertyref>
+      <propertyref name="p_SumRootLength" visibility="public">
+      </propertyref>
+      <propertyref name="p_SumRootLength_eff" visibility="public">
+      </propertyref>
+      <propertyref name="p_LAI" visibility="public">
+      </propertyref>
+      <propertyref name="p_CropHeight" visibility="public">
+      </propertyref>
+      <propertyref name="p_TotalDryMatterGR" visibility="public">
+      </propertyref>
+      <propertyref name="p_NUptakeRate" visibility="public">
+      </propertyref>
+      <propertyref name="SoilMinMod" visibility="published">
+      </propertyref>
+      <propertyref name="SoilLayerMod" visibility="published">
+      </propertyref>
+      <propertyref name="EvapModel" visibility="published">
+      </propertyref>
+      <propertyref name="DMprodModel" visibility="published">
+      </propertyref>
+      <propertyref name="SoilNitrogenMod" visibility="published">
+      </propertyref>
+      <propertyref name="Par_SowingDate" visibility="published">
+      </propertyref>
+      <propertyref name="Par_HarvestDate" visibility="published">
+      </propertyref>
+      <propertyref name="NextCrop" visibility="published">
+      </propertyref>
+      <propertyref name="Rotationlength" visibility="published" />
+      <propertyref name="St_C_Residues" visibility="published" />
+      <propertyref name="St_N_Residues" visibility="published" />
+      <propertyref name="St_DMtotal" visibility="published" />
+      <propertyref name="St_DMFineRoot" visibility="published" />
+      <propertyref name="SetNewDates" visibility="published" />
+      <propertyref name="withRoots" visibility="published" />
+      <ancestor name="TSubmodel" namespace="UMod">
+        <methodref name="RecordEntityProvenance" visibility="private">
+        </methodref>
+        <methodref name="RegistrateParameter" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="RegistrateOption" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="RegistrateVariable" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="RegistrateStateVar" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="RegistrateConstant" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="RegistrateSubMod" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="ClearDataSeries" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="set_State" visibility="private" procflags="virtual" />
+        <methodref name="get_State" visibility="private" />
+        <methodref name="set_Par" visibility="private" />
+        <methodref name="Get_Par" visibility="private" />
+        <methodref name="set_Var" visibility="private" />
+        <methodref name="Get_Var" visibility="private" />
+        <methodref name="set_Const" visibility="private" />
+        <methodref name="get_Const" visibility="private" />
+        <methodref name="set_Option" visibility="private" />
+        <methodref name="get_Option" visibility="private" />
+        <methodref name="set_ExternVar" visibility="private" />
+        <methodref name="get_ExternVar" visibility="private" />
+        <methodref name="InitStates" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="InitParms" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="InitVars" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="InitOptions" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="InitOutputFileNames" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="InitUpdateFile" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="IsOutput" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="Get_GlobMod" visibility="protected">
+        </methodref>
+        <methodref name="Set_GlobMod" visibility="protected" procflags="virtual">
+        </methodref>
+        <methodref name="UpdateValue" visibility="protected" />
+        <methodref name="SetEntityDeclarationClass" visibility="protected">
+        </methodref>
+        <methodref name="Paint" visibility="protected" procflags="override">
+        </methodref>
+        <methodref name="Notification" visibility="protected" procflags="virtual" />
+        <methodref name="Create" visibility="public" procflags="constructor override">
+        </methodref>
+        <methodref name="free" visibility="public">
+        </methodref>
+        <methodref name="BeforeDestruction" visibility="public" procflags="override">
+        </methodref>
+        <methodref name="ParCreate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="OptCreate" visibility="public">
+        </methodref>
+        <methodref name="VarCreate" visibility="public">
+        </methodref>
+        <methodref name="ConstCreate" visibility="public">
+        </methodref>
+        <methodref name="StateCreate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="ExternVcreate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="ExternVinit" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="CreateAll" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="Init" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="InitAfterBinding" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="CalcRates" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="Integrate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="CalcVars" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="UpdateValues" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="WriteStateName" visibility="public">
+        </methodref>
+        <methodref name="WriteFinalStateName" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="WriteRateName" visibility="public">
+        </methodref>
+        <methodref name="SaveState" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="SaveRate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="SaveFinalState" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="closeOutputfiles" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="activate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="deactivate" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="AddDataValueToDataSeries" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="AddSimValueToDataSeries" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="write_1_1_files" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="CalcLinearRegressions" visibility="public">
+        </methodref>
+        <propertyref name="StateVar" visibility="public">
+        </propertyref>
+        <propertyref name="ParamVar" visibility="public">
+        </propertyref>
+        <propertyref name="VarVar" visibility="public">
+        </propertyref>
+        <propertyref name="ConstVar" visibility="public">
+        </propertyref>
+        <propertyref name="Option" visibility="public">
+        </propertyref>
+        <propertyref name="ExternVar" visibility="public">
+        </propertyref>
+        <methodref name="DblClick" visibility="public" procflags="override">
+        </methodref>
+        <propertyref name="CalcTimeTicks" visibility="public" />
+        <propertyref name="SM_GlobMod" visibility="published">
+        </propertyref>
+        <propertyref name="SM_ExternVStrList" visibility="published">
+        </propertyref>
+        <propertyref name="SM_VarStrList" visibility="published">
+        </propertyref>
+        <propertyref name="SM_ConstStrList" visibility="published">
+        </propertyref>
+        <propertyref name="SM_ParStrList" visibility="published">
+        </propertyref>
+        <propertyref name="SM_StateStrList" visibility="published">
+        </propertyref>
+        <propertyref name="CompIndex" visibility="published">
+        </propertyref>
+        <propertyref name="FN_ratefn" visibility="published">
+        </propertyref>
+        <propertyref name="FN_Statefn" visibility="published">
+        </propertyref>
+        <propertyref name="MeasFile" visibility="published">
+        </propertyref>
+        <propertyref name="AssimilatedSubmodList" visibility="published">
+        </propertyref>
+        <propertyref name="DebugModus" visibility="published">
+        </propertyref>
+        <propertyref name="OptContOutput" visibility="published">
+        </propertyref>
+        <propertyref name="Parent" visibility="published" />
+        <propertyref name="Canvas" visibility="published" />
+        <propertyref name="Visible" visibility="published" />
+        <propertyref name="color" visibility="published" />
+        <propertyref name="DebugForm" visibility="published" />
+        <propertyref name="OnDblclick" visibility="published" />
+        <ancestor name="TGraphicControl" namespace="Vcl.Controls">
+          <methodref name="WMPaint" visibility="private" procflags="message">
+          </methodref>
+          <methodref name="Paint" visibility="protected" procflags="virtual">
+          </methodref>
+          <propertyref name="Canvas" visibility="protected">
+          </propertyref>
+          <methodref name="Create" visibility="public" procflags="constructor override">
+          </methodref>
+          <methodref name="Destroy" visibility="public" procflags="destructor override">
+          </methodref>
+          <ancestor name="TControl" namespace="Vcl.Controls">
+            <methodref name="GetCustomHint" visibility="private">
+            </methodref>
+            <methodref name="CalcDockSizes" visibility="private">
+            </methodref>
+            <methodref name="UpdateRootControl" visibility="private">
+            </methodref>
+            <methodref name="CheckNewSize" visibility="private">
+            </methodref>
+            <methodref name="CreateFloatingDockSite" visibility="private">
+            </methodref>
+            <methodref name="DoActionChange" visibility="private">
+            </methodref>
+            <methodref name="DoCanAutoSize" visibility="private">
+            </methodref>
+            <methodref name="DoCanResize" visibility="private">
+            </methodref>
+            <methodref name="DoConstraintsChange" visibility="private">
+            </methodref>
+            <methodref name="DoConstrainedResize" visibility="private">
+            </methodref>
+            <methodref name="DoDragMsg" visibility="private">
+            </methodref>
+            <methodref name="DoMouseActivate" visibility="private">
+            </methodref>
+            <methodref name="DoMouseDown" visibility="private">
+            </methodref>
+            <methodref name="DoMouseUp" visibility="private">
+            </methodref>
+            <methodref name="DoMarginChange" visibility="private">
+            </methodref>
+            <methodref name="FontChanged" visibility="private">
+            </methodref>
+            <methodref name="GetAlignWithMargins" visibility="private" procflags="inline">
+            </methodref>
+            <methodref name="GetBoundsRect" visibility="private">
+            </methodref>
+            <methodref name="GetClientHeight" visibility="private">
+            </methodref>
+            <methodref name="GetClientWidth" visibility="private">
+            </methodref>
+            <methodref name="GetLRDockWidth" visibility="private">
+            </methodref>
+            <methodref name="GetMouseCapture" visibility="private">
+            </methodref>
+            <methodref name="GetTBDockHeight" visibility="private">
+            </methodref>
+            <methodref name="GetUndockWidth" visibility="private">
+            </methodref>
+            <methodref name="GetUndockHeight" visibility="private">
+            </methodref>
+            <methodref name="InvalidateControl" visibility="private">
+            </methodref>
+            <methodref name="IsAnchorsStored" visibility="private">
+            </methodref>
+            <methodref name="IsBiDiModeStored" visibility="private">
+            </methodref>
+            <methodref name="IsCaptionStored" visibility="private">
+            </methodref>
+            <methodref name="IsColorStored" visibility="private">
+            </methodref>
+            <methodref name="IsEnabledStored" visibility="private">
+            </methodref>
+            <methodref name="IsFontStored" visibility="private">
+            </methodref>
+            <methodref name="IsHintStored" visibility="private">
+            </methodref>
+            <methodref name="IsHelpContextStored" visibility="private">
+            </methodref>
+            <methodref name="IsOnClickStored" visibility="private">
+            </methodref>
+            <methodref name="IsShowHintStored" visibility="private">
+            </methodref>
+            <methodref name="IsVisibleStored" visibility="private">
+            </methodref>
+            <methodref name="ReadIsControl" visibility="private">
+            </methodref>
+            <methodref name="ReadExplicitLeft" visibility="private">
+            </methodref>
+            <methodref name="ReadExplicitTop" visibility="private">
+            </methodref>
+            <methodref name="ReadExplicitWidth" visibility="private">
+            </methodref>
+            <methodref name="ReadExplicitHeight" visibility="private">
+            </methodref>
+            <methodref name="SetAlignWithMargins" visibility="private">
+            </methodref>
+            <methodref name="SetAnchors" visibility="private">
+            </methodref>
+            <methodref name="SetAction" visibility="private">
+            </methodref>
+            <methodref name="SetAlign" visibility="private">
+            </methodref>
+            <methodref name="SetBoundsRect" visibility="private">
+            </methodref>
+            <methodref name="SetClientHeight" visibility="private">
+            </methodref>
+            <methodref name="SetClientSize" visibility="private">
+            </methodref>
+            <methodref name="SetClientWidth" visibility="private">
+            </methodref>
+            <methodref name="SetColor" visibility="private">
+            </methodref>
+            <methodref name="SetCursor" visibility="private">
+            </methodref>
+            <methodref name="SetDesktopFont" visibility="private">
+            </methodref>
+            <methodref name="SetFont" visibility="private">
+            </methodref>
+            <methodref name="SetHeight" visibility="private">
+            </methodref>
+            <methodref name="SetHelpContext" visibility="private">
+            </methodref>
+            <methodref name="SetHelpKeyword" visibility="private">
+            </methodref>
+            <methodref name="SetHostDockSite" visibility="private">
+            </methodref>
+            <methodref name="SetLeft" visibility="private">
+            </methodref>
+            <methodref name="SetMouseCapture" visibility="private">
+            </methodref>
+            <methodref name="SetParentColor" visibility="private">
+            </methodref>
+            <methodref name="SetParentFont" visibility="private">
+            </methodref>
+            <methodref name="SetShowHint" visibility="private">
+            </methodref>
+            <methodref name="SetParentShowHint" visibility="private">
+            </methodref>
+            <methodref name="SetParentCustomHint" visibility="private">
+            </methodref>
+            <methodref name="SetPopupMenu" visibility="private">
+            </methodref>
+            <methodref name="SetTop" visibility="private">
+            </methodref>
+            <methodref name="SetVisible" visibility="private">
+            </methodref>
+            <methodref name="SetWidth" visibility="private">
+            </methodref>
+            <methodref name="SetZOrderPosition" visibility="private">
+            </methodref>
+            <methodref name="UpdateAnchorRules" visibility="private">
+            </methodref>
+            <methodref name="WriteIsControl" visibility="private">
+            </methodref>
+            <methodref name="WriteExplicitLeft" visibility="private">
+            </methodref>
+            <methodref name="WriteExplicitTop" visibility="private">
+            </methodref>
+            <methodref name="WriteExplicitWidth" visibility="private">
+            </methodref>
+            <methodref name="WriteExplicitHeight" visibility="private">
+            </methodref>
+            <methodref name="WMLButtonDown" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMNCLButtonDown" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMRButtonDown" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMMButtonDown" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMLButtonDblClk" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMRButtonDblClk" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMMButtonDblClk" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMMouseMove" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMLButtonUp" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMRButtonUp" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMMButtonUp" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMMouseWheel" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMCancelMode" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMWindowPosChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMVisibleChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMEnabledChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMFontChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMColorChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMMouseActivate" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMParentFontChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMSysFontChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMParentColorChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMParentShowHintChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMHintShow" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMHitTest" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMMouseEnter" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMMouseLeave" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMDesignHitTest" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMBiDiModeChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMParentBiDiModeChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMMouseWheel" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMGesture" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="WMContextMenu" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMParentTabletOptionsChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="CMStyleElementsChanged" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="SetConstraints" visibility="private">
+            </methodref>
+            <methodref name="SetMargins" visibility="private">
+            </methodref>
+            <methodref name="SetTouchManager" visibility="private">
+            </methodref>
+            <methodref name="GetText" visibility="private">
+            </methodref>
+            <methodref name="SetText" visibility="private">
+            </methodref>
+            <methodref name="CMFloat" visibility="private" procflags="message">
+            </methodref>
+            <methodref name="GetDesignDpi" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetParentCurrentDpi" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetCurrentPPI" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetDPIForDesigner" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="AsyncSchedule" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="ActionChange" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="AdjustSize" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="AssignTo" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="BeginAutoDrag" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="CanResize" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="CanAutoSize" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="Changed" visibility="protected">
+            </methodref>
+            <methodref name="ChangeScale" visibility="protected" procflags="overload dynamic">
+            </methodref>
+            <methodref name="ChangeScale" visibility="protected" procflags="overload dynamic">
+            </methodref>
+            <methodref name="Click" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="ConstrainedResize" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="CalcCursorPos" visibility="protected">
+            </methodref>
+            <methodref name="CreateTouchManager" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DblClick" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DefaultDockImage" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DefineProperties" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="DockTrackNoTarget" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoContextPopup" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoEndDock" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoDock" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoStartDock" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoMouseWheel" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoMouseWheelDown" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoMouseWheelUp" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DragCanceled" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DragOver" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoEndDrag" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoStartDrag" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="DoGesture" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DoGetGestureOptions" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DoStyleElementsChanged" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DrawDragDockImage" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="EraseDragDockImage" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetAction" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetActionLinkClass" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetClientOrigin" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetClientRect" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetDeviceContext" visibility="protected" procflags="overload virtual">
+            </methodref>
+            <methodref name="GetDockEdge" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetEnabled" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetFloating" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetFloatingDockSiteClass" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetPalette" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetPopupMenu" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetDragMode" visibility="protected">
+            </methodref>
+            <methodref name="IsTouchPropertyStored" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="Loaded" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="MouseActivate" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="MouseDown" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="MouseMove" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="MouseUp" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="Notification" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="PositionDockRect" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="PaletteChanged" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="ReadState" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="RequestAlign" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="Resize" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="ScaleConstraints" visibility="protected">
+            </methodref>
+            <methodref name="ScaleMargins" visibility="protected">
+            </methodref>
+            <methodref name="DefaultScalingFlags" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SendCancelMode" visibility="protected">
+            </methodref>
+            <methodref name="SendDockNotification" visibility="protected">
+            </methodref>
+            <methodref name="SetAutoSize" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetDragMode" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetEnabled" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetName" visibility="protected" procflags="override">
+            </methodref>
+            <methodref name="SetParent" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetParentBiDiMode" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetBiDiMode" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetStyleElements" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetStyleElements" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetStyleName" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="SetZOrder" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="SetCustomHint" visibility="protected">
+            </methodref>
+            <methodref name="UpdateExplicitBounds" visibility="protected">
+            </methodref>
+            <methodref name="UpdateBoundsRect" visibility="protected">
+            </methodref>
+            <methodref name="VisibleChanging" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="WndProc" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="UpdateStyleElements" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DesignWndProc" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="GetDragImages" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetAllocatedWindowHandle" visibility="protected" procflags="virtual">
+            </methodref>
+            <propertyref name="ActionLink" visibility="protected">
+            </propertyref>
+            <propertyref name="AutoSize" visibility="protected">
+            </propertyref>
+            <propertyref name="Caption" visibility="protected">
+            </propertyref>
+            <propertyref name="DesktopFont" visibility="protected">
+            </propertyref>
+            <propertyref name="DragKind" visibility="protected">
+            </propertyref>
+            <propertyref name="DragCursor" visibility="protected">
+            </propertyref>
+            <propertyref name="DragMode" visibility="protected">
+            </propertyref>
+            <propertyref name="IsControl" visibility="protected">
+            </propertyref>
+            <propertyref name="MouseCapture" visibility="protected">
+            </propertyref>
+            <propertyref name="ParentBiDiMode" visibility="protected">
+            </propertyref>
+            <propertyref name="ParentColor" visibility="protected">
+            </propertyref>
+            <propertyref name="ParentFont" visibility="protected">
+            </propertyref>
+            <propertyref name="ParentShowHint" visibility="protected">
+            </propertyref>
+            <propertyref name="PopupMenu" visibility="protected">
+            </propertyref>
+            <propertyref name="ScalingFlags" visibility="protected">
+            </propertyref>
+            <propertyref name="Text" visibility="protected">
+            </propertyref>
+            <propertyref name="WheelAccumulator" visibility="protected">
+            </propertyref>
+            <propertyref name="Color" visibility="protected">
+            </propertyref>
+            <propertyref name="Font" visibility="protected">
+            </propertyref>
+            <propertyref name="IScaling" visibility="protected">
+            </propertyref>
+            <propertyref name="WindowText" visibility="protected">
+            </propertyref>
+            <eventref name="OnCanResize" visibility="protected">
+            </eventref>
+            <eventref name="OnClick" visibility="protected">
+            </eventref>
+            <eventref name="OnConstrainedResize" visibility="protected">
+            </eventref>
+            <eventref name="OnContextPopup" visibility="protected">
+            </eventref>
+            <eventref name="OnDblClick" visibility="protected">
+            </eventref>
+            <eventref name="OnDragDrop" visibility="protected">
+            </eventref>
+            <eventref name="OnDragOver" visibility="protected">
+            </eventref>
+            <eventref name="OnEndDock" visibility="protected">
+            </eventref>
+            <eventref name="OnEndDrag" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseActivate" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseDown" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseEnter" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseLeave" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseMove" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseUp" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseWheel" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseWheelDown" visibility="protected">
+            </eventref>
+            <eventref name="OnMouseWheelUp" visibility="protected">
+            </eventref>
+            <eventref name="OnResize" visibility="protected">
+            </eventref>
+            <eventref name="OnStartDock" visibility="protected">
+            </eventref>
+            <eventref name="OnStartDrag" visibility="protected">
+            </eventref>
+            <methodref name="Create" visibility="public" procflags="constructor override">
+            </methodref>
+            <methodref name="Destroy" visibility="public" procflags="destructor override">
+            </methodref>
+            <methodref name="CheckNonMainThreadUsage" visibility="public">
+            </methodref>
+            <methodref name="IsCustomStyleActive" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="IsLightStyleColor" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="ScaleForPPI" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="BeginDrag" visibility="public">
+            </methodref>
+            <methodref name="BringToFront" visibility="public">
+            </methodref>
+            <methodref name="ClientToScreen" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ClientToScreen" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ClientToParent" visibility="public">
+            </methodref>
+            <methodref name="Dock" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="Dragging" visibility="public">
+            </methodref>
+            <methodref name="DragDrop" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="DrawTextBiDiModeFlags" visibility="public">
+            </methodref>
+            <methodref name="DrawTextBiDiModeFlagsReadingOnly" visibility="public">
+            </methodref>
+            <propertyref name="Enabled" visibility="public">
+            </propertyref>
+            <methodref name="EndDrag" visibility="public">
+            </methodref>
+            <methodref name="GetControlsAlignment" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="GetParentComponent" visibility="public" procflags="override">
+            </methodref>
+            <methodref name="HasParent" visibility="public" procflags="override">
+            </methodref>
+            <methodref name="Hide" visibility="public">
+            </methodref>
+            <methodref name="InitiateAction" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="Invalidate" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="MouseWheelHandler" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="IsRightToLeft" visibility="public">
+            </methodref>
+            <methodref name="ManualDock" visibility="public">
+            </methodref>
+            <methodref name="ManualFloat" visibility="public">
+            </methodref>
+            <methodref name="Perform" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="Refresh" visibility="public">
+            </methodref>
+            <methodref name="Repaint" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="ReplaceDockedControl" visibility="public">
+            </methodref>
+            <methodref name="ScreenToClient" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScreenToClient" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ParentToClient" visibility="public">
+            </methodref>
+            <methodref name="SendToBack" visibility="public">
+            </methodref>
+            <methodref name="SetBounds" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="SetDesignVisible" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="SetParentComponent" visibility="public" procflags="override">
+            </methodref>
+            <methodref name="Show" visibility="public">
+            </methodref>
+            <methodref name="Update" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="UseRightToLeftAlignment" visibility="public" procflags="dynamic">
+            </methodref>
+            <methodref name="UseRightToLeftReading" visibility="public">
+            </methodref>
+            <methodref name="UseRightToLeftScrollBar" visibility="public">
+            </methodref>
+            <methodref name="DefaultHandler" visibility="public" procflags="override">
+            </methodref>
+            <methodref name="GetTextBuf" visibility="public">
+            </methodref>
+            <methodref name="GetTextLen" visibility="public">
+            </methodref>
+            <methodref name="Perform" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="Perform" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="SetTextBuf" visibility="public">
+            </methodref>
+            <methodref name="GetSystemMetrics" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="GetStyleName" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="GetInternalStyleElements" visibility="public">
+            </methodref>
+            <methodref name="ScaleValue" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScaleValue" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScaleValue" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScaleValue" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScaleValue" visibility="public" procflags="overload">
+            </methodref>
+            <methodref name="ScaleRectSize" visibility="public">
+            </methodref>
+            <propertyref name="Action" visibility="public">
+            </propertyref>
+            <propertyref name="Align" visibility="public">
+            </propertyref>
+            <propertyref name="Anchors" visibility="public">
+            </propertyref>
+            <propertyref name="BiDiMode" visibility="public">
+            </propertyref>
+            <propertyref name="BoundsRect" visibility="public">
+            </propertyref>
+            <propertyref name="ClientHeight" visibility="public">
+            </propertyref>
+            <propertyref name="ClientOrigin" visibility="public">
+            </propertyref>
+            <propertyref name="ClientRect" visibility="public">
+            </propertyref>
+            <propertyref name="ClientWidth" visibility="public">
+            </propertyref>
+            <propertyref name="Constraints" visibility="public">
+            </propertyref>
+            <propertyref name="ControlState" visibility="public">
+            </propertyref>
+            <propertyref name="ControlStyle" visibility="public">
+            </propertyref>
+            <propertyref name="CurrentPPI" visibility="public">
+            </propertyref>
+            <propertyref name="DockOrientation" visibility="public">
+            </propertyref>
+            <propertyref name="ExplicitLeft" visibility="public">
+            </propertyref>
+            <propertyref name="ExplicitTop" visibility="public">
+            </propertyref>
+            <propertyref name="ExplicitWidth" visibility="public">
+            </propertyref>
+            <propertyref name="ExplicitHeight" visibility="public">
+            </propertyref>
+            <propertyref name="Floating" visibility="public">
+            </propertyref>
+            <propertyref name="FloatingDockSiteClass" visibility="public">
+            </propertyref>
+            <propertyref name="HostDockSite" visibility="public">
+            </propertyref>
+            <propertyref name="LRDockWidth" visibility="public">
+            </propertyref>
+            <propertyref name="ScaleFactor" visibility="public">
+            </propertyref>
+            <propertyref name="ShowHint" visibility="public">
+            </propertyref>
+            <propertyref name="TBDockHeight" visibility="public">
+            </propertyref>
+            <propertyref name="Touch" visibility="public">
+            </propertyref>
+            <propertyref name="UndockHeight" visibility="public">
+            </propertyref>
+            <propertyref name="UndockWidth" visibility="public">
+            </propertyref>
+            <propertyref name="Visible" visibility="public">
+            </propertyref>
+            <eventref name="WindowProc" visibility="public">
+            </eventref>
+            <propertyref name="Parent" visibility="public">
+            </propertyref>
+            <propertyref name="StyleElements" visibility="public">
+            </propertyref>
+            <propertyref name="StyleName" visibility="public">
+            </propertyref>
+            <eventref name="OnGesture" visibility="public">
+            </eventref>
+            <propertyref name="RaiseOnNonMainThreadUsage" visibility="public">
+            </propertyref>
+            <propertyref name="AlignWithMargins" visibility="published">
+            </propertyref>
+            <propertyref name="Left" visibility="published">
+            </propertyref>
+            <propertyref name="Top" visibility="published">
+            </propertyref>
+            <propertyref name="Width" visibility="published">
+            </propertyref>
+            <propertyref name="Height" visibility="published">
+            </propertyref>
+            <propertyref name="Cursor" visibility="published">
+            </propertyref>
+            <propertyref name="Hint" visibility="published">
+            </propertyref>
+            <propertyref name="HelpType" visibility="published">
+            </propertyref>
+            <propertyref name="HelpKeyword" visibility="published">
+            </propertyref>
+            <propertyref name="HelpContext" visibility="published">
+            </propertyref>
+            <propertyref name="Margins" visibility="published">
+            </propertyref>
+            <propertyref name="CustomHint" visibility="published">
+            </propertyref>
+            <propertyref name="ParentCustomHint" visibility="published">
+            </propertyref>
+            <ancestor name="TComponent" namespace="System.Classes">
+              <interfaces>
+                <implements name="IInterfaceComponentReference" />
+                <implements name="IInterface" />
+              </interfaces>
+              <methodref name="GetComObject" visibility="private">
+              </methodref>
+              <methodref name="GetComponent" visibility="private">
+              </methodref>
+              <methodref name="GetComponentCount" visibility="private">
+              </methodref>
+              <methodref name="GetComponentIndex" visibility="private">
+              </methodref>
+              <methodref name="Insert" visibility="private">
+              </methodref>
+              <methodref name="ReadLeft" visibility="private">
+              </methodref>
+              <methodref name="ReadTop" visibility="private">
+              </methodref>
+              <methodref name="Remove" visibility="private">
+              </methodref>
+              <methodref name="RemoveNotification" visibility="private">
+              </methodref>
+              <methodref name="SetComponentIndex" visibility="private">
+              </methodref>
+              <methodref name="SetReference" visibility="private">
+              </methodref>
+              <methodref name="WriteLeft" visibility="private">
+              </methodref>
+              <methodref name="WriteTop" visibility="private">
+              </methodref>
+              <methodref name="IntfGetComponent" visibility="private">
+              </methodref>
+              <methodref name="DoGetDeltaStreams" visibility="private">
+              </methodref>
+              <methodref name="ReadDeltaStream" visibility="private">
+              </methodref>
+              <methodref name="ReadDeltaState" visibility="private">
+              </methodref>
+              <methodref name="FindSortedComponent" visibility="private">
+              </methodref>
+              <methodref name="AddSortedComponent" visibility="private">
+              </methodref>
+              <methodref name="RemoveSortedComponent" visibility="private" procflags="inline">
+              </methodref>
+              <methodref name="Create@" visibility="class private" procflags="class constructor noself">
+              </methodref>
+              <methodref name="AsyncSchedule" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="ChangeName" visibility="protected">
+              </methodref>
+              <methodref name="DefineProperties" visibility="protected" procflags="override">
+              </methodref>
+              <methodref name="GetChildren" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="GetChildOwner" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="GetChildParent" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="GetOwner" visibility="protected" procflags="override">
+              </methodref>
+              <methodref name="Loaded" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="Notification" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="GetDeltaStreams" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="ReadState" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="CanObserve" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="ObserverAdded" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="GetObservers" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="SetAncestor" visibility="protected">
+              </methodref>
+              <methodref name="SetDesigning" visibility="protected">
+              </methodref>
+              <methodref name="SetInline" visibility="protected">
+              </methodref>
+              <methodref name="SetDesignInstance" visibility="protected">
+              </methodref>
+              <methodref name="SetName" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="SetChildOrder" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="SetParentComponent" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="Updating" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="Updated" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="UpdateRegistry" visibility="protected" procflags="class virtual">
+              </methodref>
+              <methodref name="ValidateRename" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="ValidateContainer" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="ValidateInsert" visibility="protected" procflags="dynamic">
+              </methodref>
+              <methodref name="WriteState" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="RemoveFreeNotifications" visibility="protected">
+              </methodref>
+              <methodref name="QueryInterface" visibility="protected" procflags="virtual">
+              </methodref>
+              <methodref name="_AddRef" visibility="protected">
+              </methodref>
+              <methodref name="_Release" visibility="protected">
+              </methodref>
+              <methodref name="GetTypeInfoCount" visibility="protected">
+              </methodref>
+              <methodref name="GetTypeInfo" visibility="protected">
+              </methodref>
+              <methodref name="GetIDsOfNames" visibility="protected">
+              </methodref>
+              <methodref name="Invoke" visibility="protected">
+              </methodref>
+              <eventref name="OnGetDeltaStreams" visibility="protected">
+              </eventref>
+              <methodref name="Create" visibility="public" procflags="constructor virtual">
+              </methodref>
+              <methodref name="Destroy" visibility="public" procflags="destructor override">
+              </methodref>
+              <methodref name="BeforeDestruction" visibility="public" procflags="override">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="BeginInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="EndInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="EndInvoke" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="EndFunctionInvoke" visibility="public">
+              </methodref>
+              <methodref name="DestroyComponents" visibility="public">
+              </methodref>
+              <methodref name="Destroying" visibility="public">
+              </methodref>
+              <methodref name="ExecuteAction" visibility="public" procflags="dynamic">
+              </methodref>
+              <methodref name="FindComponent" visibility="public">
+              </methodref>
+              <methodref name="FreeNotification" visibility="public">
+              </methodref>
+              <methodref name="RemoveFreeNotification" visibility="public">
+              </methodref>
+              <methodref name="FreeOnRelease" visibility="public">
+              </methodref>
+              <methodref name="GetEnumerator" visibility="public" procflags="inline">
+              </methodref>
+              <methodref name="GetParentComponent" visibility="public" procflags="dynamic">
+              </methodref>
+              <methodref name="GetNamePath" visibility="public" procflags="override">
+              </methodref>
+              <methodref name="HasParent" visibility="public" procflags="dynamic">
+              </methodref>
+              <methodref name="InsertComponent" visibility="public">
+              </methodref>
+              <methodref name="RemoveComponent" visibility="public">
+              </methodref>
+              <methodref name="SetSubComponent" visibility="public">
+              </methodref>
+              <methodref name="SafeCallException" visibility="public" procflags="override">
+              </methodref>
+              <methodref name="UpdateAction" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="IsImplementorOf" visibility="public">
+              </methodref>
+              <methodref name="ReferenceInterface" visibility="public">
+              </methodref>
+              <propertyref name="ComObject" visibility="public">
+              </propertyref>
+              <propertyref name="Components" visibility="public">
+              </propertyref>
+              <propertyref name="ComponentCount" visibility="public">
+              </propertyref>
+              <propertyref name="ComponentIndex" visibility="public">
+              </propertyref>
+              <propertyref name="ComponentState" visibility="public">
+              </propertyref>
+              <propertyref name="ComponentStyle" visibility="public">
+              </propertyref>
+              <propertyref name="DesignInfo" visibility="public">
+              </propertyref>
+              <propertyref name="Owner" visibility="public">
+              </propertyref>
+              <propertyref name="VCLComObject" visibility="public">
+              </propertyref>
+              <propertyref name="Observers" visibility="public">
+              </propertyref>
+              <propertyref name="Name" visibility="published">
+              </propertyref>
+              <propertyref name="Tag" visibility="published">
+              </propertyref>
+              <ancestor name="TPersistent" namespace="System.Classes">
+                <methodref name="AssignError" visibility="private">
+                </methodref>
+                <methodref name="AssignTo" visibility="protected" procflags="virtual">
+                </methodref>
+                <methodref name="DefineProperties" visibility="protected" procflags="virtual">
+                </methodref>
+                <methodref name="GetOwner" visibility="protected" procflags="dynamic">
+                </methodref>
+                <methodref name="Destroy" visibility="public" procflags="destructor override">
+                </methodref>
+                <methodref name="Assign" visibility="public" procflags="virtual">
+                </methodref>
+                <methodref name="GetNamePath" visibility="public" procflags="dynamic">
+                </methodref>
+                <ancestor name="TObject" namespace="System">
+                  <methodref name="Create" visibility="public" procflags="constructor">
+                  </methodref>
+                  <methodref name="Free" visibility="public">
+                  </methodref>
+                  <methodref name="DisposeOf" visibility="public" procflags="inline" symflags="deprecated">
+                  </methodref>
+                  <methodref name="InitInstance" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="CleanupInstance" visibility="public">
+                  </methodref>
+                  <methodref name="ClassType" visibility="public" procflags="inline">
+                  </methodref>
+                  <methodref name="ClassName" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="ClassNameIs" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="ClassParent" visibility="public" procflags="class inline">
+                  </methodref>
+                  <methodref name="ClassInfo" visibility="public" procflags="class inline">
+                  </methodref>
+                  <methodref name="InstanceSize" visibility="public" procflags="class inline">
+                  </methodref>
+                  <methodref name="InheritsFrom" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="MethodAddress" visibility="public" procflags="class overload">
+                  </methodref>
+                  <methodref name="MethodAddress" visibility="public" procflags="class overload">
+                  </methodref>
+                  <methodref name="MethodName" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="QualifiedClassName" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="FieldAddress" visibility="public" procflags="overload">
+                  </methodref>
+                  <methodref name="FieldAddress" visibility="public" procflags="overload">
+                  </methodref>
+                  <methodref name="GetInterface" visibility="public">
+                  </methodref>
+                  <methodref name="GetInterfaceEntry" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="GetInterfaceTable" visibility="public" procflags="class inline">
+                  </methodref>
+                  <methodref name="UnitName" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="UnitScope" visibility="public" procflags="class">
+                  </methodref>
+                  <methodref name="Equals" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="GetHashCode" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="ToString" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="SafeCallException" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="AfterConstruction" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="BeforeDestruction" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="Dispatch" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="DefaultHandler" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="NewInstance" visibility="public" procflags="class virtual">
+                  </methodref>
+                  <methodref name="FreeInstance" visibility="public" procflags="virtual">
+                  </methodref>
+                  <methodref name="Destroy" visibility="public" procflags="destructor virtual">
+                  </methodref>
+                  <methodref name="GetDisposed" visibility="protected" procflags="inline">
+                  </methodref>
+                  <methodref name="CheckDisposed" visibility="protected" procflags="inline">
+                  </methodref>
+                  <propertyref name="Disposed" visibility="protected">
+                  </propertyref>
+                </ancestor>
+              </ancestor>
+            </ancestor>
+          </ancestor>
+        </ancestor>
+      </ancestor>
+    </ancestor>
+    <members>
+      <field name="I_arr" visibility="private" size="80" offset="944" file="Vorwinterentwicklung_Winterruebe.pas" line="19">
+        <array name="I_arr" visibility="private" low="1" high="10" file="Vorwinterentwicklung_Winterruebe.pas" line="19">
+          <element type="Double" />
+        </array>
+      </field>
+      <field name="I_mtemp" visibility="private" size="80" offset="1024" file="Vorwinterentwicklung_Winterruebe.pas" line="20">
+        <array name="I_mtemp" visibility="private" low="1" high="10" file="Vorwinterentwicklung_Winterruebe.pas" line="20">
+          <element type="Double" />
+        </array>
+      </field>
+      <field name="LAImarray" visibility="private" size="80" offset="1104" file="Vorwinterentwicklung_Winterruebe.pas" line="21">
+        <array name="LAImarray" visibility="private" low="1" high="10" file="Vorwinterentwicklung_Winterruebe.pas" line="21">
+          <element type="Double" />
+        </array>
+      </field>
+      <field name="BlattTM" visibility="private" size="400" offset="1184" file="Vorwinterentwicklung_Winterruebe.pas" line="22">
+        <array name="BlattTM" visibility="private" low="1" high="100" file="Vorwinterentwicklung_Winterruebe.pas" line="22">
+          <element type="TState" />
+        </array>
+      </field>
+      <field name="BlattLAI" visibility="private" size="400" offset="1584" file="Vorwinterentwicklung_Winterruebe.pas" line="23">
+        <array name="BlattLAI" visibility="private" low="1" high="100" file="Vorwinterentwicklung_Winterruebe.pas" line="23">
+          <element type="TState" />
+        </array>
+      </field>
+      <field name="BlattAge" visibility="private" size="400" offset="1984" file="Vorwinterentwicklung_Winterruebe.pas" line="24">
+        <array name="BlattAge" visibility="private" low="1" high="100" file="Vorwinterentwicklung_Winterruebe.pas" line="24">
+          <element type="TState" />
+        </array>
+      </field>
+      <field name="AgingRate" visibility="private" size="400" offset="2384" file="Vorwinterentwicklung_Winterruebe.pas" line="25">
+        <array name="AgingRate" visibility="private" low="1" high="100" file="Vorwinterentwicklung_Winterruebe.pas" line="25">
+          <element type="TVar" />
+        </array>
+      </field>
+      <function name="GetLAI" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="28">
+        <parameters>
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <function name="GetCropHeight" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="29">
+        <parameters>
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <function name="GetNUptakeRate" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="30">
+        <parameters>
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <function name="GetWLD" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="31">
+        <parameters>
+          <parameter name="Index" type="Integer" />
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <function name="GetSumRootLength" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="32">
+        <parameters>
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <function name="GetSumRootLength_eff" visibility="protected" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="33">
+        <parameters>
+          <retval type="THumeNumEntity">
+            <devnotes>
+               <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
+               <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <field name="BodBedeck" type="TVar" visibility="public" size="4" offset="2784" file="Vorwinterentwicklung_Winterruebe.pas" line="37" />
+      <field name="Day" type="TVar" visibility="public" size="4" offset="2788" file="Vorwinterentwicklung_Winterruebe.pas" line="38" />
+      <field name="Av_PAR" type="TVar" visibility="public" size="4" offset="2792" file="Vorwinterentwicklung_Winterruebe.pas" line="39" />
+      <field name="f" type="TVar" visibility="public" size="4" offset="2796" file="Vorwinterentwicklung_Winterruebe.pas" line="40" />
+      <field name="fLEAF" type="TVar" visibility="public" size="4" offset="2800" file="Vorwinterentwicklung_Winterruebe.pas" line="41" />
+      <field name="fRoot" type="TVar" visibility="public" size="4" offset="2804" file="Vorwinterentwicklung_Winterruebe.pas" line="42" />
+      <field name="GlobStr" type="TVar" visibility="public" size="4" offset="2808" file="Vorwinterentwicklung_Winterruebe.pas" line="43" />
+      <field name="IntPar" type="TVar" visibility="public" size="4" offset="2812" file="Vorwinterentwicklung_Winterruebe.pas" line="44" />
+      <field name="LAIe" type="TVar" visibility="public" size="4" offset="2816" file="Vorwinterentwicklung_Winterruebe.pas" line="45" />
+      <field name="LAI_" type="TVar" visibility="public" size="4" offset="2820" file="Vorwinterentwicklung_Winterruebe.pas" line="46" />
+      <field name="LeafGr" type="TVar" visibility="public" size="4" offset="2824" file="Vorwinterentwicklung_Winterruebe.pas" line="47" />
+      <field name="Luftfeuchte" type="TVar" visibility="public" size="4" offset="2828" file="Vorwinterentwicklung_Winterruebe.pas" line="48" />
+      <field name="Mean_PAR" type="TVar" visibility="public" size="4" offset="2832" file="Vorwinterentwicklung_Winterruebe.pas" line="49" />
+      <field name="NLeafGr" type="TVar" visibility="public" size="4" offset="2836" file="Vorwinterentwicklung_Winterruebe.pas" line="50" />
+      <field name="NoptLeaf" type="TVar" visibility="public" size="4" offset="2840" file="Vorwinterentwicklung_Winterruebe.pas" line="51" />
+      <field name="NoptRoot" type="TVar" visibility="public" size="4" offset="2844" file="Vorwinterentwicklung_Winterruebe.pas" line="52" />
+      <field name="NPetGr" type="TVar" visibility="public" size="4" offset="2848" file="Vorwinterentwicklung_Winterruebe.pas" line="53" />
+      <field name="NPrLeaf" type="TVar" visibility="public" size="4" offset="2852" file="Vorwinterentwicklung_Winterruebe.pas" line="54" />
+      <field name="NPrPet" type="TVar" visibility="public" size="4" offset="2856" file="Vorwinterentwicklung_Winterruebe.pas" line="55" />
+      <field name="NPrRoot" type="TVar" visibility="public" size="4" offset="2860" file="Vorwinterentwicklung_Winterruebe.pas" line="56" />
+      <field name="NRootGr" type="TVar" visibility="public" size="4" offset="2864" file="Vorwinterentwicklung_Winterruebe.pas" line="57" />
+      <field name="Ntot" type="TVar" visibility="public" size="4" offset="2868" file="Vorwinterentwicklung_Winterruebe.pas" line="58" />
+      <field name="NtotGR" type="TVar" visibility="public" size="4" offset="2872" file="Vorwinterentwicklung_Winterruebe.pas" line="59" />
+      <field name="PetGr" type="TVar" visibility="public" size="4" offset="2876" file="Vorwinterentwicklung_Winterruebe.pas" line="60" />
+      <field name="Rain" type="TVar" visibility="public" size="4" offset="2880" file="Vorwinterentwicklung_Winterruebe.pas" line="61" />
+      <field name="Root_GR" type="TVar" visibility="public" size="4" offset="2884" file="Vorwinterentwicklung_Winterruebe.pas" line="62" />
+      <field name="ShootGR" type="TVar" visibility="public" size="4" offset="2888" file="Vorwinterentwicklung_Winterruebe.pas" line="63" />
+      <field name="Shoot_frost_lostGR" type="TVar" visibility="public" size="4" offset="2892" file="Vorwinterentwicklung_Winterruebe.pas" line="64" />
+      <field name="SLA" type="TVar" visibility="public" size="4" offset="2896" file="Vorwinterentwicklung_Winterruebe.pas" line="65" />
+      <field name="SLAnew" type="TVar" visibility="public" size="4" offset="2900" file="Vorwinterentwicklung_Winterruebe.pas" line="66" />
+      <field name="SLAav" type="TVar" visibility="public" size="4" offset="2904" file="Vorwinterentwicklung_Winterruebe.pas" line="67" />
+      <field name="SugarGR" type="TVar" visibility="public" size="4" offset="2908" file="Vorwinterentwicklung_Winterruebe.pas" line="68" />
+      <field name="Tempfact" type="TVar" visibility="public" size="4" offset="2912" file="Vorwinterentwicklung_Winterruebe.pas" line="69" />
+      <field name="Tempfact_mean" type="TVar" visibility="public" size="4" offset="2916" file="Vorwinterentwicklung_Winterruebe.pas" line="70" />
+      <field name="trapez_f" type="TVar" visibility="public" size="4" offset="2920" file="Vorwinterentwicklung_Winterruebe.pas" line="71" />
+      <field name="TotTMgRate" type="TVar" visibility="public" size="4" offset="2924" file="Vorwinterentwicklung_Winterruebe.pas" line="72" />
+      <field name="Vfactor" type="TVar" visibility="public" size="4" offset="2928" file="Vorwinterentwicklung_Winterruebe.pas" line="73" />
+      <field name="I_av" type="TVar" visibility="public" size="4" offset="2932" file="Vorwinterentwicklung_Winterruebe.pas" line="74" />
+      <field name="fTM" type="TVar" visibility="public" size="4" offset="2936" file="Vorwinterentwicklung_Winterruebe.pas" line="75" />
+      <field name="LAIm" type="TVar" visibility="public" size="4" offset="2940" file="Vorwinterentwicklung_Winterruebe.pas" line="76" />
+      <field name="Tminus" type="TVar" visibility="public" size="4" offset="2944" file="Vorwinterentwicklung_Winterruebe.pas" line="77" />
+      <field name="Temp_mean" type="TVar" visibility="public" size="4" offset="2948" file="Vorwinterentwicklung_Winterruebe.pas" line="78" />
+      <field name="a" type="TVar" visibility="public" size="4" offset="2952" file="Vorwinterentwicklung_Winterruebe.pas" line="79" />
+      <field name="ftemp_SLA" type="TVar" visibility="public" size="4" offset="2956" file="Vorwinterentwicklung_Winterruebe.pas" line="80" />
+      <field name="ftime_SLA" type="TVar" visibility="public" size="4" offset="2960" file="Vorwinterentwicklung_Winterruebe.pas" line="81" />
+      <field name="Phyllochron" type="TVar" visibility="public" size="4" offset="2964" file="Vorwinterentwicklung_Winterruebe.pas" line="82" />
+      <field name="BlattTrans" type="TVar" visibility="public" size="4" offset="2968" file="Vorwinterentwicklung_Winterruebe.pas" line="83" />
+      <field name="DayofYear" type="TState" visibility="public" size="4" offset="2972" file="Vorwinterentwicklung_Winterruebe.pas" line="90" />
+      <field name="DMleaf" type="TState" visibility="public" size="4" offset="2976" file="Vorwinterentwicklung_Winterruebe.pas" line="91" />
+      <field name="DMPetioles" type="TState" visibility="public" size="4" offset="2980" file="Vorwinterentwicklung_Winterruebe.pas" line="92" />
+      <field name="DMRoot" type="TState" visibility="public" size="4" offset="2984" file="Vorwinterentwicklung_Winterruebe.pas" line="93" />
+      <field name="DMShoot" type="TState" visibility="public" size="4" offset="2988" file="Vorwinterentwicklung_Winterruebe.pas" line="94" />
+      <field name="DMSugar" type="TState" visibility="public" size="4" offset="2992" file="Vorwinterentwicklung_Winterruebe.pas" line="95" />
+      <field name="NLeaf" type="TState" visibility="public" size="4" offset="2996" file="Vorwinterentwicklung_Winterruebe.pas" line="96" />
+      <field name="NPet" type="TState" visibility="public" size="4" offset="3000" file="Vorwinterentwicklung_Winterruebe.pas" line="97" />
+      <field name="NRoot" type="TState" visibility="public" size="4" offset="3004" file="Vorwinterentwicklung_Winterruebe.pas" line="98" />
+      <field name="DMtot" type="TState" visibility="public" size="4" offset="3008" file="Vorwinterentwicklung_Winterruebe.pas" line="99" />
+      <field name="TSumLAI" type="TState" visibility="public" size="4" offset="3012" file="Vorwinterentwicklung_Winterruebe.pas" line="100" />
+      <field name="SumPAR" type="TState" visibility="public" size="4" offset="3016" file="Vorwinterentwicklung_Winterruebe.pas" line="101" />
+      <field name="SumGlobRad" type="TState" visibility="public" size="4" offset="3020" file="Vorwinterentwicklung_Winterruebe.pas" line="102" />
+      <field name="SumTempfact" type="TState" visibility="public" size="4" offset="3024" file="Vorwinterentwicklung_Winterruebe.pas" line="103" />
+      <field name="SumVernalisation" type="TState" visibility="public" size="4" offset="3028" file="Vorwinterentwicklung_Winterruebe.pas" line="104" />
+      <field name="LAIs" type="TState" visibility="public" size="4" offset="3032" file="Vorwinterentwicklung_Winterruebe.pas" line="105" />
+      <field name="DMdeads" type="TState" visibility="public" size="4" offset="3036" file="Vorwinterentwicklung_Winterruebe.pas" line="106" />
+      <field name="DMdeadf" type="TState" visibility="public" size="4" offset="3040" file="Vorwinterentwicklung_Winterruebe.pas" line="107" />
+      <field name="LAI" type="TState" visibility="public" size="4" offset="3044" file="Vorwinterentwicklung_Winterruebe.pas" line="108" />
+      <field name="TempSumMinus" type="TState" visibility="public" size="4" offset="3048" file="Vorwinterentwicklung_Winterruebe.pas" line="109" />
+      <field name="Blattanzahl" type="TState" visibility="public" size="4" offset="3052" file="Vorwinterentwicklung_Winterruebe.pas" line="110" />
+      <field name="TSumBlattanlage" type="TState" visibility="public" size="4" offset="3056" file="Vorwinterentwicklung_Winterruebe.pas" line="111" />
+      <field name="A_SLA" type="TPar" visibility="public" size="4" offset="3060" file="Vorwinterentwicklung_Winterruebe.pas" line="115" />
+      <field name="B_SLA" type="TPar" visibility="public" size="4" offset="3064" file="Vorwinterentwicklung_Winterruebe.pas" line="116" />
+      <field name="C_SLA" type="TPar" visibility="public" size="4" offset="3068" file="Vorwinterentwicklung_Winterruebe.pas" line="117" />
+      <field name="Bstd" type="TPar" visibility="public" size="4" offset="3072" file="Vorwinterentwicklung_Winterruebe.pas" line="118" />
+      <field name="RGRL" type="TPar" visibility="public" size="4" offset="3076" file="Vorwinterentwicklung_Winterruebe.pas" line="119" />
+      <field name="SEMERG" type="TPar" visibility="public" size="4" offset="3080" file="Vorwinterentwicklung_Winterruebe.pas" line="120" />
+      <field name="SPC" type="TPar" visibility="public" size="4" offset="3084" file="Vorwinterentwicklung_Winterruebe.pas" line="121" />
+      <field name="ST" type="TPar" visibility="public" size="4" offset="3088" file="Vorwinterentwicklung_Winterruebe.pas" line="122" />
+      <field name="LUE" type="TPar" visibility="public" size="4" offset="3092" file="Vorwinterentwicklung_Winterruebe.pas" line="123" />
+      <field name="LUE_dec" type="TPar" visibility="public" size="4" offset="3096" file="Vorwinterentwicklung_Winterruebe.pas" line="124" />
+      <field name="Pnl1" type="TPar" visibility="public" size="4" offset="3100" file="Vorwinterentwicklung_Winterruebe.pas" line="125" />
+      <field name="Pnl2" type="TPar" visibility="public" size="4" offset="3104" file="Vorwinterentwicklung_Winterruebe.pas" line="126" />
+      <field name="PnR1" type="TPar" visibility="public" size="4" offset="3108" file="Vorwinterentwicklung_Winterruebe.pas" line="127" />
+      <field name="PnR2" type="TPar" visibility="public" size="4" offset="3112" file="Vorwinterentwicklung_Winterruebe.pas" line="128" />
+      <field name="LA0" type="TPar" visibility="public" size="4" offset="3116" file="Vorwinterentwicklung_Winterruebe.pas" line="129" />
+      <field name="LAIkrit" type="TPar" visibility="public" size="4" offset="3120" file="Vorwinterentwicklung_Winterruebe.pas" line="130" />
+      <field name="LPl" type="TPar" visibility="public" size="4" offset="3124" file="Vorwinterentwicklung_Winterruebe.pas" line="131" />
+      <field name="fa" type="TPar" visibility="public" size="4" offset="3128" file="Vorwinterentwicklung_Winterruebe.pas" line="132" />
+      <field name="fb" type="TPar" visibility="public" size="4" offset="3132" file="Vorwinterentwicklung_Winterruebe.pas" line="133" />
+      <field name="fas" type="TPar" visibility="public" size="4" offset="3136" file="Vorwinterentwicklung_Winterruebe.pas" line="134" />
+      <field name="fbs" type="TPar" visibility="public" size="4" offset="3140" file="Vorwinterentwicklung_Winterruebe.pas" line="135" />
+      <field name="fasnb" type="TPar" visibility="public" size="4" offset="3144" file="Vorwinterentwicklung_Winterruebe.pas" line="136" />
+      <field name="fbsnb" type="TPar" visibility="public" size="4" offset="3148" file="Vorwinterentwicklung_Winterruebe.pas" line="137" />
+      <field name="flas" type="TPar" visibility="public" size="4" offset="3152" file="Vorwinterentwicklung_Winterruebe.pas" line="138" />
+      <field name="flbs" type="TPar" visibility="public" size="4" offset="3156" file="Vorwinterentwicklung_Winterruebe.pas" line="139" />
+      <field name="fla" type="TPar" visibility="public" size="4" offset="3160" file="Vorwinterentwicklung_Winterruebe.pas" line="140" />
+      <field name="flb" type="TPar" visibility="public" size="4" offset="3164" file="Vorwinterentwicklung_Winterruebe.pas" line="141" />
+      <field name="Sowing_date" type="TPar" visibility="public" size="4" offset="3168" file="Vorwinterentwicklung_Winterruebe.pas" line="142" />
+      <field name="Vernalisation_Threshold" type="TPar" visibility="public" size="4" offset="3172" file="Vorwinterentwicklung_Winterruebe.pas" line="143" />
+      <field name="x1" type="TPar" visibility="public" size="4" offset="3176" file="Vorwinterentwicklung_Winterruebe.pas" line="144" />
+      <field name="x2" type="TPar" visibility="public" size="4" offset="3180" file="Vorwinterentwicklung_Winterruebe.pas" line="145" />
+      <field name="x3" type="TPar" visibility="public" size="4" offset="3184" file="Vorwinterentwicklung_Winterruebe.pas" line="146" />
+      <field name="pfTm_q10" type="TPar" visibility="public" size="4" offset="3188" file="Vorwinterentwicklung_Winterruebe.pas" line="147" />
+      <field name="pfTm_opt" type="TPar" visibility="public" size="4" offset="3192" file="Vorwinterentwicklung_Winterruebe.pas" line="148" />
+      <field name="PARm" type="TPar" visibility="public" size="4" offset="3196" file="Vorwinterentwicklung_Winterruebe.pas" line="149" />
+      <field name="Degradation_SenLAI" type="TPar" visibility="public" size="4" offset="3200" file="Vorwinterentwicklung_Winterruebe.pas" line="150" />
+      <field name="Days_PAR_mean" type="TPar" visibility="public" size="4" offset="3204" file="Vorwinterentwicklung_Winterruebe.pas" line="151" />
+      <field name="SLADead" type="TPar" visibility="public" size="4" offset="3208" file="Vorwinterentwicklung_Winterruebe.pas" line="152" />
+      <field name="fTminus" type="TPar" visibility="public" size="4" offset="3212" file="Vorwinterentwicklung_Winterruebe.pas" line="153" />
+      <field name="Tmin" type="TPar" visibility="public" size="4" offset="3216" file="Vorwinterentwicklung_Winterruebe.pas" line="154" />
+      <field name="Tmax" type="TPar" visibility="public" size="4" offset="3220" file="Vorwinterentwicklung_Winterruebe.pas" line="155" />
+      <field name="Tm" type="TPar" visibility="public" size="4" offset="3224" file="Vorwinterentwicklung_Winterruebe.pas" line="156" />
+      <field name="SLAmin" type="TPar" visibility="public" size="4" offset="3228" file="Vorwinterentwicklung_Winterruebe.pas" line="157" />
+      <field name="SLAmax" type="TPar" visibility="public" size="4" offset="3232" file="Vorwinterentwicklung_Winterruebe.pas" line="158" />
+      <field name="ftime_SLAa" type="TPar" visibility="public" size="4" offset="3236" file="Vorwinterentwicklung_Winterruebe.pas" line="159" />
+      <field name="ftime_SLAb" type="TPar" visibility="public" size="4" offset="3240" file="Vorwinterentwicklung_Winterruebe.pas" line="160" />
+      <field name="Blattalterintervall" type="TPar" visibility="public" size="4" offset="3244" file="Vorwinterentwicklung_Winterruebe.pas" line="161" />
+      <field name="Blattneubildung" type="TPar" visibility="public" size="4" offset="3248" file="Vorwinterentwicklung_Winterruebe.pas" line="162" />
+      <field name="GlobRad" type="TExternV" visibility="public" size="4" offset="3252" file="Vorwinterentwicklung_Winterruebe.pas" line="166" />
+      <field name="Tmpm" type="TExternV" visibility="public" size="4" offset="3256" file="Vorwinterentwicklung_Winterruebe.pas" line="167" />
+      <field name="Transratio" type="TExternV" visibility="public" size="4" offset="3260" file="Vorwinterentwicklung_Winterruebe.pas" line="168" />
+      <field name="Rainfall" type="TExternV" visibility="public" size="4" offset="3264" file="Vorwinterentwicklung_Winterruebe.pas" line="169" />
+      <field name="ExFitLAI" type="TExternV" visibility="public" size="4" offset="3268" file="Vorwinterentwicklung_Winterruebe.pas" line="170" />
+      <field name="ExCropHeight" type="TExternV" visibility="public" size="4" offset="3272" file="Vorwinterentwicklung_Winterruebe.pas" line="171" />
+      <field name="ExKeff" type="TExternV" visibility="public" size="4" offset="3276" file="Vorwinterentwicklung_Winterruebe.pas" line="172" />
+      <field name="exWLD_arr" type="TSoilExtArray" visibility="public" size="208" offset="3280" file="Vorwinterentwicklung_Winterruebe.pas" line="173" />
+      <field name="ExDoY" type="TExternV" visibility="public" size="4" offset="3488" file="Vorwinterentwicklung_Winterruebe.pas" line="174" />
+      <field name="Daylength" type="TExternV" visibility="public" size="4" offset="3492" file="Vorwinterentwicklung_Winterruebe.pas" line="175" />
+      <field name="ExDMtotRate" type="TExternV" visibility="public" size="4" offset="3496" file="Vorwinterentwicklung_Winterruebe.pas" line="176" />
+      <field name="SLA_Calc" type="TOption" visibility="public" size="4" offset="3500" file="Vorwinterentwicklung_Winterruebe.pas" line="180" />
+      <field name="SLA_Calc_Choice" type="TSLA_Calc" visibility="public" size="1" offset="3504" file="Vorwinterentwicklung_Winterruebe.pas" line="181" />
+      <field name="Sugar_Calc" type="TOption" visibility="public" size="4" offset="3508" file="Vorwinterentwicklung_Winterruebe.pas" line="183" />
+      <field name="Sugar_Calc_Choice" type="TSugar_Calc" visibility="public" size="1" offset="3512" file="Vorwinterentwicklung_Winterruebe.pas" line="184" />
+      <field name="LAI_Source" type="TOption" visibility="public" size="4" offset="3516" file="Vorwinterentwicklung_Winterruebe.pas" line="186" />
+      <field name="LAI_Source_Choice" type="TLAI_Source" visibility="public" size="1" offset="3520" file="Vorwinterentwicklung_Winterruebe.pas" line="187" />
+      <field name="LUE_Calc" type="TOption" visibility="public" size="4" offset="3524" file="Vorwinterentwicklung_Winterruebe.pas" line="189" />
+      <field name="LUE_Calc_Choice" type="TLUE_Calc" visibility="public" size="1" offset="3528" file="Vorwinterentwicklung_Winterruebe.pas" line="190" />
+      <field name="Bolting_Calc" type="TOption" visibility="public" size="4" offset="3532" file="Vorwinterentwicklung_Winterruebe.pas" line="192" />
+      <field name="Bolting_Calc_Choice" type="TBolting_Calc" visibility="public" size="1" offset="3536" file="Vorwinterentwicklung_Winterruebe.pas" line="193" />
+      <field name="DM_Source" type="TOption" visibility="public" size="4" offset="3540" file="Vorwinterentwicklung_Winterruebe.pas" line="195" />
+      <field name="DM_Source_Choice" type="TLAI_Source" visibility="public" size="1" offset="3544" file="Vorwinterentwicklung_Winterruebe.pas" line="196" />
+      <procedure name="CreateAll" visibility="public" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="198">
+      </procedure>
+      <procedure name="Init" visibility="public" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="199">
+        <parameters>
+          <parameter name="GlobMod" type="TMod" paramflags="var" />
+        </parameters>
+      </procedure>
+      <procedure name="CalcRates" visibility="public" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="200">
+      </procedure>
+      <procedure name="Integrate" visibility="public" procflags="override" file="Vorwinterentwicklung_Winterruebe.pas" line="201">
+      </procedure>
+      <property name="Var_BodBedeck" visibility="published" read="BodBedeck" write="BodBedeck" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="204" />
+      <property name="Var_Day" visibility="published" read="Day" write="Day" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="205" />
+      <property name="Var_Av_PAR" visibility="published" read="Av_PAR" write="Av_PAR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="206" />
+      <property name="Var_f" visibility="published" read="f" write="f" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="207" />
+      <property name="Var_fLEAF" visibility="published" read="fLEAF" write="fLEAF" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="208" />
+      <property name="Var_fRoot" visibility="published" read="fRoot" write="fRoot" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="209" />
+      <property name="Var_GlobStr" visibility="published" read="GlobStr" write="GlobStr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="210" />
+      <property name="Var_IntPar" visibility="published" read="IntPar" write="IntPar" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="211" />
+      <property name="Var_LAI_" visibility="published" read="LAI_" write="LAI_" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="212" />
+      <property name="Var_LAIe" visibility="published" read="LAIe" write="LAIe" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="213" />
+      <property name="Var_LeafGr" visibility="published" read="LeafGr" write="LeafGr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="214" />
+      <property name="Var_Luftfeuchte" visibility="published" read="Luftfeuchte" write="Luftfeuchte" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="215" />
+      <property name="Var_Mean_PAR" visibility="published" read="Mean_PAR" write="Mean_PAR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="216" />
+      <property name="Var_NLeafGr" visibility="published" read="NLeafGr" write="NLeafGr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="217" />
+      <property name="Var_NoptLeaf" visibility="published" read="NoptLeaf" write="NoptLeaf" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="218" />
+      <property name="Var_NoptRoot" visibility="published" read="NoptRoot" write="NoptRoot" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="219" />
+      <property name="Var_NPetGr" visibility="published" read="NPetGr" write="NPetGr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="220" />
+      <property name="Var_NPrLeaf" visibility="published" read="NPrLeaf" write="NPrLeaf" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="221" />
+      <property name="Var_NPrPet" visibility="published" read="NPrPet" write="NPrPet" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="222" />
+      <property name="Var_NPrRoot" visibility="published" read="NPrRoot" write="NPrRoot" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="223" />
+      <property name="Var_NRootGr" visibility="published" read="NRootGr" write="NRootGr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="224" />
+      <property name="Var_Ntot" visibility="published" read="Ntot" write="Ntot" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="225" />
+      <property name="Var_NtotGR" visibility="published" read="NtotGR" write="NtotGR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="226" />
+      <property name="Var_PetGr" visibility="published" read="PetGr" write="PetGr" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="227" />
+      <property name="Var_Rain" visibility="published" read="Rain" write="Rain" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="228" />
+      <property name="Var_ROOT_GR" visibility="published" read="Root_GR" write="Root_GR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="229" />
+      <property name="Var_ShootGR" visibility="published" read="ShootGR" write="ShootGR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="230" />
+      <property name="Var_hoot_frost_lostGR" visibility="published" read="Shoot_frost_lostGR" write="Shoot_frost_lostGR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="231" />
+      <property name="Var_SLA" visibility="published" read="SLA" write="SLA" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="232" />
+      <property name="Var_SLAnew" visibility="published" read="SLAnew" write="SLAnew" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="233" />
+      <property name="Var_SLAav" visibility="published" read="SLAav" write="SLAav" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="234" />
+      <property name="Var_SugarGR" visibility="published" read="SugarGR" write="SugarGR" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="235" />
+      <property name="Var_Tempfact" visibility="published" read="Tempfact" write="Tempfact" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="236" />
+      <property name="Var_Tempfact_mean" visibility="published" read="Tempfact_mean" write="Tempfact_mean" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="237" />
+      <property name="Var_TotTMgRate" visibility="published" read="TotTMgRate" write="TotTMgRate" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="238" />
+      <property name="Var_I_av" visibility="published" read="I_av" write="I_av" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="239" />
+      <property name="Var_VFactor" visibility="published" read="Vfactor" write="Vfactor" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="240" />
+      <property name="Var_fTM" visibility="published" read="fTM" write="fTM" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="241" />
+      <property name="Var_LAIm" visibility="published" read="LAIm" write="LAIm" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="242" />
+      <property name="Var_Tminus" visibility="published" read="Tminus" write="Tminus" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="243" />
+      <property name="Var_Temp_mean" visibility="published" read="Temp_mean" write="Temp_mean" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="244" />
+      <property name="Var_a" visibility="published" read="a" write="a" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="245" />
+      <property name="Var_ftemp_SLA" visibility="published" read="ftemp_SLA" write="ftemp_SLA" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="246" />
+      <property name="Var_ftime_SLA" visibility="published" read="ftime_SLA" write="ftime_SLA" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="247" />
+      <property name="Var_Phyllochron" visibility="published" read="Phyllochron" write="Phyllochron" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="248" />
+      <property name="Var_BlattTrans" visibility="published" read="BlattTrans" write="BlattTrans" type="TVar" file="Vorwinterentwicklung_Winterruebe.pas" line="249" />
+      <property name="St_DayofYear" visibility="published" read="DayofYear" write="DayofYear" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="252" />
+      <property name="St_DMleaf" visibility="published" read="DMleaf" write="DMleaf" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="253" />
+      <property name="St_DMPetioles" visibility="published" read="DMPetioles" write="DMPetioles" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="254" />
+      <property name="St_DMRoot" visibility="published" read="DMRoot" write="DMRoot" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="255" />
+      <property name="St_DMShoot" visibility="published" read="DMShoot" write="DMShoot" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="256" />
+      <property name="St_DMSugar" visibility="published" read="DMSugar" write="DMSugar" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="257" />
+      <property name="St_NLeaf" visibility="published" read="NLeaf" write="NLeaf" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="258" />
+      <property name="St_NPet" visibility="published" read="NPet" write="NPet" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="259" />
+      <property name="St_NRoot" visibility="published" read="NRoot" write="NRoot" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="260" />
+      <property name="St_DMtot" visibility="published" read="DMtot" write="DMtot" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="261" />
+      <property name="St_TSumLAI" visibility="published" read="TSumLAI" write="TSumLAI" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="262" />
+      <property name="St_SumPAR" visibility="published" read="SumPAR" write="SumPAR" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="263" />
+      <property name="ST_SumGlobRad" visibility="published" read="SumGlobRad" write="SumGlobRad" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="264" />
+      <property name="ST_SumTempfact" visibility="published" read="SumTempfact" write="SumTempfact" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="265" />
+      <property name="ST_SumVernalisation" visibility="published" read="SumVernalisation" write="SumVernalisation" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="266" />
+      <property name="St_LAIs" visibility="published" read="LAIs" write="LAIs" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="267" />
+      <property name="St_DMdeads" visibility="published" read="DMdeads" write="DMdeads" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="268" />
+      <property name="St_DMdeadf" visibility="published" read="DMdeadf" write="DMdeadf" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="269" />
+      <property name="St_LAI" visibility="published" read="LAI" write="LAI" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="270" />
+      <property name="St_TempSumMinus" visibility="published" read="TempSumMinus" write="TempSumMinus" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="271" />
+      <property name="St_Blattanzahl" visibility="published" read="Blattanzahl" write="Blattanzahl" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="272" />
+      <property name="St_TSumBlattanlage" visibility="published" read="TSumBlattanlage" write="TSumBlattanlage" type="TState" file="Vorwinterentwicklung_Winterruebe.pas" line="273" />
+      <property name="Opt_SLA_Calc" visibility="published" read="SLA_Calc" write="SLA_Calc" type="TOption" file="Vorwinterentwicklung_Winterruebe.pas" line="276" />
+      <property name="Opt_Sugar_Calc" visibility="published" read="Sugar_Calc" write="Sugar_Calc" type="TOption" file="Vorwinterentwicklung_Winterruebe.pas" line="277" />
+      <property name="Opt_LAI_Source" visibility="published" read="LAI_Source" write="LAI_Source" type="TOption" file="Vorwinterentwicklung_Winterruebe.pas" line="278" />
+      <property name="Opt_LUE_Calc" visibility="published" read="LUE_Calc" write="LUE_Calc" type="TOption" file="Vorwinterentwicklung_Winterruebe.pas" line="279" />
+      <property name="Ex_GlobRad" visibility="published" read="GlobRad" write="GlobRad" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="282" />
+      <property name="Ex_Tmpm" visibility="published" read="Tmpm" write="Tmpm" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="283" />
+      <property name="Ex_Transratio" visibility="published" read="Transratio" write="Transratio" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="284" />
+      <property name="Ex_ExFitLAI" visibility="published" read="ExFitLAI" write="ExFitLAI" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="285" />
+      <property name="Ex_ExCropHeight" visibility="published" read="ExCropHeight" write="ExCropHeight" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="286" />
+      <property name="Ex_Keff" visibility="published" read="ExKeff" write="ExKeff" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="287" />
+      <property name="EX_ExDoY" visibility="published" read="ExDoY" write="ExDoY" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="288" />
+      <property name="Ex_Daylength" visibility="published" read="Daylength" write="Daylength" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="289" />
+      <property name="Ex_ExDMtotRate" visibility="published" read="ExDMtotRate" write="ExDMtotRate" type="TExternV" file="Vorwinterentwicklung_Winterruebe.pas" line="290" />
+    </members>
+  </class>
+  <procedure name="Register" visibility="public" file="Vorwinterentwicklung_Winterruebe.pas" line="982">
+  </procedure>
+</namespace>

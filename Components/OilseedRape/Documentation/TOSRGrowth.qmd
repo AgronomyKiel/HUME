@@ -42,16 +42,6 @@ normalize_units <- function(x) {
   x <- gsub(paste0(bad, "C"), "degree C", x, fixed = TRUE)
   gsub(bad, "degree ", x, fixed = TRUE)
 }
-entity_table <- function(type) {
-  result <- entities |>
-    filter(EntityType == type) |>
-    transmute(Name = EntityName, Units = normalize_units(Units),
-      Configured_value = ifelse(is.na(Value), "", Value),
-      Option_or_source = ifelse(is.na(Option), "", Option),
-      Description = ifelse(is.na(Comment), "", Comment))
-  names(result)[3:4] <- c("Configured value", "Option / source")
-  result
-}
 parameter_value <- function(name) {
   value <- entities |> filter(EntityType == "Parameter", EntityName == name) |> pull(Value)
   as.numeric(value[[1]])
@@ -492,55 +482,6 @@ Most option parsing in `Init` is case-insensitive. The active CO2 test in `CalcR
 | `GetSumRootLength`, `GetSumRootLength_eff` | Delegate root length to the root model. |
 | `getExtCoeffPAR` | Returns the LAI-dependent leaf extinction coefficient. |
 
-# Configured entity inventories
-
-These tables are generated from `csv_Hume_Docu/OSRGrowth.csv` and include inherited entities. Values describe the supplied configuration, not necessarily constructor defaults. Empty descriptions reflect empty export fields.
-
-## States
-
-```{r}
-#| label: tbl-states
-#| echo: false
-#| tbl-cap: "States exported for OSRGrowth"
-kable(entity_table("State"), row.names = FALSE)
-```
-
-## Parameters
-
-```{r}
-#| label: tbl-parameters
-#| echo: false
-#| tbl-cap: "Parameters exported for OSRGrowth"
-kable(entity_table("Parameter"), row.names = FALSE)
-```
-
-## Variables
-
-```{r}
-#| label: tbl-variables
-#| echo: false
-#| tbl-cap: "Variables exported for OSRGrowth"
-kable(entity_table("Variable"), row.names = FALSE)
-```
-
-## External values
-
-```{r}
-#| label: tbl-external-values
-#| echo: false
-#| tbl-cap: "External values exported for OSRGrowth"
-kable(entity_table("ExternalValue"), row.names = FALSE)
-```
-
-## Exported options
-
-```{r}
-#| label: tbl-options
-#| echo: false
-#| tbl-cap: "Options exported for OSRGrowth"
-kable(entity_table("Option"), row.names = FALSE)
-```
-
 # Implementation notes
 
 - `MaxParDays` is 10, matching the rolling PAR window for shading.
@@ -552,5 +493,147 @@ kable(entity_table("Option"), row.names = FALSE)
 # Source provenance
 
 This page documents `Components/OilseedRape/OSRGrowth.pas` using declarations from `XML_Delphi_Docu/OSRGrowth.xml` and configured entities from `csv_Hume_Docu/OSRGrowth.csv`. Scientific context and historical evaluation statistics were informed by the supplied manuscript *Development and evaluation of HUME-OSR: A dynamic crop growth model for winter oilseed rape*, published as @Bottcher2020. Where manuscript equations and active Pascal statements differ, the source behaviour is stated explicitly.
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/OSRGrowth.csv", "OSRGrowth",
+  "XML_Delphi_Docu/OSRGrowth.xml", "TOSRGrowth"
+)
+submodel_objects$rows$Units <- normalize_units(submodel_objects$rows$Units)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-states
+#| echo: false
+#| tbl-cap: "State variables of TOSRGrowth"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-parameters
+#| echo: false
+#| tbl-cap: "Parameters of TOSRGrowth"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-variables
+#| echo: false
+#| tbl-cap: "Variables of TOSRGrowth"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-external-values
+#| echo: false
+#| tbl-cap: "External variables of TOSRGrowth"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-options
+#| echo: false
+#| tbl-cap: "Options of TOSRGrowth"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/OSRGrowth.xml", "TOSRGrowth")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TOSRGrowth` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TOSRGrowthEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TOSRGrowth"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TOSRGrowthConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TOSRGrowth"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TOSRGrowthFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TOSRGrowth"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TOSRGrowthProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TOSRGrowth"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
+```
 
 # References

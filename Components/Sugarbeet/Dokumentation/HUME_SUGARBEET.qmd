@@ -1,0 +1,549 @@
+---
+title: "HumeSugarBeet model"
+author: "Finn Großmann, Henning Kage, Till Rose"
+chunk_output_type: console
+html-math-method: katex
+number-sections: true
+toc: true
+toc-expand: 4
+toc-depth: 4
+toc-location: left
+crossref:
+  eq-prefix: Eq.
+format: 
+  html:
+    embed-resources: true 
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE)
+rm(list = ls(all.names = TRUE))
+library(rmarkdown)
+library(bookdown)
+library(soilwater)
+library(pracma)
+library(dplyr)
+library(ggplot2)
+library(extrafont)
+library(gifski)
+library(gganimate)
+library(transformr)
+library(reticulate)
+library(tinytex)
+library(magick)
+library(bibtex)
+library(ggsci)
+library(knitcitations)
+library(kableExtra)
+library(tools)
+library(xml2)
+options("citation_format" = "pandoc")
+source("Q:/HUME/HUME/RLib/DokuUtilFunctions.R")
+source("Q:/HUME/HUME/ExtractInformationFromXML.R")
+
+
+```
+
+
+```{r}
+#| include: false
+fn_source <- "Components/Sugarbeet/Winterruebe.pas"
+fn_xml_docu <- "XML_Delphi_Docu/Winterruebe.xml"
+```
+
+
+```{r}
+#| echo: false
+#| results: "asis"
+#| message: false
+#| warning: false
+
+# 1. Load the XML file
+doc <- xml2::read_xml(fn_xml_docu)
+```
+
+
+
+```{r}
+#| echo: false
+#| results: "asis"
+#| message: false
+#| warning: false
+
+# 1. Load the XML file
+doc <- xml2::read_xml(fn_xml_docu)
+
+NameSource <- file_path_sans_ext(basename(fn_source))
+doc <- read_xml(fn_xml_docu)
+
+output <- ExtractXMLDocuInformation(
+  fn_xml_docu,
+  ClassName = "TWinterruebe"
+)
+
+fn_xml_docu_ancestor <- "XML_Delphi_Docu/UAbstractPlant.xml"
+output_ancestor <- ExtractXMLDocuInformation(
+  fn_xml_docu_ancestor,
+  ClassName = "TWinterruebe"
+)
+
+
+# Example:
+output <- combine_doc_lists(output, output_ancestor)
+
+
+```
+
+```{r}
+#| echo: false
+#| results: "asis"
+#| message: false
+#| warning: false
+
+GetClassDevNotes("TWinterruebe",fn_xml_docu)
+```
+
+## Ancestor classes
+
+The class TSoilWaterModelR has the following ancestor classes shown in Table @tbl-AncestorClasses.
+
+```{r}
+#| label: tbl-AncestorClasses
+#| echo: false
+#| tbl-cap: "Ancestor classes of TWinterruebe"
+
+df <- GetAncestorClasses(fn_xml_docu,"TWinterruebe")
+
+kable(df)
+
+```
+
+# Scientific Background
+
+In this context, the process-based winter beet model by Stephan et al. (2019) provides a framework that combines dry matter production, partitioning, leaf area development, evapotranspiration, soil water balance, and root growth. While this model provides a robust physiological basis for simulating sugar beet growth under varying environmental conditions, its representation of genotypic variation and drought response relies on simplified stress functions.
+
+Recent work by Großmann et al. (2026, submitted) addressed this limitation by systematically quantifying genotype and water-regime effects on key morpho-physiological traits relevant for drought tolerance. Using multi-year field experiments with contrasting water regimes, genotype-specific parameters were derived for storage root--leaf partitioning, within-leaf partitioning, specific leaf blade area (*SLA*), and rooting depth dynamics. Importantly, this study demonstrated that genotypic differences can be captured by stable baseline parameters, while drought effects can be represented by continuous stress modifiers without significant genotype × water regime interactions on this scale.
+
+Building on these findings, the present study integrates empirically derived trait dynamics into the process-based sugar beet model of Stephan et al. (2019). Drought stress effects are explicitly represented through a dynamic water-status modifier defined as the ratio of actual to potential transpiration\
+(T~act~ T~pot~​^-1^), which scales key physiological and morphological processes, including radiation use efficiency, biomass partitioning, leaf thickening, and fibrous root growth. This formulation allows drought stress to emerge mechanistically from soil--plant--atmosphere interactions rather than being imposed as an external yield penalty.
+
+# Process description
+
+### Sowing Date
+
+Plant growth starts at the sowing day which is either specified as a known parameter or simulated. When simulated, sugar beet sowing is carried out if the minimum conditions according to the DWD (2023) for soil and air temperature and usable field capacity (see Table 1) are currently met and if, after sowing, there is no significant risk of vernalization, which induces bolting. The minimum conditions can be checked as state variables of the process model in daily increments. For the risk of vernalization, a previous analysis of the weather data based on the findings of Milford et al. (2010) is used to find the earliest day on which no vernalization would have occurred in the past ten years (sum of vernalizing temperatures) in order to correspond to the practical basis for decision-making. This decision can only be based on the local climate of preceding years. The vernalization sum was calculated according to the equations published in Stephan et al. (2019). On this basis, the first vernalization-safe day was introduced as a parameter because it lies outside the time horizon of a dynamic crop growth model.
+
+Beside adequate actual soil conditions for sowing, the risk of vernalization and frost damage have to be taken into account for agronomically optimized sowing dates. Loss of crops due to bolting or frost killing should be absolute exceptions. The decision for sowing has to happen before the realized seasonal weather and therefore can only be a statistical decision controlling the risk. Consequently, a pre-analysis of long-term weather at the location.
+
+Table 1
+
+| Measured variable | Minimum condition |
+|----|----|
+| Air temperature | \>= 6 °C |
+| Soil temperature at a depth of 5 cm on the following day | \>= 11 °C |
+| Usable field capacity | \<= 105% |
+
+: Minimum conditions for sugar beet sowing (DWD, 2023)
+
+### Dry Matter Production
+
+The simulation of plant growth follows a radiation-based approach, originally proposed by Monteith (1977), in which biomass accumulation is calculated as the product of absorbed photosynthetically active radiation (PAR) and radiation use efficiency (*RUE~PAR~*, \[g MJ^-1^ PAR\]). To determine the absorbed PAR, the model computes the intercepted radiation (*Q* \[MJ m^-2^\]) using the *LAI* \[m^2^ m^-2^\] and an extinction coefficient for PAR:
+
+Equation 2.
+
+$$
+Q = 0.5 \cdot R_{global} \cdot \left(1 - e^{-k_{PAR} \cdot LAI}\right)
+$$
+
+where *R~global~* represents the total incoming global radiation \[MJ m^-2^\], and *k~PAR~* is the extinction coefficient for PAR (Monsi and Saeki, 1953), which is treated dynamically based on canopy structure (Rose et al., 2017). In this implementation, *k~PAR~* is explicitly calculated as a function of the mean leaf inclination angle, such that changes in leaf angle directly modify radiation interception in interaction with the predominant angle of incoming radiation. Photosynthetically active radiation (PAR) was derived from global radiation by multiplying global radiation by a factor of 0.5, according to the approach of Szeicz (1974). The daily dry matter production \[g m^-2^ d^-1^\] is then computed by multiplying the intercepted PAR (*Q*) with the potential *RUE~PAR~* expanded by multiplicative stress functions that account for drought (*f~droughtRUE~*), suboptimal temperature (*f~tempRUE~*), and atmospheric CO₂ concentration (*f~CO~*~₂*RUE*~). Furthermore, dying dry leaf dry matter is not simply lost but is retranslocated, represented by *DM~Retranslocation~*:
+
+Equation 3
+
+$$\frac{dDM_{\text{total}}}{dt} = Q \cdot RUE_{\text{PAR}}\cdot f_{\text{droughtRUE}} \cdot f_{\text{tempRUE}} \cdot f_{\mathrm{CO_2}} + DM_{\text{Retranslocation}}$$
+
+where *RUE~PAR~* is a variable that is calculated as the difference between the maximum *RUE~PAR~*(*RUE~max~*) and the product of half of the global radiation (as equivalent to PAR) and a factor (*RUE~decay~*):
+
+Equation 4
+
+$$
+RUE_{PAR} = RUE_{max} - RUE_{decay} \cdot (0.5 \cdot R_{global})
+$$
+
+The drought stress factor *f~droughtRUE~* quantifies the reduction in dry matter production under water-limiting conditions and corresponds to the ratio of actual to potential transpiration (T~act~ T~pot~^-1^).
+
+The temperature response function *f~tempRUE~* models the reduction in dry matter production under suboptimal thermal conditions. It is implemented as a trapezoidal function defined by four cardinal temperatures: the base temperature *T~b~*​, below which no growth occurs; the lower *T~2~* and upper *T~3~* bounds of the optimal temperature range; and the maximum temperature *T~4~*​, beyond which growth ceases. This functional form allows for a gradual increase in productivity between *T~b~* ​ and *T~2~*​, a plateau between *T~2~*​ and *T~3~*​, and a decline between *T~3~*​ and *T*~4~​. Temperature-dependent processes are calculated using effective temperature (*T~eff~* \[°C\]), which is the mean daily air temperature \[°C\] (*T~air~*) minus a base temperature\
+(*T~b~* = 3 °C), which is the limit for growing processes in sugar beet (Milford et al., 1985) (Equation 5).
+
+Equation 5
+
+$$
+T_{eff} =
+\begin{cases}
+T_{air} - T_{b} & \text{if } T_{air} - T_{b} > 0 \\
+0 & \text{if } T_{air} - T_{b} \le 0
+\end{cases}
+$$
+
+The specific values of these temperature thresholds were determined based on both literature and experimental data. Reported optimum temperatures for sugar beet leaf growth range from 19 °C (Milford and Riley, 1980) to 24 °C (Terry, 1968), while optimal storage root growth occurs at lower temperatures: 12 °C (Milford and Riley, 1980), 17 °C (Terry, 1968), and 18 °C (Kenter et al., 2006). Vandendriessche (2000) proposed a general assimilation optimum between 10 °C and 25 °C. Based on these findings and data of Stephan et al. (2019), *T~2~* was set to 15.5 °C and *T~3~* to 25 °C, with *T~4~*​ defined as 35 °C to represent the upper thermal tolerance limit.
+
+In addition to temperature and drought stress, photosynthetic productivity is modulated by atmospheric CO~2~ concentration via the factor *f~CO₂RUE~*​. This correction accounts for the CO~2~ fertilization effect and is calculated according to a temperature-dependent function adapted from Vanuytrecht and Thorburn (2017), which considers the non-linear interaction between CO~2~ availability and enzymatic activity in C₃ photosynthesis:
+
+Equation 6
+
+$$
+f_{\mathrm{CO_2}RUE} = \frac{(\mathrm{CO_2}-TT)\cdot(350+2\cdot TT)}{(\mathrm{CO_2} + 2 \cdot TT) \cdot (350 - TT)}
+$$
+
+with
+
+$$
+TT = \frac{163 - T_{air}}{5 - 0.1 \cdot T_{air}},
+$$
+
+CO~2~ refers to the atmospheric CO~2~ content in ppm, and 350 represents the reference CO~2~ content. The variable *TT* is the temperature-dependent CO~2~ compensation point.
+
+### Dry Matter Partitioning
+
+In the model structure, total dry matter (*DM~Total~*\[g m^-2^\]) is distributed among four plant compartments: the storage root (*DM~Storage Root~*), the leaf blades (*DM~Leaf Blade~*​), the petioles (*DM~Petiole~*), and the fibrous root system (*DM~Fibrous Root~*). This explicit representation enables a detailed analysis of biomass partitioning dynamics between belowground and aboveground organs, including physiologically distinct leaf components.
+
+The total dry matter is expressed as the sum of its individual compartments:
+
+Equation 7
+
+$$DM_{Total} = DM_{\text{Storage Root}} + DM_{Leaf} + DM_{Petiole} + DM_{\text{Fibrous Root}}$$
+
+Correspondingly, the daily dry matter growth rate is partitioned into the growth rates of the individual components:
+
+Equation 8
+
+$$\frac{dDM_{Total}}{dt} = \frac{dDM_{\text{Storage Root}}}{dt} + \frac{dDM_{Leaf}}{dt} + \frac{dDM_{Petiole}}{dt} + \frac{dDM_{\text{Fibrous Root}}}{dt}$$
+
+The first step of dry matter partitioning takes place between the storage root (*DM~Storage Root~*) and the functional dry matter (*DM~Functional~*), including leaf (*DM~Leaf~*), thus the sum of leaf blade (*DM~Leaf Blade~*) and petioles (*DM~Petiole~*), and fibrous root dry matter (*DM~Fibrous Root~*). It is modeled using a rectangular hyperbola, which describes a saturating relationship between total dry matter and the storage root proportion (Großmann et al. 2026, submitted). This approach allows for a gradual transition from low to high allocation into the storage root depending on plant size.
+
+The formulation incorporates two key parameters:
+
+·         *k~DM~* defines the value of *DM~Total~* ​ -- *DM~Fibrous Root~* at which storage root allocation reaches half of its maximum,
+
+·         *RP~max,eff~​* represents the maximum attainable proportion of dry matter allocated to the storage root.
+
+The resulting equation, which corresponds to the derivation of the afore mentioned rectangular hyperbola, for the growth rate of storage root dry matter is given as:
+
+Equation 9
+
+$$
+\frac{dDM_{\text{Storage Root}}}{dt} = RP_{max,eff} \cdot \frac{DM_{Total}}{K + DM_{Total}} \cdot \frac{dDM_{Total}}{dt} + DM_{Total} \cdot \frac{dDM_{Total}}{dt} \cdot RP_{max,eff} \cdot \frac{K}{\left( K + DM_{Total} \right)^2}
+$$
+
+To account for the influence of drought stress on biomass partitioning, the allocation function is dynamically modified via the factor *RP~max,eff~*, which is a variable and is scaled by the factor *RP~max drough~*~t~, adjusting storage root partitioning in response to the degree of water deficit. This response is expressed through the ratio of actual to potential transpiration (T~act~ T~pot~^-1^), where lower values indicate stronger drought stress, consistent with experimental evidence that drought primarily affects the maximum attainable storage root proportion (*RP~max~*) rather than the shape of the allocation function (Großmann et al., 2026, submitted). The baseline value is given by the genotype-specific parameter *RP~max~*, which is modified to *RP~max,eff~* :
+
+Equation 10
+
+$$
+RP_{max,eff} = RP_{max} \cdot \left( 1 + \left(RP_{max,drought} \cdot (1- \frac{T_{act}}{T_{pot}}) \right) \right)
+$$
+
+The sugar content is calculated as a fixed proportion of 0.76 on the storage root dry matter, which was the mean value in the dataset by Großmann et al. 2026.
+
+Equation 11
+
+$$
+DM_{Sugar} = 0.76 \cdot DM_{\text{Storage Root}}
+$$
+
+The daily increment of functional dry matter (*DM~Functional~*)is subsequently partitioned between aboveground leaf dry matter (*DM~Leaf~*) and fibrous root dry matter (*DM~Fibrous Root~*). The functional dry matter pool is defined as the fraction of total dry matter remaining after allocation to the storage root:
+
+Equation 12
+
+$$
+DM_{Functional} = DM_{Total} - DM_{\text{Storage Root}}
+$$
+
+The partitioning between leaves and fibrous roots follows the assumption of a functional equilibrium between leaf and fibrous root growth, whereby the development of fibrous roots is linearly related to the development of leaf dry matter with a fixed allocation ratio (Windt, 1995). Accordingly, a constant proportion of the functional dry matter increment is allocated to fibrous roots and since only a functional term for the leaf degradation is captured the same proportion (rounded) of fibrous roots where dagradated (1.13 Units *DM~Functional~* with 1 Unit *DM~Leaf~* $\approx$ 15% *DM~Fibrous Root~* per 1 Unit *DM~Leaf~* since 0.13 are $\approx$ 15% from 1).
+
+Equation 13
+
+$$
+\frac{dDM_{\text{Fibrous Root}}}{dt} =
+\begin{cases}
+\frac{dDM_{Functional}}{dt} \cdot 0.13 & \text{if } \frac{dDM_{Functional}}{dt} > 0 \\
+\frac{dDM_{Leaf}}{dt} \cdot 0.15 & \text{if } \frac{dDM_{Functional}}{dt} \le 0
+\end{cases}
+$$
+
+As residual term, the net leaf dry matter (*DM~Leaf~*) growth rate is calculated as part of the functional dry matter (*DM~Functional~*), excluding the senescent fraction of the leaf biomass (*DM~dead~*) and the fibrous root dry matter (*DM~Fibrous Root~*):
+
+Equation 14
+
+$$
+\frac{dDM_{Leaf}}{dt} = \frac{dDM_{Functional}}{dt} - \frac{dDM_{\text{Fibrous Root}}}{dt} - \frac{dDM_{dead}}{dt}
+$$
+
+To further partition the leaf biomass into leaf blades (*DM~Leaf Blade~*) and petioles (*DM~Petiole~*), an allometric relationship is applied. Under the assumption of allometric growth, the ratio of the relative growth rates of two organs remains constant, which implies a linear relationship between the natural logarithms of their dry matter (Thornley and Johnson, 1990). Accordingly, petiole dry matter is related to leaf blade dry matter by a log--log linear function:
+
+Equation 15
+
+$$\ln (DM_{Petiole}) = f_{la} \cdot \ln (DM_{\text{Leaf Blade}}) + f_{lb}$$
+
+Großmann et al. (2026, submitted) did not observe a significant effect of water regime on the relationship between leaf blade and petiole dry matter. Neither the intercept (*flb*) nor the slope (*fla*) were affected by water availability. Therefore, no water-status modifier was included in this relationship. From this, the variable fraction of leaf dry matter allocated to leaf blades (*f~Leaf Blade~*) in dependency of the actual state of *DM~Leaf Blade~* and the parameters *fla* and *flb* can be calculated using the expression adapted from Kage and Stützel (1999a):
+
+Equation 16
+
+$$f_{\text{Leaf Blade}} = \frac{1}{1 + \exp(f_{lb}) \cdot f_{la} \cdot DM_{\text{Leaf Blade}}^{f_{la} - 1}}$$
+
+The daily growth rates of leaves and petioles are then derived from the leaf dry matter increment:\
+Equation 17
+
+$$\frac{dDM_{\text{Leaf Blade}}}{dt} = f_{\text{Leaf Blade}} \cdot \frac{dDM_{Leaf}}{dt}$$
+
+and
+
+Equation 18
+
+$$\frac{dDM_{Petiole}}{dt} = (1 - f_{\text{Leaf Blade}}) \cdot \frac{dDM_{Leaf}}{dt}$$
+
+In the model, canopy development is represented as a sequence of distinct phases reflecting the changing physiological control of leaf area expansion. Immediately after emergence, *LAI* is initialized by a purely temperature-driven establishment process, yielding an emergence-related *LAI* component (*LAI~e~*​). This phase captures early exponential canopy expansion as long as leaf growth is not limited by assimilate supply. Once a critical canopy size is reached (*LAI~crit~*​), control shifts from thermal progression to assimilate availability, and further leaf area development becomes assimilate-driven via biomass partitioning. From this point onward, actual *LAI* is computed from accumulated leaf blade dry matter and its *SLA*, which introduces environmental plasticity and drought responses. Finally, when canopy size exceeds the maximum sustainable *LAI* (*LAI~susmax~*​), radiation limitation triggers senescence and partial retranslocation of leaf biomass.
+
+To formalize the temperature-driven establishment phase described above, dry matter production in the model is initialized through the simulation of temperature-driven leaf blade area development. The emergence-related leaf area index (*LAI~e~* \[m^2^ m^-2^\]) begins to accumulate once the temperature sum\
+(*T~sum~* \[°Cd\]), calculated as the accumulation of effective daily temperatures (*T~eff~*), exceeds a predefined thermal threshold (*T~em~* \[°Cd\]). Based on a public guideline from a breeding company (<https://www.kws.com/de/de/digitale-services/feldaufgangs-timer/>), this threshold was set to 90 °Cd, which corresponds to the effective temperature required for 50% field emergence in sugar beet. The early, exponential growth of *LAI~e~* is driven by the plant population density (*SD* \[plants m^-2^\]), the initial leaf area per plant at emergence (*LAI~0~​* \[cm^2^ plant^-1^\]), the relative growth rate of the canopy in the establishment phase (*RGR~i~*), and the thermal progression beyond the emergence threshold. The relationship is captured as follows:
+
+Equation 19
+
+$$LAI_e = \frac{LAI_0 \cdot SD^{RGR_i \cdot (T_{sum} - T_{em})}}{10000}$$
+
+Parameter values for *LAI~0~* and *RGR~i~* as well as the overall formulation of the temperature-driven canopy expansion were adopted unchanged from Stephan et al. (2019), who in turn based these parameters on Guérif and Duke (1998). The threshold *LAI~crit~*, marking the transition from temperature-driven to assimilate-driven growth, was likewise retained as defined by Stephan et al. (2019).
+
+For *LAI* \< *LAI~crit~*, canopy expansion is computed using Equation 19. Beyond this threshold, leaf area expansion is limited by assimilate availability and calculated through assimilate allocation processes.
+
+To determine the amount of intercepted radiation, the actual *LAI* must be known. In the model, *LAI* is calculated from the accumulated leaf blade dry matter (*DM~Leaf Blade~*)and the *SLA*, which quantifies the leaf area per unit of dry mass \[cm^2^ g^-1^\]:
+
+Equation 20
+
+$$LAI = \frac{DM_{\text{Leaf Blade}} \cdot SLA}{10000}$$
+
+The *SLA* \[cm^2^ g^-1^\] is dynamically calculated as a function of environmental conditions and drought stress, following the approach of Stephan et al. (2015).
+
+Specific leaf blade area (*SLA*) reflects the ratio of leaf blade area to leaf blade dry matter and is thus a key determinant of canopy development and photosynthetic surface. According to Stephan et al. (2015), *SLA* depends on the ten-day mean air temperature (*T~mean~* \[°C\]), the ten-day mean photosynthetically active radiation (*PAR~mean~* \[MJ PAR m^-2^\]), and the logarithm of the temperature sum (*T~sum~* \[°C\]), which is the accumulated effective temperature (*T~eff~*) since sowing (Equation 21). Additionally, Großmann et al. (2026, submitted) observed a reduction under drought conditions. So, the water-status modifier through the variable *Leaf thickening~drought~* depending on T~act~ T~pot~^-1^ is added (Equation 22). As a fallback, *SLA* never falls below a physiological threshold of 90 cm^2^ g^-1^. The parameters *a~SLA~*, *b~SLA~*, *c~SLA~*, *d~SLA~*, were empirically derived by linear regression with measurement data independent of the process-based crop model (Großmann et al. 2026, submitted).
+
+Equation 21
+
+$$
+SLA = a_{SLA}+b_{SLA}\cdot T_{mean} + c_{SLA}\cdot PAR_{mean}+d_{SLA} \cdot T_{mean} \cdot \log(T_{Sum}) - LT_{drought},
+$$
+
+$$
+SLA = \max(90, SLA)
+$$
+
+with
+
+Equation 22
+
+$$
+LT_{drought} = \frac{T_{act}}{T_{pot}} \cdot SLA_{drought}
+$$
+
+To simulate leaf senescence due to insufficient radiation interception, an approach based on Gabrielle et al. (1998) was implemented. The maximum sustainable leaf area index *(LAI~susmax~* \[m^2^ m^-2^\]) -- modeled as a function of *PAR~mean~* -- was already included in the winter beet model developed by Stephan et al. (2019) and is adopted unchanged in the present implementation:
+
+Equation 23
+
+$$LAI_{susmax} = \frac{1}{k} \cdot \log\left(\frac{PAR_{mean}}{PAR_m \cdot f_{tempLAI}}\right)$$
+
+here, *PAR~m~* denotes the minimum radiation level necessary to sustain a positive net assimilation rate in the lower canopy layers. The temperature sensitivity of respiration, which affects the maintenance requirements of foliage, is accounted for by a temperature correction factor *f~tempLAI~*, based on a *Q~10~* approach (with *Q~10~*= 2and a reference temperature *T~r~* = 20°C):
+
+Equation 24
+
+$$f_{tempLAI} = Q_{10}^{\frac{T_{air} - T_r}{10}}$$
+
+If the actual *LAI* exceeds *LAI~susmax~*, radiation-induced senescence occurs. The rate of senescence\
+(*dLAI~s~ dt^-1^*) is computed as a proportion of the surplus *LAI* using a senescence coefficient (*f~sen~*):
+
+Equation 25
+
+$$
+\frac{dLAI_s}{dt} =
+\begin{cases}
+(LAI - LAI_{susmax}) \cdot f_{sen} & \text{if } LAI > LAI_{susmax} \\
+0 & \text{if } LAI \le LAI_{susmax}
+\end{cases}
+$$
+
+A reduction in *LAI* due to senescence corresponds to a loss in aboveground dry matter. The associated amount of dead dry matter (*DM~dead~* \[g m^-2^\]) is calculated based on the senescent leaf area and the specific leaf area of senescent foliage (*SLA~dead~* \[cm^2^ g^-1^\]):
+
+Equation 26
+
+$$DM_{dead} = \frac{LAI_s}{SLA_{dead}} \cdot 10000$$
+
+This framework enables a realistic representation of radiation-limited canopy dynamics under drought conditions and supports the differentiation of genotype-specific responses to resource limitations. However, the majority of the dying leaf dry matter does not simply die but is translocated:
+
+Equation 27
+
+$$
+\frac{dDM_{Retranslocation}}{dt}= \frac{dLAI_{s}}{dt} \cdot 10000 \cdot \left(\frac{1}{SLA}- \frac{1}{SLA_{dead}} \right)
+$$
+
+Since no sugar measurements were available in the calibration dataset, the sugar harvest index was set to **0.76**, corresponding to the mean value reported by Großmann et al. (2026) and applied as a fixed proportion of storage root dry matter (*DM~Storage Root~*).
+
+# Outtakes
+
+Drought stress effects were incorporated by adjusting key parameters in response to the ratio of actual to potential transpiration (T~act~ T~pot~​^-1^).
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/Sugarbeet.csv", "Winterruebe1",
+  "XML_Delphi_Docu/Winterruebe.xml", "TWinterruebe"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+The current export records the inherited plant inventory. An export that identifies the beet-specific registrations is needed to complete the component inventory.
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TWinterruebeStates
+#| echo: false
+#| tbl-cap: "State variables of TWinterruebe"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-TWinterruebeParameters
+#| echo: false
+#| tbl-cap: "Parameters of TWinterruebe"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TWinterruebeVariables
+#| echo: false
+#| tbl-cap: "Variables of TWinterruebe"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TWinterruebeExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TWinterruebe"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TWinterruebeOptions
+#| echo: false
+#| tbl-cap: "Options of TWinterruebe"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+# Further source code documentation
+
+The following information is extracted from the XML documentation of `TWinterruebe`. It includes enumerations, constants, functions, and procedures.
+
+## Enumerations
+
+The unit defines `r nrow(output$enum_df)` enumeration type(s).
+
+```{r}
+#| label: tbl-WinterruebeEnumerations
+#| echo: false
+#| tbl-cap: Enumerations of unit USoilMineralisationNH4.pas
+
+kable(
+  output$enum_df,
+  escape = FALSE,
+  col.names = c("Name", "Summary", "Elements")
+) %>%
+  kable_styling(
+    full_width = FALSE,
+    bootstrap_options = c("striped", "hover")
+  ) %>%
+  column_spec(1, bold = TRUE) %>%
+  column_spec(2, width = "30em") %>%
+  column_spec(3, width = "30em")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-WinterruebeConstants
+#| echo: false
+#| results: asis
+#| tbl-cap: Constants of unit UWinterruebe
+
+if (nrow(output$const_df) == 0) {
+  cat("No standalone constants are documented in this unit.")
+} else {
+  print(kable(
+    output$const_df,
+    escape = FALSE,
+    col.names = c("Name", "Type", "Summary", "Value")
+  ))
+}
+```
+
+## Functions
+
+```{r}
+#| label: tbl-WinterruebeFunctions
+#| echo: false
+#| results: asis
+#| tbl-cap: Functions of class TWinterruebe
+
+if (nrow(output$fun_df) == 0) {
+  cat("No functions are documented for this class.")
+} else {
+  print(kable(output$fun_df, escape = FALSE))
+}
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-WinterruebeProcedures
+#| echo: false
+#| results: asis
+#| tbl-cap: Procedures of class TWinterruebe
+
+if (nrow(output$proc_df) == 0) {
+  cat("No procedures are documented for this class.")
+} else {
+  print(kable(output$proc_df, escape = FALSE))
+}
+```
+
+## References
+

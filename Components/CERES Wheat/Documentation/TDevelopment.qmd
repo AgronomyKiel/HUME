@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: false
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -76,112 +76,7 @@ if (length(target_class) > 0) {
 
 ```
 
-# Lists of model objects
-
-## State variables
-
-```{r}
-#| message: false
-#| warning: false
-#| include: false
-#fn <- "Q:/SimProject/project/PenMonteith1.csv"
-fn <- "csv_Hume_Docu/Development1.csv"
-df <- read.delim(fn, header = TRUE, sep = ";", fileEncoding = "UTF-8-BOM")
-df.state <- df %>% filter(SubModel == "Development1", EntityType == "State") %>% dplyr::select(EntityName, Units, Value, Comment)
-names(df.state) <- c("State variable", "Units", "InitialValue", "Description")
-```
-
-The class TDevelopment has `r trunc(nrow(df.state))` following state variable(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(df.state)
-```
-
-## Parameters
-
-```{r}
-#| message: false
-#| warning: false
-#| include: false
-
-df.par <- df %>% filter(SubModel == "Development1", EntityType == "Parameter") %>% dplyr::select(EntityName, Units, Value, Comment)
-names(df.par) <- c("Parameter", "Units", "Value", "Description")
-
-```
-
-The class TDevelopment has `r trunc(nrow(df.par))` following parameter(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(df.par,  escape = FALSE)
-```
-
-## Variables
-
-```{r}
-#| message: false
-#| warning: false
-#| include: false
-
-df.var <- df %>% filter(SubModel == "Development1", EntityType == "Variable") %>% dplyr::select(EntityName, Units, Comment)
-names(df.var) <- c("Variable", "Units", "Description")
-
-```
-
-The class TDevelopment has `r trunc(nrow(df.var))` following variable(s).
-
-```{r}
-kable(df.var,  escape = FALSE)
-```
-
-## External variables
-
-```{r}
-#| message: false
-#| warning: false
-#| include: false
-
-df.ext <- df %>% filter(SubModel == "Development1", EntityType == "ExtVar") %>% dplyr::select(EntityName, Units, Comment, Option)
-names(df.ext) <- c("External variable", "Units", "Description", "Source")
-
-```
-
-The class TDevelopment has `r trunc(nrow(df.ext))` following external variable(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(df.ext,  escape = FALSE)
-```
-
-## Options
-
-```{r}
-#| message: false
-#| warning: false
-#| include: false
-
-df.opt <- df %>% filter(SubModel == "Development1",EntityType == "Option" ) %>% dplyr::select(EntityName, Units, Comment)
-names(df.opt) <- c("Option", "Units", "Description")
-
-```
-
-The class TDevelopment has `r trunc(nrow(df.opt))` following option(s).
-
-```{r}
-#| echo: false
-#| message: false
-#| warning: false
-kable(df.opt,  escape = FALSE)
-```
-
-## Scientific Background
+# Scientific Background
 
 The phenological model module of HumeWheat is based on phenological Ceres Wheat (CW) model for winter wheat. It has been published originally in [@johnen2012]. The phenological process in CW is divided into nine developmental or growth stages (GS) according to [@ritchie2015] (@tbl-CWDevStages), the common approach in Europe, however is the BBCH stage [@lancashire1991a]. Zadoks stages or equivalent BBCH values, however, are not calculated in the original phenology model of CERES-Wheat up to Version 3.0.
 
@@ -420,3 +315,144 @@ $$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{250}$$ {#eq-dGS_dt_GS6}
 The rate of change of BBCH stages is during that stage simply synchronized with the GS rate according to equation @eq-dBBCH_dt_GS6.
 
 $$\frac{dBBCH}{dt}=(9+(GS-6))\cdot 10-BBCH$$ {#eq-dBBCH_dt_GS6}
+
+# Submodel Objects
+
+```{r}
+#| label: ReadCSVInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/Development1.csv", "Development1",
+  "XML_Delphi_Docu/Development.xml", "TDevelopment"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
+```
+
+`r DescribeSubmodelObjects(submodel_objects)`
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
+
+```{r}
+#| label: tbl-TDevelopmentStates
+#| echo: false
+#| tbl-cap: "State variables of TDevelopment"
+
+ShowSubmodelObjectTable(objects_state)
+```
+
+## Parameters
+
+The selected inventory records `r nrow(objects_parameter)` parameters.
+
+```{r}
+#| label: tbl-TDevelopmentParameters
+#| echo: false
+#| tbl-cap: "Parameters of TDevelopment"
+
+ShowSubmodelObjectTable(objects_parameter)
+```
+
+## Variables
+
+The selected inventory records `r nrow(objects_variable)` variables.
+
+```{r}
+#| label: tbl-TDevelopmentVariables
+#| echo: false
+#| tbl-cap: "Variables of TDevelopment"
+
+ShowSubmodelObjectTable(objects_variable)
+```
+
+## External variables
+
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
+
+```{r}
+#| label: tbl-TDevelopmentExternalVariables
+#| echo: false
+#| tbl-cap: "External variables of TDevelopment"
+
+ShowSubmodelObjectTable(objects_externalvalue)
+```
+
+## Options
+
+The selected inventory records `r nrow(objects_option)` options.
+
+```{r}
+#| label: tbl-TDevelopmentOptions
+#| echo: false
+#| tbl-cap: "Options of TDevelopment"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/Development.xml", "TDevelopment")
+```
+
+# Further source code documentation
+
+The tables list declarations from the Delphi XML exports for `TDevelopment` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TDevelopmentEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for TDevelopment"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TDevelopmentConstants
+#| echo: false
+#| tbl-cap: "Constants documented for TDevelopment"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TDevelopmentFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for TDevelopment"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TDevelopmentProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for TDevelopment"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
+```

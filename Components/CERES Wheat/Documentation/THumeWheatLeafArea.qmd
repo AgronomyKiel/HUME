@@ -8,7 +8,7 @@ date: "`r Sys.Date()`"
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -191,7 +191,7 @@ $$CUMPH = \frac {\sum T_{eff}} {PHINT}$$ {#eq-CUMPH}
 
 $$LN = trunc( CUMPH + 1 )$$ {#eq-LN}
 
-where $T_{eff}$ is the effective temperature, $PHINT$ is the phyllochron interval, and $LN$ is the leaf number on the main stem. The value of $PHINT$ is set to 91.74 \[°Cd\] in the model (see @eq-dBBCH_dt_GS1 and @Johnen2012).
+where $T_{eff}$ is the effective temperature, $PHINT$ is the phyllochron interval, and $LN$ is the leaf number on the main stem. The value of $PHINT$ is set to 91.74 \[°Cd\] in the model (see [the early-development equation](TDevelopment.qmd#eq-dBBCH_dt_GS1) and @Johnen2012).
 
 ## Leaf growth
 
@@ -342,7 +342,7 @@ p
 
 In later stages the leaf senescence is calculated as a fraction of the existing leaf area per plant, the effective day temperature and a stage specific parameter. (see https://nowlin.css.msu.edu/wheat_book/CHAPTER2.html)
 
-For ISTAGE 2 and 4 (BBCH 30-57, see @tbl-CWDevStages), the equation is:
+For ISTAGE 2 and 4 (BBCH 30-57, see [the CERES-Wheat development stages](TDevelopment.qmd#tbl-CWDevStages)), the equation is:
 
 $$PLALR_a = PSENLeaf_1 \cdot T_{eff} \cdot GPLA$$ {#eq-PLALRa1}
 
@@ -490,7 +490,7 @@ Alternatively, the classical leaf senescence calculation from the CERES-Wheat mo
 
 $$PLALR_n = GPLA \cdot 2 \cdot SUMDTT_5 \cdot \frac { T_{eff}}{TSum_{GF}^2} $$ {#eq-PLALRn_v2}
 
-where $GPLA$ is the leaf area per plant, $SUMDTT5$ is the accumulated temperature sum during ISTAGE 5, $T_{eff}$ is the temperature sum increment, and $TSum_{GF}^2$ is the value of unscaled parameter P5, giving the length of the grain filling period in degree days. The default value of $P5$ is set to 11.67 in the model. According to the equation @eq-TSumGF the equivalent value of $TSum_{GF}$ is `r 430+11.67*20` \[°Cd\].
+where $GPLA$ is the leaf area per plant, $SUMDTT5$ is the accumulated temperature sum during ISTAGE 5, $T_{eff}$ is the temperature sum increment, and $TSum_{GF}^2$ is the value of unscaled parameter P5, giving the length of the grain filling period in degree days. The default value of $P5$ is set to 11.67 in the model. According to [the grain-filling temperature-sum equation](TDevelopment.qmd#eq-TSumGF) the equivalent value of $TSum_{GF}$ is `r 430+11.67*20` \[°Cd\].
 
 The leaf area dynamics of the two algorithms are compared in @fig-LateSenescenceComparison. The CERES-Wheat based algorithm leads to a more smooth leaf area decline during ripening but remains at LAI values \> 0 at full ripening stage. The N-concentration-based algorithm starts obviously later.
 
@@ -675,167 +675,145 @@ $$\frac{d{}{{N}^{mob}_{\text{l}}}}{\text{dt}}= \left\{ \begin{align}
  & \mathop{{}}^{{}}\mathop{{}}^{{}}+{}{{N}^{mob}_{s}}(t)+\sum{{N^{trans}_{i}}(t)}). \\ 
 \end{align} \right.$$ {#eq-LA53}
 
-# Submodel objects
-
-Dynamic system model consists according to the Forrester approach of state variable, parameters, variables and external driving forces. This is implemented in Hume by dynamic lists, which contents is given in the following sections.
-
-## State variables
+# Submodel Objects
 
 ```{r}
 #| label: ReadCSVInformation
-#| echo: false
-#| message: false
-#| warning: false
 #| include: false
 
-Entities <- ExtractInformationFromCSV(fn_csv)
-
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/HumeWheatLeafArea1.csv", "HumeWheatLeafArea1",
+  "XML_Delphi_Docu/UHumeWheatLeafArea.xml", "THumeWheatLeafArea"
+)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
 ```
 
-The class THumeWheatLeafArea has `r trunc(nrow(Entities$df.state))` following state variable(s).
+`r DescribeSubmodelObjects(submodel_objects)`
+
+## State variables
+
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
+#| label: tbl-THumeWheatLeafAreaStates
 #| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.state)
+#| tbl-cap: "State variables of THumeWheatLeafArea"
+
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The class THumeWheatLeafArea has `r trunc(nrow(Entities$df.par))` following parameter(s).
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
+#| label: tbl-THumeWheatLeafAreaParameters
 #| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.par,  escape = FALSE)
+#| tbl-cap: "Parameters of THumeWheatLeafArea"
+
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-The class THumeWheatLeafArea has `r trunc(nrow(Entities$df.var))` following variable(s).
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
+#| label: tbl-THumeWheatLeafAreaVariables
 #| echo: false
-kable(Entities$df.var,  escape = FALSE)
+#| tbl-cap: "Variables of THumeWheatLeafArea"
+
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-The class THumeWheatLeafArea has `r trunc(nrow(Entities$df.ext))` following external variable(s).
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
+#| label: tbl-THumeWheatLeafAreaExternalVariables
 #| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.ext,  escape = FALSE)
+#| tbl-cap: "External variables of THumeWheatLeafArea"
+
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
 ## Options
 
-The class THumeWheatLeafArea has `r trunc(nrow(Entities$df.opt))` following option(s).
+The selected inventory records `r nrow(objects_option)` options.
 
 ```{r}
+#| label: tbl-THumeWheatLeafAreaOptions
 #| echo: false
-#| message: false
-#| warning: false
-kable(Entities$df.opt,  escape = FALSE)
+#| tbl-cap: "Options of THumeWheatLeafArea"
+
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/UHumeWheatLeafArea.xml", "THumeWheatLeafArea")
 ```
 
 # Further source code documentation
 
-The following section includes information extracted from the XML documentation of the class THumeWheatLeafArea. It includes constants, enumerations and functions.
+The tables list declarations from the Delphi XML exports for `THumeWheatLeafArea` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
 
 ## Enumerations
 
 ```{r}
-
-```
-
-Within the unit (`r trunc(nrow(output$enum_df))`) enumeration types are defined :
-
-```{r}
-#| label: tbl-THumeWheatLeafAreaEnumerationsTable
+#| label: tbl-THumeWheatLeafAreaEnumerations
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Enumerations of unit UHumeWheatLeafArea
+#| tbl-cap: "Enumerations documented for THumeWheatLeafArea"
 
-
-kable(output$enum_df, escape = FALSE, col.names = c("Name", "Summary", "Elements")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "30em") %>%
-  column_spec(3, width = "30em")
-
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
 ```
-
-The enumeration types are used to internally define options for different process formulation. By setting an TOption object
 
 ## Constants
 
-The following internal constants are defined within the Unit
-
 ```{r}
-#| label: tbl-THumeWheatLeafAreaConstantsTable
+#| label: tbl-THumeWheatLeafAreaConstants
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Constants of unit UHumeWheatLeafArea
+#| tbl-cap: "Constants documented for THumeWheatLeafArea"
 
-
-kable(output$const_df, escape = FALSE, col.names = c("Name", "Type", "Summary", "Value")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "10em") %>%
-  column_spec(3, width = "30em") %>%
-  column_spec(4, width = "20em")
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
 ```
 
 ## Functions
 
 ```{r}
-#| label: tbl-THumeWheatLeafAreaFunctionsTableSimple
+#| label: tbl-THumeWheatLeafAreaFunctions
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Functions of class THumeWheatLeafArea
+#| tbl-cap: "Functions documented for THumeWheatLeafArea"
 
-paged_table(output$fun_df)
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
 ```
+
+## Procedures
 
 ```{r}
-#| label: tbl-THumeWheatLeafAreaFunctionsTable
-#| eval: false
-#| message: false
-#| warning: false
-#| include: false
-#| tbl-cap: Functions of class THumeWheatLeafArea
-
-fun_df[] <- lapply(fun_df, function(x) gsub(":::", "::: ", x, fixed = TRUE))
-
-kable(fun_df, escape = FALSE, col.names = c("Name", "Visibility", "Parameters", "Summary", "Parameter Summary")) %>%
-  kable_styling(full_width = F, bootstrap_options = c("striped", "hover")) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "10em") %>%
-  column_spec(3, width = "20em") %>%
-  column_spec(4, width = "30em") %>%
-  column_spec(5, width = "30em")
-
-
-```
-
-The procedures defined in the class THumeWheatLeafArea are:
-
-```{r}
-#| label: tbl-THumeWheatLeafAreaProceduresTableSimple
+#| label: tbl-THumeWheatLeafAreaProcedures
 #| echo: false
-#| message: false
-#| warning: false
-#| tbl-cap: Functions of class THumeWheatLeafArea
+#| tbl-cap: "Procedures documented for THumeWheatLeafArea"
 
-paged_table(output$proc_df)
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```
 
-## References
+# References

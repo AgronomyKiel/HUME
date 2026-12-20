@@ -174,10 +174,10 @@ type
     /// <summary>average, weighted soil water potential within the rooting zone [pF] </summary>
     psiRoot: TVar;
 
-    /// <summary> water potential at which water uptake by the plant starts to decrease [hPa] </summary>
+    /// <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
     psi_2: Tpar;
 
-    /// <summary> water potential at which water uptake by the plant stops [hPa] </summary>
+    /// <summary> water potential at which water uptake by the plant stops [cm] </summary>
     psi_3: Tpar;
 
     /// <summary> root competition factor, 1 leads to proportional potential water uptake by relative root length, 0.5 accounts for root competition </summary>
@@ -194,17 +194,17 @@ type
     feddes_a: Tpar;
     /// <summary> Feddes parameter b </summary>
 
-    /// <summary> increase of psi2 between low and high transpiration rate </summary>
+    /// <summary> Difference in critical suction head between low and high potential transpiration [cm] </summary>
     psi2diff: Tpar;
 
     feddes_b: Tpar;
-    /// <summary> Transpiration rate when psi2 becomes highest, same as Feddes parameter b </summary>
+    /// <summary> Upper potential transpiration threshold where psi2 reaches its minimum [mm/d] </summary>
     Trefhigh: Tpar;
 
     /// <summary> Feddes parameter c </summary>
     feddes_c: Tpar;
 
-    /// <summary> Transpiration rate when psi2 becomes highest, same as Feddes parameter b </summary>
+    /// <summary> Lower potential transpiration threshold where psi2 reaches its maximum [mm/d] </summary>
     Treflow: Tpar;
 
     /// <summary> actual proportional nFK values for rooted compartments </summary>
@@ -233,7 +233,7 @@ type
     /// <summary> Ratio of act. evaporation to pot. evapotranspiration </summary>
     Psi2: TVar;
 
-    /// <summary> water potential at which water uptake by the plant starts to decrease [hPa] </summary>
+    /// <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
     act_rooted_comps: TVar;
     /// <summary> actual number of rooted compartiments </summary>
     EmergenceDay: TexternV;
@@ -241,8 +241,6 @@ type
     /// <summary> sum of Autoirrigation </summary>
     CumAutoIrrigation: TState;
 
-    /// <summary> cum. Transpiration </summary>
-    CumTrans: TState;
     /// <summary> cum. actual Evapotranspiration </summary>
     CumET: TState;
     /// <summary> cumulative actual Evapotranspiration </summary>
@@ -428,7 +426,7 @@ begin
         (MFP_arr[LayerIndex] <> nil) then
       begin
         MatrixFluxPotential := max(0.0,
-          MFP_arr[LayerIndex].get_sumku(psi_arr[LayerIndex].v));
+          MFP_arr[LayerIndex].get_sumku(max(0.0, psi_arr[LayerIndex].v)));
         RootCylinderRadius := abstand_func(ActiveRootLengthDensity);
         if (MatrixFluxPotential > 0.0) and
           (0.56 * RootCylinderRadius > RootRad.v) then
@@ -693,9 +691,9 @@ begin
     'soil water tension from which root water uptake reduces if eíther FEDDES, psi_crit or psicrit_corr option is choosen');
   ParCreate('psi_3', '[cm]', 15000, psi_3,
     'lower limit of soil water extraction');
-  ParCreate('feddes_a', '[hPa]', 400, feddes_a,
+  ParCreate('feddes_a', '[cm]', 400, feddes_a,
     'decrease of psi_2 at high pot. Transp.');
-  ParCreate('psi2diff', '[hPa]', 400, psi2diff,
+  ParCreate('psi2diff', '[cm]', 400, psi2diff,
     'decrease of psi_2 at high pot. Transp.');
 
   ParCreate('feddes_b', '[mm/d]', 5, feddes_b,
@@ -705,10 +703,10 @@ begin
     'upper transpiration threshold for psi_2 calculation');
 
   ParCreate('feddes_c', '[mm/d]', 1, feddes_c,
-    'lower transpiration rate threshold for psi_2 calculation, for lower transpiration rates psi_2 is not further decreased');
+    'lower transpiration rate threshold for psi_2 calculation, for lower potential transpiration rates psi_2 is not further increased');
 
   ParCreate('Treflow', '[mm/d]', 1, Treflow,
-    'lower transpiration rate threshold for psi_2 calculation, for lower transpiration rates psi_2 is not further decreased');
+    'lower transpiration rate threshold for psi_2 calculation, for lower potential transpiration rates psi_2 is not further increased');
 
   ParCreate('nfk_threshold', '[-]', 0.01, nfk_threshold,
     'threshold (water buffer) for sink reduction');
@@ -748,8 +746,7 @@ begin
     ProznFK_act_rooted_comps, '');
 
   StateCreate('CumAutoIrrigation', '[mm]', 0, true, CumAutoIrrigation);
-  StateCreate('CumTrans', '[mm]', 0, true, CumTrans,
-    'cumulative transpiration');
+  /// <summary>Root uptake and the base water balance share the inherited CumTrans state.</summary>
   StateCreate('CumET', '[mm]', 0, true, CumET,
     'cumulative actual evapotranspiration');
   StateCreate('CumETpot', '[mm]', 0, true, CumETpot,
@@ -942,8 +939,8 @@ var
   /// <param> PotTrans: potential transpiration rate </param>
   /// <param> psi2: soil water tension at which root water uptake starts to decrease </param>
   /// <param> psi2diff: difference in psi2 between high and low transpiration rates </param>
-  /// <param> Trefhigh: transpiration rate at which psi2 becomes highest </param>
-  /// <param> Treflow: transpiration rate at which psi2 becomes lowest </param>
+  /// <param> Trefhigh: potential transpiration rate at which psi2 reaches its minimum [mm/d] </param>
+  /// <param> Treflow: potential transpiration rate at which psi2 reaches its maximum [mm/d] </param>
   ///
   function feddes_psi2(PotTrans, Psi2, psi2diff, Trefhigh, Treflow: real): real;
 

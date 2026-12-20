@@ -260,3 +260,64 @@ bscols(
   )
 )
 ```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/USoilTexture.xml")
+```
+
+# Further source code documentation
+
+The tables list unit-level declarations from the Delphi XML export.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
+
+## Enumerations
+
+```{r}
+#| label: tbl-TSoilTextureEnumerations
+#| echo: false
+#| tbl-cap: "Enumerations documented for USoilTexture"
+
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
+```
+
+## Constants
+
+```{r}
+#| label: tbl-TSoilTextureConstants
+#| echo: false
+#| tbl-cap: "Constants documented for USoilTexture"
+
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
+```
+
+## Functions
+
+```{r}
+#| label: tbl-TSoilTextureFunctions
+#| echo: false
+#| tbl-cap: "Functions documented for USoilTexture"
+
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
+```
+
+## Procedures
+
+```{r}
+#| label: tbl-TSoilTextureProcedures
+#| echo: false
+#| tbl-cap: "Procedures documented for USoilTexture"
+
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
+```

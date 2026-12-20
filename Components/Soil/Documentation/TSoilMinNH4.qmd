@@ -20,7 +20,7 @@ format:
 #| label: SetupLibraries
 #| include: FALSE
 
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h", fig.cap = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 12, fig.height = 6, fig.pos = "h")
 rm(list = ls(all.names = TRUE))
 
 library(rmarkdown)
@@ -63,42 +63,12 @@ fn_xml_docu <- "XML_Delphi_Docu/USoilMineralisationNH4.xml"
 #| message: false
 #| warning: false
 
-# 1. Load the XML file
-doc <- xml2::read_xml(fn_xml_docu)
-
-NameSource <- file_path_sans_ext(basename(fn_source))
-doc <- read_xml(fn_xml_docu)
-
-output <- ExtractXMLDocuInformation(
-  fn_xml_docu,
-  ClassName = "TSoilMinNH4"
-)
-
-fn_xml_docu_ancestor <- "XML_Delphi_Docu/UAbstractSoilMin.xml"
-output_ancestor <- ExtractXMLDocuInformation(
-  fn_xml_docu_ancestor,
-  ClassName = "TSoilMinNH4"
-)
-
-
-# Example:
-output <- combine_doc_lists(output, output_ancestor)
-
-
-```
-
-```{r}
-#| echo: false
-#| results: "asis"
-#| message: false
-#| warning: false
-
 GetClassDevNotes("TSoilMinNH4",fn_xml_docu)
 ```
 
 ## Ancestor classes
 
-The class TSimpleRootModDM has the following ancestor classes shown in @tbl-AncestorClasses.
+The class TSoilMinNH4 has the following ancestor classes shown in @tbl-AncestorClasses.
 
 ```{r}
 #| label: tbl-AncestorClasses
@@ -504,198 +474,148 @@ Mineral-nitrogen limitation (`f_Nmin`) is supplied separately to the turnover ca
 
 In the current process loop, the stored abiotic factor is also multiplied by `f_som_biom` when `som_biom` is reached. Because the same stored value is subsequently used for `biom_som`, that modifier also carries forward to the final process. These additional adjustments are distinct from the environmental response selected by `f_abiot_min_Calcmethod`.
 
-# Submodel objects
-
-Following the Hume implementation of dynamic system models, the submodel registers state variables, parameters, calculated variables, external driving variables, and options. The tables below are generated from `HumeWheatSoilMinNH4.csv`.
+# Submodel Objects
 
 ```{r}
 #| label: ReadCSVInformation
-#| echo: false
 #| include: false
-fn_csv <- "csv_Hume_Docu/SoilMinNH4.csv"
 
-Entities <- ExtractInformationFromCSV(fn_csv)
-
-csv_entities <- read.delim(
-  fn_csv,
-  header = TRUE,
-  sep = ";",
-  stringsAsFactors = FALSE,
-  check.names = FALSE
-) %>%
-  filter(!is.na(EntityType), EntityType != "")
-
-Entities$df.state <- Entities$df.state %>% distinct()
-Entities$df.par <- Entities$df.par %>% distinct()
-Entities$df.var <- Entities$df.var %>% distinct()
-
-# Current generated files use ExternalValue, whereas the shared helper expects ExtVar.
-Entities$df.ext <- csv_entities %>%
-  filter(EntityType %in% c("ExtVar", "ExternalValue")) %>%
-  mutate(
-    EntityName = if_else(
-      EntityName == "TMPM" &
-        str_detect(Comment, regex("weighted surface", ignore_case = TRUE)),
-      "SoilMinNH4Temp",
-      EntityName
-    )
-  ) %>%
-  select(EntityName, Units, Comment, Option) %>%
-  distinct()
-names(Entities$df.ext) <- c(
-  "External variable",
-  "Units",
-  "Description",
-  "Source"
+source("ExtractInformationFromXML.R")
+submodel_objects <- LoadSubmodelObjects(
+  "csv_Hume_Docu/SoilMinNH4.csv", "SoilMinNH41",
+  "XML_Delphi_Docu/USoilMineralisationNH4.xml", "TSoilMinNH4",
+  temperature_name = "SoilMinNH4Temp"
 )
-
-Entities$df.opt <- csv_entities %>%
-  filter(EntityType == "Option") %>%
-  select(EntityName, Option, Comment) %>%
-  distinct()
-names(Entities$df.opt) <- c(
-  "Option",
-  "Configured value",
-  "Description"
-)
+objects_state <- SubmodelObjectTable(submodel_objects, "State")
+objects_parameter <- SubmodelObjectTable(submodel_objects, "Parameter")
+objects_variable <- SubmodelObjectTable(submodel_objects, "Variable")
+objects_externalvalue <- SubmodelObjectTable(submodel_objects, "ExternalValue")
+objects_option <- SubmodelObjectTable(submodel_objects, "Option")
 ```
+
+`r DescribeSubmodelObjects(submodel_objects)`
 
 ## State variables
 
-The class `TSoilMinNH4` has `r nrow(Entities$df.state)` state variable(s).
+The selected inventory records `r nrow(objects_state)` state variables.
 
 ```{r}
 #| label: tbl-SoilMinNH4States
 #| echo: false
-#| tbl-cap: State variables of TSoilMinNH4
+#| tbl-cap: "State variables of TSoilMinNH4"
 
-kable(Entities$df.state, escape = FALSE)
+ShowSubmodelObjectTable(objects_state)
 ```
 
 ## Parameters
 
-The class `TSoilMinNH4` has `r nrow(Entities$df.par)` parameter(s).
+The selected inventory records `r nrow(objects_parameter)` parameters.
 
 ```{r}
 #| label: tbl-SoilMinNH4Parameters
 #| echo: false
-#| tbl-cap: Parameters of TSoilMinNH4
+#| tbl-cap: "Parameters of TSoilMinNH4"
 
-kable(Entities$df.par, escape = FALSE)
+ShowSubmodelObjectTable(objects_parameter)
 ```
 
 ## Variables
 
-The class `TSoilMinNH4` has `r nrow(Entities$df.var)` calculated variable(s).
+The selected inventory records `r nrow(objects_variable)` variables.
 
 ```{r}
 #| label: tbl-SoilMinNH4Variables
 #| echo: false
-#| tbl-cap: Variables of TSoilMinNH4
+#| tbl-cap: "Variables of TSoilMinNH4"
 
-kable(Entities$df.var, escape = FALSE)
+ShowSubmodelObjectTable(objects_variable)
 ```
 
 ## External variables
 
-The class `TSoilMinNH4` has `r nrow(Entities$df.ext)` external variable(s).
+The selected inventory records `r nrow(objects_externalvalue)` external variables.
 
 ```{r}
 #| label: tbl-SoilMinNH4ExternalVariables
 #| echo: false
-#| tbl-cap: External variables of TSoilMinNH4
+#| tbl-cap: "External variables of TSoilMinNH4"
 
-kable(Entities$df.ext, escape = FALSE)
+ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
-The source column reflects the configuration from which the CSV documentation was generated and can differ between model setups. The current CSV labels the weighted surface-temperature entry as a second TMPM; the table displays this entry as SoilMinNH4Temp, matching the Pascal and XML declarations.
+The export repeats the name `TMPM` for the weighted surface-temperature input. The table uses `SoilMinNH4Temp` for that entry, matching the Pascal and XML declarations.
 
 ## Options
 
-The CSV documentation contains `r nrow(Entities$df.opt)` option(s), including inherited output options.
+The selected inventory records `r nrow(objects_option)` options.
 
 ```{r}
 #| label: tbl-SoilMinNH4Options
 #| echo: false
-#| tbl-cap: Options of TSoilMinNH4
+#| tbl-cap: "Options of TSoilMinNH4"
 
-kable(Entities$df.opt, escape = FALSE)
+ShowSubmodelObjectTable(objects_option)
+```
+
+```{r}
+#| label: LoadInformation
+#| include: false
+
+source("ExtractInformationFromXML.R")
+source_documentation <- LoadSourceDocumentation("XML_Delphi_Docu/USoilMineralisationNH4.xml", "TSoilMinNH4")
 ```
 
 # Further source code documentation
 
-The following information is extracted from the XML documentation of `TSoilMinNH4`. It includes enumerations, constants, functions, and procedures.
+The tables list declarations from the Delphi XML exports for `TSoilMinNH4` and its ancestors below `TSubmodel`. Enumerations and constants are listed by unit, and methods by declaring class.
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (length(source_documentation$unavailable)) {
+  cat(paste0("- ", source_documentation$unavailable, collapse = "\n"), "\n\n")
+}
+```
 
 ## Enumerations
 
-The unit defines `r nrow(output$enum_df)` enumeration type(s).
-
 ```{r}
-#| label: tbl-SoilMinNH4Enumerations
+#| label: tbl-TSoilMinNH4Enumerations
 #| echo: false
-#| tbl-cap: Enumerations of unit USoilMineralisationNH4.pas
+#| tbl-cap: "Enumerations documented for TSoilMinNH4"
 
-kable(
-  output$enum_df,
-  escape = FALSE,
-  col.names = c("Name", "Summary", "Elements")
-) %>%
-  kable_styling(
-    full_width = FALSE,
-    bootstrap_options = c("striped", "hover")
-  ) %>%
-  column_spec(1, bold = TRUE) %>%
-  column_spec(2, width = "30em") %>%
-  column_spec(3, width = "30em")
+SourceDocumentationTable(source_documentation$enum_df, "No enumerations are documented in the available exports.")
 ```
 
 ## Constants
 
 ```{r}
-#| label: tbl-SoilMinNH4Constants
+#| label: tbl-TSoilMinNH4Constants
 #| echo: false
-#| results: asis
-#| tbl-cap: Constants of unit UHumeWheatSoilMinNH4
+#| tbl-cap: "Constants documented for TSoilMinNH4"
 
-if (nrow(output$const_df) == 0) {
-  cat("No standalone constants are documented in this unit.")
-} else {
-  print(kable(
-    output$const_df,
-    escape = FALSE,
-    col.names = c("Name", "Type", "Summary", "Value")
-  ))
-}
+SourceDocumentationTable(source_documentation$const_df, "No constants are documented in the available exports.")
 ```
 
 ## Functions
 
 ```{r}
-#| label: tbl-SoilMinNH4Functions
+#| label: tbl-TSoilMinNH4Functions
 #| echo: false
-#| results: asis
-#| tbl-cap: Functions of class TSoilMinNH4
+#| tbl-cap: "Functions documented for TSoilMinNH4"
 
-if (nrow(output$fun_df) == 0) {
-  cat("No functions are documented for this class.")
-} else {
-  print(kable(output$fun_df, escape = FALSE))
-}
+SourceDocumentationTable(source_documentation$fun_df, "No functions are documented in the available exports.")
 ```
 
 ## Procedures
 
 ```{r}
-#| label: tbl-SoilMinNH4Procedures
+#| label: tbl-TSoilMinNH4Procedures
 #| echo: false
-#| results: asis
-#| tbl-cap: Procedures of class TSoilMinNH4
+#| tbl-cap: "Procedures documented for TSoilMinNH4"
 
-if (nrow(output$proc_df) == 0) {
-  cat("No procedures are documented for this class.")
-} else {
-  print(kable(output$proc_df, escape = FALSE))
-}
+SourceDocumentationTable(source_documentation$proc_df, "No procedures are documented in the available exports.")
 ```
 
-## References
+# References

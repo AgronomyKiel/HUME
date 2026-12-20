@@ -12,9 +12,9 @@ GetFirstDevNotes <- function(XMLFilename) {
   # 2. Locate the TDevelopment class using XPath
   doc <- xml2::read_xml(XMLFilename)
 
-  devnotes <- xml_find_first(doc, "devnotes")
+  devnotes <- xml2::xml_find_first(doc, "devnotes")
 
-    if (length(devnotes) > 0) {
+    if (!inherits(devnotes, "xml_missing")) {
       # 3. Convert content to Markdown and cat() it to the document
       md_output <- xml_to_markdown(devnotes)
       cat(trimws(md_output))
@@ -36,17 +36,17 @@ GetFirstDevNotes <- function(XMLFilename) {
 GetClassDevNotes <- function(ClassName, XMLFilename) {
   # 2. Locate the TDevelopment class using XPath
   doc <- xml2::read_xml(XMLFilename)
-  target_class <- xml_find_first(doc, paste0(".//class[@name='", ClassName, "']"))
+  target_class <- xml2::xml_find_first(doc, paste0(".//class[@name='", ClassName, "']"))
 
-  if (length(target_class) > 0) {
-    devnotes <- xml_find_first(target_class, "devnotes")
+  if (!inherits(target_class, "xml_missing")) {
+    devnotes <- xml2::xml_find_first(target_class, "devnotes")
 
-    if (length(devnotes) > 0) {
+    if (!inherits(devnotes, "xml_missing")) {
       # 3. Convert content to Markdown and cat() it to the document
       md_output <- xml_to_markdown(devnotes)
       cat(trimws(md_output))
     } else {
-      cat("No <devnotes> found for TSoilWaterModelR")
+      cat("No <devnotes> found for ", ClassName, sep = "")
     }
   } else {
     cat(paste0("Class ", ClassName, " not found in the XML."))
@@ -60,11 +60,11 @@ xml_to_markdown <- function(node) {
   parts <- character()
 
   # xml_contents returns both element nodes and text nodes
-  nodes <- xml_contents(node)
+  nodes <- xml2::xml_contents(node)
 
   for (n in nodes) {
-    if (xml_type(n) == "element") {
-      tag <- xml_name(n)
+    if (xml2::xml_type(n) == "element") {
+      tag <- xml2::xml_name(n)
 
       if (tag == "para") {
         parts <- c(parts, "\n\n", xml_to_markdown(n))
@@ -74,8 +74,8 @@ xml_to_markdown <- function(node) {
         parts <- c(parts, "\n", xml_to_markdown(n))
       } else if (tag == "item") {
         # Check if there is a <description> child, otherwise use item text
-        desc <- xml_find_first(n, ".//description")
-        if (length(desc) > 0) {
+        desc <- xml2::xml_find_first(n, ".//description")
+        if (!inherits(desc, "xml_missing")) {
           parts <- c(parts, "\n- ", xml_to_markdown(desc))
         } else {
           parts <- c(parts, "\n- ", xml_to_markdown(n))
@@ -86,9 +86,9 @@ xml_to_markdown <- function(node) {
         # Default for summary or unknown tags: just process children
         parts <- c(parts, xml_to_markdown(n))
       }
-    } else if (xml_type(n) == "text") {
+    } else if (xml2::xml_type(n) == "text") {
       # Add text nodes directly
-      parts <- c(parts, xml_text(n))
+      parts <- c(parts, xml2::xml_text(n))
     }
   }
 
@@ -112,18 +112,18 @@ GetAncestorClasses <- function(XMLFile, ClassName) {
 
 
   # 1. Load the XML file
-  doc <- read_xml(XMLFile)
+  doc <- xml2::read_xml(XMLFile)
 
   # 2. Locate the specific class node for 'TLayeredSoil'
-  class_node <- xml_find_first(doc, paste0("//class[@name='",ClassName,"']"))
+  class_node <- xml2::xml_find_first(doc, paste0("//class[@name='",ClassName,"']"))
 
   # 3. Find all nested ancestor nodes descending from this class
-  ancestor_nodes <- xml_find_all(class_node, ".//ancestor")
+  ancestor_nodes <- xml2::xml_find_all(class_node, ".//ancestor")
 
   # 4. Extract the 'name' and 'namespace' attributes into a data frame
   ancestors_df <- data.frame(
-    AncestorClass = xml_attr(ancestor_nodes, "name"),
-    Namespace = xml_attr(ancestor_nodes, "namespace"),
+    AncestorClass = xml2::xml_attr(ancestor_nodes, "name"),
+    Namespace = xml2::xml_attr(ancestor_nodes, "namespace"),
     stringsAsFactors = FALSE
   )
 return(ancestors_df)

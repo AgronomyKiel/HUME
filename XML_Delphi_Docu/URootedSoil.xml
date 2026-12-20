@@ -162,8 +162,6 @@
       </methodref>
       <methodref name="set_new_state_vars" visibility="private">
       </methodref>
-      <methodref name="CalcOverflow" visibility="private">
-      </methodref>
       <methodref name="BeginIterativeTransport" visibility="private">
       </methodref>
       <methodref name="FinishIteration" visibility="private">
@@ -234,6 +232,10 @@
       <methodref name="getLD" visibility="protected">
       </methodref>
       <methodref name="GetHorizonIndexForLayer" visibility="protected" />
+      <methodref name="SynchronizeFreeFlowBoundary" visibility="protected" procflags="virtual">
+      </methodref>
+      <methodref name="CalcOverflow" visibility="protected">
+      </methodref>
       <methodref name="LimitSinkRatesToAvailableWater" visibility="protected" procflags="virtual">
       </methodref>
       <methodref name="SetPlantModel" visibility="public" procflags="override">
@@ -1589,76 +1591,76 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="f_Sqrwl_funct" type="T_Sqrwl_Funct" visibility="private" size="1" offset="17584" file="URootedSoil.pas" line="63" />
-      <field name="fWldMoments" type="PRootLengthDensityMomentMatrix" visibility="private" size="4" offset="17588" file="URootedSoil.pas" line="65">
+      <field name="f_Sqrwl_funct" type="T_Sqrwl_Funct" visibility="private" size="1" offset="17592" file="URootedSoil.pas" line="63" />
+      <field name="fWldMoments" type="PRootLengthDensityMomentMatrix" visibility="private" size="4" offset="17596" file="URootedSoil.pas" line="65">
         <devnotes>
            <summary>Link to the total root length density moment matrix.</summary>
         </devnotes>
       </field>
-      <field name="fEffWldMoments" type="PRootLengthDensityMomentMatrix" visibility="private" size="4" offset="17592" file="URootedSoil.pas" line="68">
+      <field name="fEffWldMoments" type="PRootLengthDensityMomentMatrix" visibility="private" size="4" offset="17600" file="URootedSoil.pas" line="68">
         <devnotes>
            <summary>Link to the effective root length density moment matrix.</summary>
         </devnotes>
       </field>
-      <field name="fMomentsFromPlant" type="Boolean" visibility="private" size="1" offset="17596" file="URootedSoil.pas" line="70">
+      <field name="fMomentsFromPlant" type="Boolean" visibility="private" size="1" offset="17604" file="URootedSoil.pas" line="70">
         <devnotes>
            <summary>Tracks automatic plant coupling separately from explicitly supplied root-module matrices.</summary>
         </devnotes>
       </field>
-      <field name="Sum_Sink" type="Double" visibility="private" size="8" offset="17600" file="URootedSoil.pas" line="73">
+      <field name="Sum_Sink" type="Double" visibility="private" size="8" offset="17608" file="URootedSoil.pas" line="73">
         <devnotes>
            <summary> internal variable for summing up all sink terms </summary>
         </devnotes>
       </field>
-      <field name="FWithRoots" type="Boolean" visibility="private" size="1" offset="17608" file="URootedSoil.pas" line="77">
+      <field name="FWithRoots" type="Boolean" visibility="private" size="1" offset="17616" file="URootedSoil.pas" line="77">
         <devnotes>
            <summary> field for option with or without roots, if false water uptake is calculated without considering root distribution and sink reduction,
            if true root distribution and sink reduction are considered </summary>
         </devnotes>
       </field>
-      <field name="fAutoirri" type="Boolean" visibility="private" size="1" offset="17609" file="URootedSoil.pas" line="80">
+      <field name="fAutoirri" type="Boolean" visibility="private" size="1" offset="17617" file="URootedSoil.pas" line="80">
         <devnotes>
            <summary> field for automatic irrigation  (yes/no) </summary>
         </devnotes>
       </field>
-      <field name="fAutoirriMethod" type="TAutoirriMethod" visibility="private" size="1" offset="17610" file="URootedSoil.pas" line="83">
+      <field name="fAutoirriMethod" type="TAutoirriMethod" visibility="private" size="1" offset="17618" file="URootedSoil.pas" line="83">
         <devnotes>
            <summary> field for automatic irrigation method (amTransRatio, amProznFKWe, amProznFKActRootedComps) </summary>
         </devnotes>
       </field>
-      <field name="fPsi2Opt" type="TSource" visibility="private" size="1" offset="17611" file="URootedSoil.pas" line="86">
+      <field name="fPsi2Opt" type="TSource" visibility="private" size="1" offset="17619" file="URootedSoil.pas" line="86">
         <devnotes>
            <summary> source of Psi2 value, could be supplied from plant model </summary>
         </devnotes>
       </field>
-      <field name="fpsi_logscale" type="Boolean" visibility="private" size="1" offset="17612" file="URootedSoil.pas" line="89">
+      <field name="fpsi_logscale" type="Boolean" visibility="private" size="1" offset="17620" file="URootedSoil.pas" line="89">
         <devnotes>
            <summary> field for option to use log scale for sink reduction </summary>
         </devnotes>
       </field>
-      <field name="FSinkTermMethod" type="TSinkTermMethod" visibility="private" size="1" offset="17613" file="URootedSoil.pas" line="92">
+      <field name="FSinkTermMethod" type="TSinkTermMethod" visibility="private" size="1" offset="17621" file="URootedSoil.pas" line="92">
         <devnotes>
            <summary>Field for the sink term calculation method.</summary>
         </devnotes>
       </field>
-      <field name="FWithClasses" type="Boolean" visibility="private" size="1" offset="17614" file="URootedSoil.pas" line="95">
+      <field name="FWithClasses" type="Boolean" visibility="private" size="1" offset="17622" file="URootedSoil.pas" line="95">
         <devnotes>
            <summary>Whether MFP uptake is resolved into root length density classes.</summary>
         </devnotes>
       </field>
-      <field name="FMFPUptakeDistribution" type="TMFPUptakeDistribution" visibility="private" size="1" offset="17615" file="URootedSoil.pas" line="98">
+      <field name="FMFPUptakeDistribution" type="TMFPUptakeDistribution" visibility="private" size="1" offset="17623" file="URootedSoil.pas" line="98">
         <devnotes>
            <summary>Method used to distribute potential MFP uptake.</summary>
         </devnotes>
       </field>
-      <field name="fWriteMFPTable" type="Boolean" visibility="private" size="1" offset="17616" file="URootedSoil.pas" line="101">
+      <field name="fWriteMFPTable" type="Boolean" visibility="private" size="1" offset="17624" file="URootedSoil.pas" line="101">
         <devnotes>
            <summary> field for option to write the matrix flux table </summary>
         </devnotes>
       </field>
       <procedure name="setWithRoots" visibility="private" file="URootedSoil.pas" line="104">
         <devnotes>
-           <summary> procedure for setting the with roots option </summary>
+           <summary>Root uptake and the base water balance share the inherited CumTrans state.</summary>
         </devnotes>
         <parameters>
           <parameter name="settrue" type="Boolean" />
@@ -1720,253 +1722,248 @@
            <summary>Applies the available-water limit and keeps class-resolved MFP sinks synchronized with the layer sinks.</summary>
         </devnotes>
       </procedure>
-      <field name="AutoIrriOptStr" type="TOption" visibility="public" size="4" offset="17620" file="URootedSoil.pas" line="130">
+      <field name="AutoIrriOptStr" type="TOption" visibility="public" size="4" offset="17628" file="URootedSoil.pas" line="130">
         <devnotes>
            <summary> Option for automatic irrigation yes/no </summary>
         </devnotes>
       </field>
-      <field name="AutoIrriMethodOptStr" type="TOption" visibility="public" size="4" offset="17624" file="URootedSoil.pas" line="133">
+      <field name="AutoIrriMethodOptStr" type="TOption" visibility="public" size="4" offset="17632" file="URootedSoil.pas" line="133">
         <devnotes>
            <summary> Option for method of automatic irrigation (amTransRatio, amProznFKWe, amProznFKActRootedComps) </summary>
         </devnotes>
       </field>
-      <field name="SinkTermMethodOptStr" type="TOption" visibility="public" size="4" offset="17628" file="URootedSoil.pas" line="136">
+      <field name="SinkTermMethodOptStr" type="TOption" visibility="public" size="4" offset="17636" file="URootedSoil.pas" line="136">
         <devnotes>
            <summary>Option for the sink term calculation method.</summary>
         </devnotes>
       </field>
-      <field name="WithClassesOptStr" type="TOption" visibility="public" size="4" offset="17632" file="URootedSoil.pas" line="139">
+      <field name="WithClassesOptStr" type="TOption" visibility="public" size="4" offset="17640" file="URootedSoil.pas" line="139">
         <devnotes>
            <summary>Option to resolve MFP uptake into root length density classes.</summary>
         </devnotes>
       </field>
-      <field name="MFPUptakeDistributionOptStr" type="TOption" visibility="public" size="4" offset="17636" file="URootedSoil.pas" line="142">
+      <field name="MFPUptakeDistributionOptStr" type="TOption" visibility="public" size="4" offset="17644" file="URootedSoil.pas" line="142">
         <devnotes>
            <summary>Option for distributing potential MFP uptake.</summary>
         </devnotes>
       </field>
-      <field name="WriteMFPTable" type="TOption" visibility="public" size="4" offset="17640" file="URootedSoil.pas" line="145">
+      <field name="WriteMFPTable" type="TOption" visibility="public" size="4" offset="17648" file="URootedSoil.pas" line="145">
         <devnotes>
            <summary> Option to write the matrix flux table </summary>
         </devnotes>
       </field>
-      <field name="WcontDiff_arr" type="TSoilVarArray" visibility="public" size="212" offset="17644" file="URootedSoil.pas" line="148">
+      <field name="WcontDiff_arr" type="TSoilVarArray" visibility="public" size="212" offset="17652" file="URootedSoil.pas" line="148">
         <devnotes>
            <summary> Array for soil water content differences between bulk soil and root surface for each soil layer </summary>
         </devnotes>
       </field>
-      <field name="PsiRootDiff_arr" type="TSoilVarArray" visibility="public" size="212" offset="17856" file="URootedSoil.pas" line="150">
+      <field name="PsiRootDiff_arr" type="TSoilVarArray" visibility="public" size="212" offset="17864" file="URootedSoil.pas" line="150">
         <devnotes>
            <summary> Matrix potential differences between root surface and bulk soil [cm3/cm3] </summary>
         </devnotes>
       </field>
-      <field name="ProzNFK_arr" type="TSoilVarArray" visibility="public" size="212" offset="18068" file="URootedSoil.pas" line="153">
+      <field name="ProzNFK_arr" type="TSoilVarArray" visibility="public" size="212" offset="18076" file="URootedSoil.pas" line="153">
         <devnotes>
            <summary> Array for proportional nFK values for each soil layer </summary>
         </devnotes>
       </field>
-      <field name="ExWld_arr" type="TSoilExtArray" visibility="public" size="208" offset="18280" file="URootedSoil.pas" line="156">
+      <field name="ExWld_arr" type="TSoilExtArray" visibility="public" size="208" offset="18288" file="URootedSoil.pas" line="156">
         <devnotes>
            <summary> Array for effective root length density distribution [cm/cm3] </summary>
         </devnotes>
       </field>
-      <field name="SoilWaterAmountMatrix" type="TSoilWaterAmountMatrix" visibility="public" size="1600" offset="18488" file="URootedSoil.pas" line="158">
+      <field name="SoilWaterAmountMatrix" type="TSoilWaterAmountMatrix" visibility="public" size="1600" offset="18496" file="URootedSoil.pas" line="158">
         <devnotes>
            <summary>Water amount contributions whose row sum equals WAmount for the soil layer [cm].</summary>
         </devnotes>
       </field>
-      <field name="SinkMatrix" type="TSoilWaterSinkMatrix" visibility="public" size="1600" offset="20088" file="URootedSoil.pas" line="161">
+      <field name="SinkMatrix" type="TSoilWaterSinkMatrix" visibility="public" size="1600" offset="20096" file="URootedSoil.pas" line="161">
         <devnotes>
            <summary>Water uptake contributions whose row sum equals Sink_arr for the soil layer [cm.d-1].</summary>
         </devnotes>
       </field>
-      <field name="ThetaStdDev_arr" type="TSoilVarArray" visibility="public" size="212" offset="21688" file="URootedSoil.pas" line="164">
+      <field name="ThetaStdDev_arr" type="TSoilVarArray" visibility="public" size="212" offset="21696" file="URootedSoil.pas" line="164">
         <devnotes>
            <summary>Actual standard deviation of volumetric soil water content in each layer [cm3.cm-3].</summary>
         </devnotes>
       </field>
-      <field name="WLges" type="TVar" visibility="public" size="4" offset="21900" file="URootedSoil.pas" line="167">
+      <field name="WLges" type="TVar" visibility="public" size="4" offset="21908" file="URootedSoil.pas" line="167">
         <devnotes>
            <summary> Total root length density [cm/m2] </summary>
         </devnotes>
       </field>
-      <field name="SinkRedF" type="TSoilArray" visibility="public" size="416" offset="21904" file="URootedSoil.pas" line="172">
+      <field name="SinkRedF" type="TSoilArray" visibility="public" size="416" offset="21912" file="URootedSoil.pas" line="172">
         <devnotes>
            <summary> Array for sink reduction factors for each soil layer </summary>
         </devnotes>
       </field>
-      <field name="psiRoot" type="TVar" visibility="public" size="4" offset="22320" file="URootedSoil.pas" line="175">
+      <field name="psiRoot" type="TVar" visibility="public" size="4" offset="22328" file="URootedSoil.pas" line="175">
         <devnotes>
            <summary>average, weighted soil water potential within the rooting zone [pF] </summary>
         </devnotes>
       </field>
-      <field name="psi_2" type="TPar" visibility="public" size="4" offset="22324" file="URootedSoil.pas" line="178">
+      <field name="psi_2" type="TPar" visibility="public" size="4" offset="22332" file="URootedSoil.pas" line="178">
         <devnotes>
-           <summary> water potential at which water uptake by the plant starts to decrease [hPa] </summary>
+           <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
         </devnotes>
       </field>
-      <field name="psi_3" type="TPar" visibility="public" size="4" offset="22328" file="URootedSoil.pas" line="181">
+      <field name="psi_3" type="TPar" visibility="public" size="4" offset="22336" file="URootedSoil.pas" line="181">
         <devnotes>
-           <summary> water potential at which water uptake by the plant stops [hPa] </summary>
+           <summary> water potential at which water uptake by the plant stops [cm] </summary>
         </devnotes>
       </field>
-      <field name="CompFactor" type="TPar" visibility="public" size="4" offset="22332" file="URootedSoil.pas" line="184">
+      <field name="CompFactor" type="TPar" visibility="public" size="4" offset="22340" file="URootedSoil.pas" line="184">
         <devnotes>
            <summary> root competition factor, 1 leads to proportional potential water uptake by relative root length, 0.5 accounts for root competition </summary>
         </devnotes>
       </field>
-      <field name="IrriAmount" type="TPar" visibility="public" size="4" offset="22336" file="URootedSoil.pas" line="187">
+      <field name="IrriAmount" type="TPar" visibility="public" size="4" offset="22344" file="URootedSoil.pas" line="187">
         <devnotes>
            <summary> amount of irrigation [mm] if automatic irrigation </summary>
         </devnotes>
       </field>
-      <field name="Autoirri_nFKcrit" type="TPar" visibility="public" size="4" offset="22340" file="URootedSoil.pas" line="190">
+      <field name="Autoirri_nFKcrit" type="TPar" visibility="public" size="4" offset="22348" file="URootedSoil.pas" line="190">
         <devnotes>
            <summary> critical nFK value for triggering irrigation if automatic irrigation </summary>
         </devnotes>
       </field>
-      <field name="nfk_threshold" type="TPar" visibility="public" size="4" offset="22344" file="URootedSoil.pas" line="192">
+      <field name="nfk_threshold" type="TPar" visibility="public" size="4" offset="22352" file="URootedSoil.pas" line="192">
         <devnotes>
            <summary> critical nFK value for triggering irrigation </summary>
         </devnotes>
       </field>
-      <field name="feddes_a" type="TPar" visibility="public" size="4" offset="22348" file="URootedSoil.pas" line="194">
+      <field name="feddes_a" type="TPar" visibility="public" size="4" offset="22356" file="URootedSoil.pas" line="194">
         <devnotes>
            <summary> Feddes parameter a </summary>
         </devnotes>
       </field>
-      <field name="psi2diff" type="TPar" visibility="public" size="4" offset="22352" file="URootedSoil.pas" line="198">
+      <field name="psi2diff" type="TPar" visibility="public" size="4" offset="22360" file="URootedSoil.pas" line="198">
         <devnotes>
            <summary> Feddes parameter b </summary>
-           <summary> increase of psi2 between low and high transpiration rate </summary>
+           <summary> Difference in critical suction head between low and high potential transpiration [cm] </summary>
         </devnotes>
       </field>
-      <field name="feddes_b" type="TPar" visibility="public" size="4" offset="22356" file="URootedSoil.pas" line="200" />
-      <field name="Trefhigh" type="TPar" visibility="public" size="4" offset="22360" file="URootedSoil.pas" line="202">
+      <field name="feddes_b" type="TPar" visibility="public" size="4" offset="22364" file="URootedSoil.pas" line="200" />
+      <field name="Trefhigh" type="TPar" visibility="public" size="4" offset="22368" file="URootedSoil.pas" line="202">
         <devnotes>
-           <summary> Transpiration rate when psi2 becomes highest, same as Feddes parameter b </summary>
+           <summary> Upper potential transpiration threshold where psi2 reaches its minimum [mm/d] </summary>
         </devnotes>
       </field>
-      <field name="feddes_c" type="TPar" visibility="public" size="4" offset="22364" file="URootedSoil.pas" line="205">
+      <field name="feddes_c" type="TPar" visibility="public" size="4" offset="22372" file="URootedSoil.pas" line="205">
         <devnotes>
            <summary> Feddes parameter c </summary>
         </devnotes>
       </field>
-      <field name="Treflow" type="TPar" visibility="public" size="4" offset="22368" file="URootedSoil.pas" line="208">
+      <field name="Treflow" type="TPar" visibility="public" size="4" offset="22376" file="URootedSoil.pas" line="208">
         <devnotes>
-           <summary> Transpiration rate when psi2 becomes highest, same as Feddes parameter b </summary>
+           <summary> Lower potential transpiration threshold where psi2 reaches its maximum [mm/d] </summary>
         </devnotes>
       </field>
-      <field name="ProznFK_act_rooted_comps" type="TVar" visibility="public" size="4" offset="22372" file="URootedSoil.pas" line="211">
+      <field name="ProznFK_act_rooted_comps" type="TVar" visibility="public" size="4" offset="22380" file="URootedSoil.pas" line="211">
         <devnotes>
            <summary> actual proportional nFK values for rooted compartments </summary>
         </devnotes>
       </field>
-      <field name="nFKcrit" type="TPar" visibility="public" size="4" offset="22376" file="URootedSoil.pas" line="213">
+      <field name="nFKcrit" type="TPar" visibility="public" size="4" offset="22384" file="URootedSoil.pas" line="213">
         <devnotes>
            <summary> critical nFK value for sink reduction </summary>
         </devnotes>
       </field>
-      <field name="PotTrans" type="TExternV" visibility="public" size="4" offset="22380" file="URootedSoil.pas" line="216">
+      <field name="PotTrans" type="TExternV" visibility="public" size="4" offset="22388" file="URootedSoil.pas" line="216">
         <devnotes>
            <summary> potential transpiration (external variable) </summary>
         </devnotes>
       </field>
-      <field name="Interzeption" type="TExternV" visibility="public" size="4" offset="22384" file="URootedSoil.pas" line="219">
+      <field name="Interzeption" type="TExternV" visibility="public" size="4" offset="22392" file="URootedSoil.pas" line="219">
         <devnotes>
            <summary> interception (external variable) </summary>
         </devnotes>
       </field>
-      <field name="ActTrans" type="TVar" visibility="public" size="4" offset="22388" file="URootedSoil.pas" line="222">
+      <field name="ActTrans" type="TVar" visibility="public" size="4" offset="22396" file="URootedSoil.pas" line="222">
         <devnotes>
            <summary> actual transpiration rate [mm/d] </summary>
         </devnotes>
       </field>
-      <field name="TransRatio" type="TVar" visibility="public" size="4" offset="22392" file="URootedSoil.pas" line="225">
+      <field name="TransRatio" type="TVar" visibility="public" size="4" offset="22400" file="URootedSoil.pas" line="225">
         <devnotes>
            <summary> ratio of actual to potential transpiration </summary>
         </devnotes>
       </field>
-      <field name="TransIntRatio" type="TVar" visibility="public" size="4" offset="22396" file="URootedSoil.pas" line="228">
+      <field name="TransIntRatio" type="TVar" visibility="public" size="4" offset="22404" file="URootedSoil.pas" line="228">
         <devnotes>
            <summary> ratio of actual to potential sum of transpiration and interception </summary>
         </devnotes>
       </field>
-      <field name="Eact_ETP" type="TVar" visibility="public" size="4" offset="22400" file="URootedSoil.pas" line="231">
+      <field name="Eact_ETP" type="TVar" visibility="public" size="4" offset="22408" file="URootedSoil.pas" line="231">
         <devnotes>
            <summary> ratio of actual to potential evapotranspiration </summary>
         </devnotes>
       </field>
-      <field name="Psi2" type="TVar" visibility="public" size="4" offset="22404" file="URootedSoil.pas" line="234">
+      <field name="Psi2" type="TVar" visibility="public" size="4" offset="22412" file="URootedSoil.pas" line="234">
         <devnotes>
            <summary> Ratio of act. evaporation to pot. evapotranspiration </summary>
         </devnotes>
       </field>
-      <field name="act_rooted_comps" type="TVar" visibility="public" size="4" offset="22408" file="URootedSoil.pas" line="237">
+      <field name="act_rooted_comps" type="TVar" visibility="public" size="4" offset="22416" file="URootedSoil.pas" line="237">
         <devnotes>
-           <summary> water potential at which water uptake by the plant starts to decrease [hPa] </summary>
+           <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
         </devnotes>
       </field>
-      <field name="EmergenceDay" type="TExternV" visibility="public" size="4" offset="22412" file="URootedSoil.pas" line="239">
+      <field name="EmergenceDay" type="TExternV" visibility="public" size="4" offset="22420" file="URootedSoil.pas" line="239">
         <devnotes>
            <summary> actual number of rooted compartiments </summary>
         </devnotes>
       </field>
-      <field name="CumAutoIrrigation" type="TState" visibility="public" size="4" offset="22416" file="URootedSoil.pas" line="242">
+      <field name="CumAutoIrrigation" type="TState" visibility="public" size="4" offset="22424" file="URootedSoil.pas" line="242">
         <devnotes>
            <summary> sum of Autoirrigation </summary>
         </devnotes>
       </field>
-      <field name="CumTrans" type="TState" visibility="public" size="4" offset="22420" file="URootedSoil.pas" line="245">
-        <devnotes>
-           <summary> cum. Transpiration </summary>
-        </devnotes>
-      </field>
-      <field name="CumET" type="TState" visibility="public" size="4" offset="22424" file="URootedSoil.pas" line="247">
+      <field name="CumET" type="TState" visibility="public" size="4" offset="22428" file="URootedSoil.pas" line="245">
         <devnotes>
            <summary> cum. actual Evapotranspiration </summary>
         </devnotes>
       </field>
-      <field name="CumETpot" type="TState" visibility="public" size="4" offset="22428" file="URootedSoil.pas" line="249">
+      <field name="CumETpot" type="TState" visibility="public" size="4" offset="22432" file="URootedSoil.pas" line="247">
         <devnotes>
            <summary> cumulative actual Evapotranspiration </summary>
         </devnotes>
       </field>
-      <field name="CumTranspot" type="TState" visibility="public" size="4" offset="22432" file="URootedSoil.pas" line="251">
+      <field name="CumTranspot" type="TState" visibility="public" size="4" offset="22436" file="URootedSoil.pas" line="249">
         <devnotes>
            <summary> cumulative potential Evapotranspiration </summary>
         </devnotes>
       </field>
-      <field name="f_SqrWl_Option" type="TOption" visibility="public" size="4" offset="22436" file="URootedSoil.pas" line="255">
+      <field name="f_SqrWl_Option" type="TOption" visibility="public" size="4" offset="22440" file="URootedSoil.pas" line="253">
         <devnotes>
            <summary> cumulative potential Transpiration </summary>
            <summary> Option for sink reduction (Sqr_wl_arr calculation) </summary>
         </devnotes>
       </field>
-      <field name="psi_logscale" type="TOption" visibility="public" size="4" offset="22440" file="URootedSoil.pas" line="258">
+      <field name="psi_logscale" type="TOption" visibility="public" size="4" offset="22444" file="URootedSoil.pas" line="256">
         <devnotes>
            <summary> Option for sink reduction (SinkRedF calculation), log scale true/false </summary>
         </devnotes>
       </field>
-      <field name="RootRad" type="TPar" visibility="public" size="4" offset="22444" file="URootedSoil.pas" line="261">
+      <field name="RootRad" type="TPar" visibility="public" size="4" offset="22448" file="URootedSoil.pas" line="259">
         <devnotes>
            <summary> root radius </summary>
         </devnotes>
       </field>
-      <field name="FracActRoots" type="TPar" visibility="public" size="4" offset="22448" file="URootedSoil.pas" line="264">
+      <field name="FracActRoots" type="TPar" visibility="public" size="4" offset="22452" file="URootedSoil.pas" line="262">
         <devnotes>
            <summary>Fraction of total root length density actively taking up water with the MFP sink method [-].</summary>
         </devnotes>
       </field>
-      <field name="MFP_arr" visibility="public" size="84" offset="22452" file="URootedSoil.pas" line="267">
+      <field name="MFP_arr" visibility="public" size="84" offset="22456" file="URootedSoil.pas" line="265">
         <devnotes>
            <summary> array for matrix flux potential calculation </summary>
         </devnotes>
-        <array name="MFP_arr" visibility="public" low="0" high="20" file="URootedSoil.pas" line="267">
+        <array name="MFP_arr" visibility="public" low="0" high="20" file="URootedSoil.pas" line="265">
           <element type="TMFP_table" />
         </array>
       </field>
-      <procedure name="SetRootLengthDensityMomentMatrices" visibility="public" file="URootedSoil.pas" line="269">
+      <procedure name="SetRootLengthDensityMomentMatrices" visibility="public" file="URootedSoil.pas" line="267">
         <devnotes>
            <summary>Links the total and effective RLD moment matrices supplied by a root model.</summary>
         </devnotes>
@@ -1975,68 +1972,68 @@
           <parameter name="AEffWldMoments" type="PRootLengthDensityMomentMatrix" />
         </parameters>
       </procedure>
-      <procedure name="SetPlantModel" visibility="public" procflags="override" file="URootedSoil.pas" line="272">
+      <procedure name="SetPlantModel" visibility="public" procflags="override" file="URootedSoil.pas" line="270">
         <parameters>
           <parameter name="NewPlantModel" type="TAbstractPlant" />
         </parameters>
       </procedure>
-      <procedure name="CreateAll" visibility="public" procflags="override" file="URootedSoil.pas" line="273">
+      <procedure name="CreateAll" visibility="public" procflags="override" file="URootedSoil.pas" line="271">
       </procedure>
-      <procedure name="BeforeDestruction" visibility="public" procflags="override" file="URootedSoil.pas" line="274">
+      <procedure name="BeforeDestruction" visibility="public" procflags="override" file="URootedSoil.pas" line="272">
       </procedure>
-      <procedure name="Init" visibility="public" procflags="override" file="URootedSoil.pas" line="276">
+      <procedure name="Init" visibility="public" procflags="override" file="URootedSoil.pas" line="274">
         <parameters>
           <parameter name="GlobMod" type="TMod" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="Calcsink_red_f" visibility="public" file="URootedSoil.pas" line="278">
+      <procedure name="Calcsink_red_f" visibility="public" file="URootedSoil.pas" line="276">
         <devnotes>
            for legacy we have the old names too
            <summary>Calculates sink reduction factors for the Feddes, Psicrit,
            nFKcrit, Psicrit_corr, and MFP sink methods.</summary>
         </devnotes>
       </procedure>
-      <procedure name="CalcSinks" visibility="public" procflags="override" file="URootedSoil.pas" line="279">
+      <procedure name="CalcSinks" visibility="public" procflags="override" file="URootedSoil.pas" line="277">
       </procedure>
-      <procedure name="CalcRatesAndIntegrate" visibility="public" procflags="override" file="URootedSoil.pas" line="280">
+      <procedure name="CalcRatesAndIntegrate" visibility="public" procflags="override" file="URootedSoil.pas" line="278">
       </procedure>
-      <procedure name="CalcRates" visibility="public" procflags="override" file="URootedSoil.pas" line="281">
+      <procedure name="CalcRates" visibility="public" procflags="override" file="URootedSoil.pas" line="279">
       </procedure>
-      <property name="WldMoments" visibility="public" read="fWldMoments" type="PRootLengthDensityMomentMatrix" file="URootedSoil.pas" line="285">
+      <property name="WldMoments" visibility="public" read="fWldMoments" type="PRootLengthDensityMomentMatrix" file="URootedSoil.pas" line="283">
         <devnotes>
            <summary>Linked total root length density moment matrix.</summary>
         </devnotes>
       </property>
-      <property name="EffWldMoments" visibility="public" read="fEffWldMoments" type="PRootLengthDensityMomentMatrix" file="URootedSoil.pas" line="288">
+      <property name="EffWldMoments" visibility="public" read="fEffWldMoments" type="PRootLengthDensityMomentMatrix" file="URootedSoil.pas" line="286">
         <devnotes>
            <summary>Linked effective root length density moment matrix.</summary>
         </devnotes>
       </property>
-      <property name="Ex_PotTrans" visibility="published" read="PotTrans" write="PotTrans" type="TExternV" file="URootedSoil.pas" line="294" />
-      <property name="Ex_Interzeption" visibility="published" read="Interzeption" write="Interzeption" type="TExternV" file="URootedSoil.pas" line="295" />
-      <property name="Ex_EmergenceDay" visibility="published" read="EmergenceDay" write="EmergenceDay" type="TExternV" file="URootedSoil.pas" line="296" />
-      <property name="Par_Psi_2" visibility="published" read="psi_2" write="psi_2" type="TPar" file="URootedSoil.pas" line="297" />
-      <property name="Par_psi_3" visibility="published" read="psi_3" write="psi_3" type="TPar" file="URootedSoil.pas" line="298" />
-      <property name="Comp_fact" visibility="published" read="CompFactor" write="CompFactor" type="TPar" file="URootedSoil.pas" line="299" />
-      <property name="Par_nFKcrit" visibility="published" read="nFKcrit" write="nFKcrit" type="TPar" file="URootedSoil.pas" line="300" />
-      <property name="Par_RootRad" visibility="published" read="RootRad" write="RootRad" type="TPar" file="URootedSoil.pas" line="301" />
-      <property name="Par_FracActRoots" visibility="published" read="FracActRoots" write="FracActRoots" type="TPar" file="URootedSoil.pas" line="302" />
-      <property name="St_CumTrans" visibility="published" read="CumTrans" write="CumTrans" type="TState" file="URootedSoil.pas" line="303" />
-      <property name="Var_ActTrans" visibility="published" read="ActTrans" write="ActTrans" type="TVar" file="URootedSoil.pas" line="304" />
-      <property name="Var_TransRatio" visibility="published" read="TransRatio" write="TransRatio" type="TVar" file="URootedSoil.pas" line="305" />
-      <property name="Var_ProznFK_act_rooted_comps" visibility="published" read="ProznFK_act_rooted_comps" write="ProznFK_act_rooted_comps" type="TVar" file="URootedSoil.pas" line="306" />
-      <property name="Var_TransIntRatio" visibility="published" read="TransIntRatio" write="TransIntRatio" type="TVar" file="URootedSoil.pas" line="308" />
-      <property name="Psi_Root" visibility="published" read="psiRoot" write="psiRoot" type="TVar" file="URootedSoil.pas" line="309" />
-      <property name="AutoirriMethod" visibility="published" read="fAutoirriMethod" write="fAutoirriMethod" type="TAutoirriMethod" file="URootedSoil.pas" line="311" />
-      <property name="Opt_WithRoots" visibility="published" read="FWithRoots" write="setWithRoots" type="Boolean" file="URootedSoil.pas" line="313" />
-      <property name="OptSinkTermMethod" visibility="published" read="FSinkTermMethod" write="FSinkTermMethod" type="TSinkTermMethod" file="URootedSoil.pas" line="314" />
-      <property name="Opt_WithClasses" visibility="published" read="FWithClasses" write="FWithClasses" type="Boolean" file="URootedSoil.pas" line="316" />
-      <property name="Opt_MFPUptakeDistribution" visibility="published" read="FMFPUptakeDistribution" write="FMFPUptakeDistribution" type="TMFPUptakeDistribution" file="URootedSoil.pas" line="317" />
-      <property name="Opt_Psi2" visibility="published" read="fPsi2Opt" write="fPsi2Opt" type="TSource" file="URootedSoil.pas" line="319" />
-      <property name="OptWriteMFPtable" visibility="published" read="fWriteMFPTable" write="fWriteMFPTable" type="Boolean" file="URootedSoil.pas" line="321" />
+      <property name="Ex_PotTrans" visibility="published" read="PotTrans" write="PotTrans" type="TExternV" file="URootedSoil.pas" line="292" />
+      <property name="Ex_Interzeption" visibility="published" read="Interzeption" write="Interzeption" type="TExternV" file="URootedSoil.pas" line="293" />
+      <property name="Ex_EmergenceDay" visibility="published" read="EmergenceDay" write="EmergenceDay" type="TExternV" file="URootedSoil.pas" line="294" />
+      <property name="Par_Psi_2" visibility="published" read="psi_2" write="psi_2" type="TPar" file="URootedSoil.pas" line="295" />
+      <property name="Par_psi_3" visibility="published" read="psi_3" write="psi_3" type="TPar" file="URootedSoil.pas" line="296" />
+      <property name="Comp_fact" visibility="published" read="CompFactor" write="CompFactor" type="TPar" file="URootedSoil.pas" line="297" />
+      <property name="Par_nFKcrit" visibility="published" read="nFKcrit" write="nFKcrit" type="TPar" file="URootedSoil.pas" line="298" />
+      <property name="Par_RootRad" visibility="published" read="RootRad" write="RootRad" type="TPar" file="URootedSoil.pas" line="299" />
+      <property name="Par_FracActRoots" visibility="published" read="FracActRoots" write="FracActRoots" type="TPar" file="URootedSoil.pas" line="300" />
+      <property name="St_CumTrans" visibility="published" type="TState" file="URootedSoil.pas" line="301" />
+      <property name="Var_ActTrans" visibility="published" read="ActTrans" write="ActTrans" type="TVar" file="URootedSoil.pas" line="302" />
+      <property name="Var_TransRatio" visibility="published" read="TransRatio" write="TransRatio" type="TVar" file="URootedSoil.pas" line="303" />
+      <property name="Var_ProznFK_act_rooted_comps" visibility="published" read="ProznFK_act_rooted_comps" write="ProznFK_act_rooted_comps" type="TVar" file="URootedSoil.pas" line="304" />
+      <property name="Var_TransIntRatio" visibility="published" read="TransIntRatio" write="TransIntRatio" type="TVar" file="URootedSoil.pas" line="306" />
+      <property name="Psi_Root" visibility="published" read="psiRoot" write="psiRoot" type="TVar" file="URootedSoil.pas" line="307" />
+      <property name="AutoirriMethod" visibility="published" read="fAutoirriMethod" write="fAutoirriMethod" type="TAutoirriMethod" file="URootedSoil.pas" line="309" />
+      <property name="Opt_WithRoots" visibility="published" read="FWithRoots" write="setWithRoots" type="Boolean" file="URootedSoil.pas" line="311" />
+      <property name="OptSinkTermMethod" visibility="published" read="FSinkTermMethod" write="FSinkTermMethod" type="TSinkTermMethod" file="URootedSoil.pas" line="312" />
+      <property name="Opt_WithClasses" visibility="published" read="FWithClasses" write="FWithClasses" type="Boolean" file="URootedSoil.pas" line="314" />
+      <property name="Opt_MFPUptakeDistribution" visibility="published" read="FMFPUptakeDistribution" write="FMFPUptakeDistribution" type="TMFPUptakeDistribution" file="URootedSoil.pas" line="315" />
+      <property name="Opt_Psi2" visibility="published" read="fPsi2Opt" write="fPsi2Opt" type="TSource" file="URootedSoil.pas" line="317" />
+      <property name="OptWriteMFPtable" visibility="published" read="fWriteMFPTable" write="fWriteMFPTable" type="Boolean" file="URootedSoil.pas" line="319" />
     </members>
   </class>
-  <procedure name="Register" visibility="public" file="URootedSoil.pas" line="1426">
+  <procedure name="Register" visibility="public" file="URootedSoil.pas" line="1423">
     <devnotes>
        <summary>Refresh both links on crop changes; preserve explicit root-module matrices when reinitializing the same mean-only plant.</summary>
     </devnotes>
