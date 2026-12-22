@@ -8,6 +8,8 @@ This documentation describes the Hume component library, an object-oriented clas
 
 The documentation presented here is work in progress and will be updated and extended in the future. Errors may still be present and the authors would be grateful for any comments and suggestions for improvement.
 
+See [Start here](#start-here) for common HUME tasks.
+
 # Background
 
 The development of the Hume component library started in the mid-1990s and was motivated by the senior author's wish to reuse existing Pascal code into a new object-oriented programming environment making the code more reusable and modular. The concepts of graphical simulation environments like ModelMaker(r) and Stella (r), both based on the Forrester approach for simulation of dynamic systems were used as a basis for the design of the library, but it was never intended to develop a graphical simulation environment.
@@ -48,10 +50,28 @@ Any model based on this library consists of one main model module, implemented i
 
 The main model is responsible for the control of the simulation, single or multiple runs, and also implements methods like calculating basic statistics and parameter estimation based on the Levenberg-Marquardt method. All sub-models have to be derived from the base class `TSubmodel` which contains dynamic lists of state variables, variables, parameters and ‘external values’, i.e. values needed from outside the sub-model.
 
-![Class hierarchy of the main model elements in the HUME class library. Solid lines indicate inheritance.](DocFigures/TStateTVar.jpg){#fig-TStateTVar}
+See the [UState class hierarchy](UStateReference.qmd#fig-ustate-inheritance) for the classes that represent these model quantities.
 
 The information exchange between the sub-models through ‘external values’ is flexible, since it is simply based on string identities between the information needed and information located in any other or input file. This technique allows exchange of sub-models through ‘drag and drop’ without any changes in source code even for a changing number and order of parameters, as long as the necessary input parameters to the sub-model can be found anywhere else in the model. A graphical user interface based on the general data structure supports control of parameter values, initial values and allows input of measured data. Based on these fundamental classes a component hierarchy has been and is still further developed, including several components for dry matter production, plant development, dry matter partitioning, root growth of plants as well as modules for soil water and soil nitrogen budget.
+
+# Find a model or component {#find-a-model-or-component}
+
+- [HumeWheat overview](Components/CERES%20Wheat/Documentation/HumeWheat.qmd) and [command-line assembly guide](HumeWheatAssembly.qmd).
+- [Oilseed rape growth model](Components/OilseedRape/Documentation/OSR_growth_model.qmd) and [maize development](Components/Maize/Documentation/TMaizeDevelopment.qmd).
+- [Soil water](Components/Soil/Documentation/TSoilWaterMod.qmd), [soil nitrogen](Components/Soil/Documentation/TSoilNitrogenUp.qmd), and [root growth](Components/Rootgrowth/Documentation/TSimpleRootModDM.qmd). The sidebar lists the remaining component references.
 
 # Technical documentation
 
 [HUME input and output files](HumeInputOutput.qmd) explains how to set up a run and read its results.
+
+[HUME design compared with other agroecosystem models](HumeModelComparison.qmd) compares how HUME, DSSAT, APSIM, DAISY, and STICS assemble and configure models.
+
+[Assemble and run HumeWheat from the command line](HumeWheatAssembly.qmd) describes the Linux console project and its component connections.
+
+## Start here {#start-here}
+
+| Task | Where to start |
+|---|---|
+| Run a simulation | [Run HumeWheat from the command line](HumeWheatAssembly.qmd#run-a-simulation). |
+| Configure and read output | [Set output options](HumeInputOutput.qmd#sec-output-control) or [read the results](HumeInputOutput.qmd#simulation-outputs). |
+| Find a model or component | [Browse model overviews and component references](#find-a-model-or-component). |

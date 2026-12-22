@@ -112,7 +112,7 @@ GetAncestorClasses <- function(XMLFile, ClassName) {
 
 
   # 1. Load the XML file
-  doc <- xml2::read_xml(XMLFile)
+  doc <- if (inherits(XMLFile, "xml_document")) XMLFile else xml2::read_xml(XMLFile)
 
   # 2. Locate the specific class node for 'TLayeredSoil'
   class_node <- xml2::xml_find_first(doc, paste0("//class[@name='",ClassName,"']"))
@@ -127,5 +127,41 @@ GetAncestorClasses <- function(XMLFile, ClassName) {
     stringsAsFactors = FALSE
   )
 return(ancestors_df)
+}
+
+#' List directly declared public and published members of a Delphi XML class.
+#'
+#' @param class_node An xml2 node for a Delphi XML class.
+#' @return A data frame with member names, kinds, visibility, declarations and summaries.
+GetDeclaredClassMembers <- function(class_node) {
+  members <- xml2::xml_find_all(class_node,
+    "./members/*[@visibility='public' or @visibility='published']")
+  member_signature <- function(node) {
+    type <- xml2::xml_attr(node, "type")
+    if (!is.na(type)) return(type)
+
+    parameters <- xml2::xml_find_all(node, "./parameters/parameter")
+    flags <- xml2::xml_attr(parameters, "paramflags")
+    flags[is.na(flags)] <- ""
+    arguments <- paste0(
+      ifelse(nzchar(flags), paste0(flags, " "), ""),
+      xml2::xml_attr(parameters, "name"), ": ", xml2::xml_attr(parameters, "type")
+    )
+    signature <- paste0("(", paste(arguments, collapse = "; "), ")")
+    result <- xml2::xml_attr(xml2::xml_find_first(node, "./parameters/retval"), "type")
+    if (!is.na(result)) signature <- paste0(signature, ": ", result)
+    signature
+  }
+
+  summary <- xml2::xml_text(xml2::xml_find_first(members, "./devnotes/summary"))
+  summary[is.na(summary)] <- ""
+  data.frame(
+    Member = xml2::xml_attr(members, "name"),
+    Kind = xml2::xml_name(members),
+    Visibility = xml2::xml_attr(members, "visibility"),
+    "Type or signature" = vapply(members, member_signature, character(1)),
+    Summary = trimws(gsub("[[:space:]]+", " ", summary)),
+    check.names = FALSE
+  )
 }
 

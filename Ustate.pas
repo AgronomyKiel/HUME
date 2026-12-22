@@ -228,10 +228,20 @@ type
     RateSTring: string;
     /// <summary>String containing source code for initialization.</summary>
     IniString: String;
+
+    /// <summary>Writes the creation code for the variable into a source code file.</summary>
     procedure write_Create(var f: textfile); override;
+
+    /// <summary>Writes the initialization code for the variable into a source code file.</summary>
     procedure write_Init(var f: textfile);
+
+    /// <summary>Writes the initialization code for the variable into a source code file.</summary>
     procedure write_Rate(var f: textfile);
+
+    /// <summary>Writes the initialization code for the variable into an R source code file.</summary>
     procedure write_RInit(var f: textfile);
+
+    /// <summary>Writes the rate calculation code for the variable into an R source code file.</summary>
     procedure write_RRate(var f: textfile);
   published
     /// <summary>Creates a variable with name, units, value and comment.</summary>
@@ -275,7 +285,11 @@ type
   published
     /// <summary>Property for selection for sensitivity analysis.</summary>
     property opt_SelForSens: boolean read SelForSens write SelForSens;
+
+    /// <summary>Property for selection for optimization.</summary>
     property max:real read fmax write fmax;
+
+    /// <summary>Property for the maximum expected value of the parameter.</summary>
     property min:real read fmin write fmax;
 
   end;
@@ -324,7 +338,10 @@ type
     procedure set_value(value: real); override;
 
   public
+    /// <summary>Name of the external variable.</summary>
     F_N: string;
+
+    /// <summary>Pointer to the external variable.</summary>
     f_v: ^real;
 
     /// <summary>Creates an external variable with a name, units, external value type, and comment.</summary>

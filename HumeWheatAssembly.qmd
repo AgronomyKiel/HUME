@@ -1,0 +1,65 @@
+---
+title: "Assemble and run HumeWheat from the command line"
+---
+
+This guide follows the Delphi console project `Projekt_HUME_Wheat_Linux.dproj` and its entry point `Projekt_HUME_Wheat_Linux.dpr` under `Q:\WHEAT\Project\HumeWheat\Linux`. The Delphi program defines the component instances and their connections. The control file and scenario INIs supply data and settings for that assembly.
+
+## Build the console application
+
+The project targets Linux64 and defines `LINUX` and `NONVISUAL` for that target. Open the project in RAD Studio, select Linux64, and make the HUME source directories available on the compiler search path. The project contains machine-specific `Q:` search paths, including the HUME root and the relevant directories under `Components`. Adjust those paths in your local checkout or build environment.
+
+The entry point has a working-directory change to a local Windows development folder. Review that line before deploying the application to Linux and use paths available on the target machine. The console entry point constructs the model directly in Pascal.
+
+## Register the components
+
+Create one `TMod`. For each component, create its instance, assign its stable `Name`, and set `SM_GlobMod` to the model. The instance names are the section names used by the state, parameter, and option INIs and are used in result filenames.
+
+| Instance name | Class | Role |
+|---|---|---|
+| `Daylength1` | `TDaylength` | Day length |
+| `Development1` | `TDevelopment` | [Wheat phenology](Components/CERES%20Wheat/Documentation/TDevelopment.qmd) |
+| `HumeWheatDryMatter1` | `THumeWheatDryMatter` | [Dry matter production](Components/CERES%20Wheat/Documentation/THumeWheatDryMatter.qmd) |
+| `HumeWheatPartitioning1` | `THumeWheatPartitioning` | [Biomass and nitrogen partitioning](Components/CERES%20Wheat/Documentation/THumeWheatPartitioning.qmd) |
+| `HumeWheatLeafArea1` | `THumeWheatLeafArea` | [Leaf area and senescence](Components/CERES%20Wheat/Documentation/THumeWheatLeafArea.qmd) |
+| `SimpleRootModDM1` | `TSimpleRootModDM` | [Root growth](Components/Rootgrowth/Documentation/TSimpleRootModDM.qmd) |
+| `PenMonteith1` | `TPenMonteith` | [Potential evapotranspiration](Components/Evapotranspiration/Documentation/TPenMonteith.qmd) |
+| `SoilNitrogenUp1` | `TSoilNitrogenUp` | [Soil water and nitrogen supply](Components/Soil/Documentation/TSoilNitrogenUp.qmd) |
+| `SimpleSoilHeat1` | `TSimpleSoilHeat` | Soil temperature |
+| `SoilMinNH41` | `TSoilMinNH4` | [Mineralization and ammonium turnover](Components/Soil/Documentation/TSoilMinNH4.qmd) |
+| `Dueng_ISIP1` | `TDueng_ISIP` | Fertilization management |
+| `Tillage1` | `TTillage` | Tillage management |
+
+## Connect the components
+
+The entry point uses both object references and named external values.
+
+- **Object references.** The wheat partitioning component receives references to development, dry matter, leaf area, roots, evapotranspiration, and soil nitrogen. Roots link back to the plant and to the rooted soil model. The soil nitrogen and mineralization components receive the soil heat model. Tillage receives the mineralization model.
+- **Named external values.** Several temperature inputs use `TMPM`, and the evapotranspiration component requests radiation as `Rad_Int`. The soil nitrogen component requests plant nitrogen demand as `PlantNDemand_rate_limited_m2`. These names must resolve to the intended quantities when the model initializes. Check the provider, units, and time basis.
+- **Direct binding.** The fertilization component reads the first soil-layer nitrate amount through an explicitly assigned pointer. This input has name-based search disabled in the entry point.
+
+The following excerpt shows registration and two connections. It assumes the partitioning and soil nitrogen instances have already been created and registered.
+
+~~~pascal
+RootMod := TSimpleRootModDM.Create;
+RootMod.Name := 'SimpleRootModDM1';
+RootMod.SM_GlobMod := Model;
+RootMod.Ex_Temp.Name := 'TMPM';
+
+WPartMod.setRootModel(RootMod);
+RootMod.PlantModel := WPartMod;
+RootMod.RootedSoilWaterModel := SoilNMod;
+~~~
+
+## Run a simulation {#run-a-simulation}
+
+1. Prepare a control file (`.fn`) with one scenario INI per line. Start with one INI and use the instance names above in its state, parameter, and option files. Check that the weather file supplies the named external inputs. [HUME input file formats](HumeInputOutput.qmd#input-files)
+2. On the target machine, create the output directory and pass the control file as the first argument. The second argument is optional. The entry point uses the executable directory when the argument is absent or points to a directory that does not exist. During initialization, the scenario's `OutPutDir` can override that choice when `ReadIniOutputPath` is enabled. Set the scenario path to the same directory if you want one predictable destination.
+3. Set `[ModelSettings]` → `ContOutput=SubmodelSpecific` in the `Properties.ini` beside the executable and enable `ContOutput=true` for the instances whose continuous output you want. The current `TMod.Run` reads the batch output mode from that properties file. [Output settings](HumeInputOutput.qmd#sec-output-control)
+
+~~~sh
+mkdir -p results
+./Projekt_HUME_Wheat_Linux /path/to/WheatRun.fn "$(pwd)/results"
+~~~
+
+The entry point sets `WriteResIni=false`. Enable that property in a local copy of the console program to produce the per-run reports and batch result index. For numerical results, look for the global CSV named after the control file and the time series under `state/` and `rate/`, according to the output selections. [HUME output files](HumeInputOutput.qmd#simulation-outputs)
+

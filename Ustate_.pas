@@ -47,7 +47,8 @@ type
  /// setting all floating points to double as a standard  
   real = double;    
 
-/// enumeration type to for pointer, imortan for external state variables and external values, where the name of a state variable can mean either the state or the rate of change
+/// <summary> enumeration type to for pointer, imortan for external state variables and external values, 
+/// where the name of a state variable can mean either the state or the rate of change </summary>
  TExValue = (RateField, StateField); 
 
   {* -----------------------------------------------------------------
@@ -69,76 +70,82 @@ type
   {$ENDIF}
 
   private
-    /// Name field
+    /// <summary> Name field </summary>
     N { ame }: string;
-    /// Field for comments/explanation
+    /// <summary> Field for comments/explanation </summary>
     FComment: string;
-    /// private field for the name of the Entity
+    /// <summary> private field for the name of the Entity </summary>
     fName: string;
-    /// field submodel to which the Entity belongs
+    /// <summary> field submodel to which the Entity belongs </summary>
     fSubmod: string;
-    /// field documentation link
+    /// <summary> field documentation link </summary>
     fDocuWebLink: string;
   public
-    /// units of the entity
+    /// <summary> units of the entity </summary>
     U { nits }: string;
-    /// indicates if the entity is indexed (array)
+    /// <summary> indicates if the entity is indexed (array) </summary>
     Indexed: boolean;
-    /// lower bound for indexed entities
+    /// <summary> lower bound for indexed entities </summary>
     lowerbound: integer;
-    /// upper bound for indexed entities
+    /// <summary> upper bound for indexed entities </summary>
     upperbound: integer;
-    /// flag for initialisation from file
+    /// <summary> flag for initialisation from file </summary>
     ReadFromIniFile: boolean;
-    /// flag for output to text file
+    /// <summary> flag for output to text file </summary>
     WriteToFile: boolean;
-    /// flag for output to Ini file
+    /// <summary> flag for output to Ini file </summary>
     WriteToIniFile: boolean;
-    /// flag for selection for output
+    /// <summary> flag for selection for output </summary>
     SelForSensOut : boolean;
-    /// flag for initialisation from file, false indicates need for alternative initialisation
+    /// <summary> flag for initialisation from file, false indicates need for alternative initialisation </summary>
     WasReadFromFile: boolean;
   published
-    /// Name of the object
+    /// <summary> Name of the object </summary>
     property Name: string read N write N;  
-    /// Name of the submodule
+    /// <summary> Name of the submodel the entity belongs to </summary>
     property SubModName: string read fSubmod write fSubmod; 
-    /// Comment or description
+    /// <summary> Comment or description </summary>
     property Comment: string read FComment write FComment;
-    /// DocuWebLink
+    /// <summary> Link to documentation on github </summary>
     property DocuWebLink: string read fDocuWebLink write fDocuWebLink;
-    /// Flag indicating whether to write output to a text file
+    /// <summary> Flag indicating whether to write output to a text file </summary>
     property Opt_writetoFile: boolean read WriteToFile write WriteToFile;
-    /// Flag indicating selection for sensitivity analysis output
+    /// <summary> Flag indicating selection for sensitivity analysis output </summary>
     property Opt_SelForSensOut : boolean read SelForSensOut write SelForSensOut; 
-    /// Units associated with the object
+    /// <summary> Units associated with the object </summary>
     property Units: string read U write U; 
   end;
 
 /// <summary> TOption is a class representing an option with a string value and a list of possible options. </summary>
   TOption = class(THumeEntity)
   private
-    /// the private field for the option string
+    /// <summary> the private field for the option string </summary>
     fOption: string;
     
-    /// getter for the option string
+    /// <summary> getter for the option string </summary>
     function getOption: string;
 
-    /// setter for the option string
+    /// <summary> setter for the option string </summary>
     procedure setOption(const Option: string);
   public
     
-    /// default string/option for the option
+    /// <summary> default string/option for the option </summary>
     DefaultString: string;
-    /// a list of possible options
+    /// <summary> a list of possible options </summary>
     OptionList: TStringList;
     
-    /// the constructor initializes the option with a name, default value, and comment
+    /// <summary> constructor initializes the option with a name, default value, and comment </summary>
+    /// <param name="name">Name of the option</param>
+    /// <param name="Default">Default value for the option</param>
+    /// <param name="c">Comment or description of the option</param>
+    /// <returns>Creates a new TOption instance</returns>
     constructor create(name: string; Default: string; c: string);
+
+    /// <summary> destructor frees the option list </summary>
     destructor Destroy; override;
   published
 
-    /// property to access the option string
+    /// <summary> property to access the option string </summary>
     property Option: string read getOption write setOption;
 
   end;
@@ -156,57 +163,59 @@ type
   THumeNumEntity = class(THumeEntity)
 
   private
-    /// number of digits
+    /// <summary> number of digits </summary>
     FDigits: integer;
-    /// number of after comma digits
+    /// <summary> number of after comma digits </summary>
     FPrecision: integer;
-    /// getter for the numerical value
+    /// <summary> getter for the numerical value </summary>
     function get_value: real; virtual;
-    /// setter for the numerical value
+    /// <summary> setter for the numerical value </summary>
     procedure set_value(value: real); virtual;
   public
-    /// private field with numerical value of the entity
+    /// <summary> private field with numerical value of the entity </summary>
     fv: real;
-    /// units of the numerical value
+    /// <summary> units of the numerical value </summary>
     U { nits }: string;
-
-    /// default value for parameters, states (Ini value)
+    /// <summary> description of the numerical value </summary>
+    Description: string;
+    /// <summary> default value for parameters, states (Ini value) </summary>
     DefaultValue: real;
-    /// flag for graphical output
+    /// <summary> flag for graphical output </summary>
     PlotToGraph: boolean;
-    /// flag for selection to global output file
+    /// <summary> flag for selection to global output file </summary>
     fGlobalOutput:boolean;
-    /// flag for extra output of final values in file
+    /// <summary> flag for extra output of final values in file </summary>
     WriteFinalValue: boolean;
-    /// flag if measured data are available
+    /// <summary> flag if measured data are available </summary>
     IsMeasured: boolean;
-    /// writes the declaration code for entity into source code file
+    /// <summary> writes the declaration code for entity into source code file </summary>
     procedure write_declaration(var f: textfile);
-    /// writes the property code for entity into source code file
+    /// <summary> writes the property code for entity into source code file </summary>
     procedure write_property(var f: textfile);
-    /// writes the creation code for entity into source code file
+    /// <summary> writes the creation code for entity into source code file </summary>
     procedure write_Create(var f: textfile); virtual;
 
   published
+    /// <summary> constructor procedure to create a numerical entity </summary>
     constructor create;
-    /// property for optional plotting to graph
+    /// <summary> property for optional plotting to graph </summary>
     property Opt_PlotToGraph: boolean read PlotTograpH write PlotTograpH;
     
-    /// property for the optional output of final values
+    /// <summary> property for the optional output of final values </summary>
     property Opt_WriteFinalValue
       : boolean read WriteFinalValue write WriteFinalValue;
     
-    /// property for the digits used in output
-    /// (default is 2 digits)
+    /// <summary> property for the digits used in output
+    /// (default is 2 digits) </summary>
     property Digits: integer read FDigits write FDigits;
     
-    /// property for the precision of the numerical value
+    /// <summary> property for the precision of the numerical value </summary>
     property Precision: integer read FPrecision write FPrecision;
 
-    /// property for the flag indicating if the entity is written to a global output file
+    /// <summary> property for the flag indicating if the entity is written to a global output file </summary>
     property GlobalOutput: boolean read fGlobalOutput write fGlobalOutput;
     
-    /// property for the numerical value of the entity
+    /// <summary> property for the numerical value of the entity </summary>
     property v: real read get_value write set_value;
 
   end;
@@ -222,21 +231,34 @@ type
 /// It extends THumeNumEntity and provides methods for self writing of source code for its initialization, rate calculation. </summary>
   TVar = class(THumeNumEntity)
   private
+   /// <summary> getter for the numerical value of the variable </summary>
     function get_value: real; override;
+    /// <summary> setter for the numerical value of the variable </summary>
     procedure set_value(value: real); override;
 
   public
-    /// String containing source code for rate calculation
+    /// <summary> String containing source code for rate calculation </summary>
     RateSTring: string;
-    /// String containing source code for intialisation
+
+    /// <summary> String containing source code for intialisation </summary>
     IniString: String;
+
+    /// <summary> write source code string for intialisation into file </summary>
     procedure write_Create(var f: textfile); override;
+
+    /// <summary> write source code string for intialisation into file </summary>
     procedure write_Init(var f: textfile);
+
+    /// <summary> write source code string for rate calculation into file </summary>
     procedure write_Rate(var f: textfile);
+
+    /// <summary> write source code string for initialisation into R source code file </summary>
     procedure write_RInit(var f: textfile);
+
+    /// <summary> write source code string for rate calculation into R source code file </summary>
     procedure write_RRate(var f: textfile);
   published
-  /// constructor procedure to create a variable with name, units, value and comment
+  /// <summary> constructor procedure to create a variable with name, units, value and comment </summary>
     constructor create(na, un: string; va: real; c: string);
   end;
 
@@ -249,34 +271,41 @@ type
 
 /// <summary> TPar is a class representing a parameter variable in the model, which can be selected for optimization or sensitivity analysis.
 /// It extends TVar and adds properties for maximum and minimum expected values, error, and selection flags. </summary>
-
   TPar = class(TVar)
   private
-    /// maximum expected value added 12.01.05 for GA optimisation   hk
+    /// <summary> maximum expected value added 12.01.05 for GA optimisation   hk </summary>
     fmax: real;
-    /// minimum expected value
+    /// <summary> minimum expected value </summary>
     fmin: real;
 
     public
     
-    /// selected for optimization?
+    /// <summary> field for selecting for optimization </summary>
     SelForOpt: boolean;
     
-    /// selected for sensitivity analysis?
+    /// <summary> field for selecting for sensitivity analysis </summary>
     SelForSens: boolean;
     
-    /// uncertainty value
+    /// <summary> field for the estimation error </summary>
     error: real;
 
   public
     
-    /// constructor procedure to create a parameter with name, units, value, error and comment
+    /// <summary> constructor procedure to create a parameter with name, units, value, error and comment </summary>
+    /// <param name="na">Name of the parameter</param>
+    /// <param name="un">Units of the parameter</param>
+    /// <param name="va">Value of the parameter</param>
+    /// <param name="error">Estimation error of the parameter</param>
+    /// <param name="c">Comment or description of the parameter</param>
+    /// <returns>Creates a new TPar instance</returns>
     constructor create(na, un: string; va, error: real; c: string);
   published
 
-  /// property for selectgion for sensitivity analysis
+  /// <summary> property for selection for sensitivity analysis </summary>
     property opt_SelForSens: boolean read SelForSens write SelForSens;
+ /// <summary> property for defining max value during optimization </summary>   
     property max:real read fmax write fmax;
+ /// <summary> property for defining min value during optimization </summary>   
     property min:real read fmin write fmax;
 
   end;
@@ -292,13 +321,18 @@ type
   TState = class(TVar)
 
   public
-    /// initial value
+    /// <summary> initial value </summary>
     iv : real;
-    /// change rate of state variable
+    /// <summary> change rate of state variable </summary>
     c { hange }: real;
 
-
-    /// constructor procedure to create a state variable with name, units, initial value, change rate and comment
+    /// <summary> constructor procedure to create a state variable with name, units, initial value, change rate and comment </summary>
+    /// <param name="na">Name of the state variable</param>
+    /// <param name="un">Units of the state variable</param>
+    /// <param name="va">Initial value of the state variable</param>
+    /// <param name="cr">Change rate of the state variable</param>
+    /// <param name="comm">Comment or description of the state variable</param>
+    /// <returns>Creates a new TState instance</returns>
     constructor create(na, un: string; va, cr: real; comm  : string);
 
   end;
@@ -315,36 +349,55 @@ type
   TExternV = class(THumeNumEntity)
 
   private
-  /// private field indicating if the external variable is searched for in the model
-  /// if not, it is assumed to be set by connecting two submodels by a direct link
+  /// <summary> private field indicating if the external variable is searched for in the model
+  /// if not, it is assumed to be set by connecting two submodels by a direct link </summary>
+    fSearch: boolean;
+ /// <summary> private field indicating if the external variable is searched for in the model </summary>
     fSearch: boolean;
 
- /// private field external value   
+ /// <summary> private field for the external value </summary>
     f_Ex: TExValue;
 
- /// private field for conversion factor   
+ /// <summary> private field for conversion factor </summary>
     Conversion_f: real;
 
 /// <summary> private field for the source of the external variable, e.g. a file or a submodel </summary>    
     fSource: string;
 
-/// getter for the numerical value of the external variable
+/// <summary> getter for the numerical value of the external variable </summary>
     function get_value: real; override;
-/// setter for the numerical value of the external variable    
+/// <summary> setter for the numerical value of the external variable </summary>
     procedure set_value(value: real); override;
 
   public
+    
+    /// <summary> field for the name of the external variable </summary>
     F_N: string;
+    
+    /// <summary> pointer to the external variable </summary>
     f_v: ^real;
-
+    
+    /// <summary> constructor procedure to create an external variable with name, units, external value type and comment </summary>
+    /// <param name="Nname">Name of the external variable</param>
+    /// <param name="NUnits">Units of the external variable</param>
+    /// <param name="ExV">Type of external value (RateField or StateField)</param>
+    /// <param name="c">Comment or description of the external variable</param>
     constructor create(Nname, NUnits: string; ExV: TExValue; c: string);
     // function v:real;
     // function get_value:real;
+    /// <summary> sets the pointer to the external variable </summary>
     procedure setPointer(NewPointer: Pointer);
   published
+    /// <summary> property for the external value type (RateField or StateField) </summary>
     property Ex: TExValue read f_Ex write f_Ex;
+
+    /// <summary> property for the name of the external variable </summary>
     property Search: boolean read fSearch write fSearch;
+
+    /// <summary> property for the conversion factor to convert the external value to the model's units </summary>
     property C_f: real read Conversion_f write Conversion_f;
+
+    /// <summary> property for the source of the external variable, e.g. a file or a submodel </summary>
     property Source: string read fSource write fSource;
     // property Link : THumeEntity read f_link;
 

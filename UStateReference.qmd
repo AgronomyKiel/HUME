@@ -1,0 +1,80 @@
+---
+title: "UState model entities"
+---
+
+# Overview
+
+`UState` defines the objects HUME submodels use to store quantities, expose inputs, and represent configuration choices. The object classes thereby follow basically the Forrester approach for simulation of dynamic systems. Submodels register these objects with the model so that initialization, simulation, and output routines can work with them by name. [HUME codebase overview](CodeBasisOverview.qmd)
+
+```{r}
+#| include: false
+
+source("Rlib/DokuUtilFunctions.R")
+xml_file <- "XML_Delphi_Docu/Ustate.xml"
+# The exported unit notes are missing their closing unit tag.
+xml_text <- paste(readLines(xml_file, encoding = "UTF-8"), collapse = "\n")
+xml_text <- sub("      </remarks>\n  </devnotes>",
+                "      </remarks>\n    </unit>\n  </devnotes>", xml_text, fixed = TRUE)
+unit_doc <- xml2::read_xml(xml_text)
+classes <- xml2::xml_find_all(xml2::xml_root(unit_doc), "./class")
+class_names <- xml2::xml_attr(classes, "name")
+stopifnot(length(class_names) > 0)
+```
+
+# Types and inheritance
+
+```{mermaid}
+%%| label: fig-ustate-inheritance
+%%| fig-cap: "Class inheritance in UState.pas. Hollow arrowheads point to the parent class."
+classDiagram
+    direction TB
+    accTitle: UState class hierarchy
+    accDescr: THumeEntity derives from TPersistent in visual builds and directly from TObject in NONVISUAL builds. TOption and THumeNumEntity derive from THumeEntity. TVar and TExternV derive from THumeNumEntity. TPar and TState derive from TVar.
+    TObject <|-- TPersistent
+    TPersistent <|-- THumeEntity : Visual build
+    TObject <|-- THumeEntity : NONVISUAL build
+    THumeEntity <|-- TOption
+    THumeEntity <|-- THumeNumEntity
+    THumeNumEntity <|-- TVar
+    THumeNumEntity <|-- TExternV
+    TVar <|-- TPar
+    TVar <|-- TState
+```
+
+`UState.pas` defines `NONVISUAL` when compiled for Linux or with `CONSOLE` defined. The table shows each class and its immediate parent in the Win32 XML export. The unit also defines `real` as an alias for `Double`.
+
+```{r}
+#| echo: false
+
+parent <- vapply(class_names, function(name) {
+  GetAncestorClasses(unit_doc, name)$AncestorClass[[1L]]
+}, character(1))
+knitr::kable(data.frame(Class = class_names, Parent = unname(parent)))
+```
+
+`TExValue` is the unit's enumeration for external inputs. `StateField` selects a provider's value. `RateField` selects the change-rate field of a provider state. HUME uses the enumeration when binding an external input.
+
+# Class responsibilities
+
+- **THumeEntity** holds the name, submodel name, units, comment, documentation link, and declaration provenance. It also exposes indexed bounds and flags for INI initialization, output, and sensitivity reporting. The descendants inherit this metadata and the associated properties.
+- **TOption** stores a string setting and its default. `OptionList` holds available choices, and the file flags and `FileFilter` guide filename selection in the editor. The constructor creates the list, `Destroy` frees it, and the `Option` accessors normalize the value to lowercase.
+- **THumeNumEntity** provides numeric storage (`fv`) and access through `v`. It holds a default value, numeric formatting settings, and flags for measurement, plots, global output, and final values. Its `write_declaration`, `write_property`, and `write_Create` methods emit Pascal source fragments.
+- **TVar** represents a general numeric variable. The constructor sets its name, units, initial and default values, and comment. `IniString` and `RateString` store source fragments that its writer methods use to emit initialization and rate code in Pascal or R.
+- **TPar** represents a configurable parameter. It inherits the current and default values from `TVar` and adds bounds, an uncertainty field, and selection flags for optimization and sensitivity analysis. Its constructor enables reading the value from an INI file.
+- **TState** represents a quantity updated through integration. It adds `iv` for the initial value and `c` for the change rate, alongside the inherited current value `v`. Its constructor sets the starting value and supplied rate. HUME records `iv` from the initialized `v` during state initialization.
+- **TExternV** represents a numeric input connected through the pointer `f_v`. `Search` controls name-based lookup, `Ex` selects the provider field, and `Source` describes the connection. `setPointer` supplies a direct binding. Reading `v` multiplies the bound value by `C_f` and yields zero while the pointer is unassigned. Writing `v` updates the bound storage directly.
+
+# Declared member reference
+
+The tables below come from `XML_Delphi_Docu/Ustate.xml`. Each table lists public and published fields, properties, and methods declared by that class. Follow the parent table above to find inherited members. Blank summaries indicate declarations without an XML summary.
+
+```{r}
+#| echo: false
+#| results: asis
+
+for (i in seq_along(classes)) {
+  cat("\n\n## ", class_names[[i]], "\n\n", sep = "")
+  print(knitr::kable(GetDeclaredClassMembers(classes[[i]])))
+  cat("\n\n")
+}
+```

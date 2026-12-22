@@ -26,12 +26,14 @@ author: "Agronomy Groupp CAU Kiel"
     - Initiates and controls the simulation\
     - Manages lists of submodels, state variables, and parameters\
     - Provides functions for sensitivity analysis and parameter estimation (Levenberg–Marquardt)
+    - See the [UMod model and submodel reference](UModReference.qmd) for the class hierarchy and simulation lifecycle.
 2.  **Submodels (`TSubModel` descendants)**
     - Model specific processes (e.g., yield, water balance, plant development)\
     - Communicate via “External Values”: strings loosely couple data producers and consumers
 3.  **Data Structures (`UState.pas`)**
     - Classes such as `TVar`, `TPar`, `TState`, `TExternV` represent numerical quantities with metadata (unit, comment, …)\
     - Uniform treatment of states, parameters, and external inputs supports generic processing
+    - See the [UState class hierarchy](UStateReference.qmd#fig-ustate-inheritance) for inheritance in visual and `NONVISUAL` builds.
 4.  **Configuration & I/O**
     - INI files and text tables (via `UTextFileH`) are used for initialization and result output\
     - Utility functions (`UModUtils`) simplify file-name handling and numeric helper calculations

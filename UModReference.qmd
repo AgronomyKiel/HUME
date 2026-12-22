@@ -1,0 +1,104 @@
+---
+title: "UMod model and submodel classes"
+---
+
+# Overview
+
+`UMod` defines the model controller `TMod` and the base class `TSubmodel`. A `TMod` instance coordinates a simulation, while its submodels implement processes such as crop growth and soil water movement. Submodels assign `SM_GlobMod` to connect to the controller and use the entity classes in `UState` to expose values and inputs. [HUME codebase overview](CodeBasisOverview.qmd) · [UState model entities](UStateReference.qmd) · [HumeWheat assembly example](HumeWheatAssembly.qmd)
+
+```{r}
+#| include: false
+
+source("Rlib/DokuUtilFunctions.R")
+xml_file <- "XML_Delphi_Docu/UMod.xml"
+xml_text <- paste(readLines(xml_file, encoding = "UTF-8"), collapse = "\n")
+# Supply the missing quotes on empty parameter names in exported comments.
+xml_text <- gsub("<param name=>", '<param name="">', xml_text, fixed = TRUE)
+unit_doc <- xml2::read_xml(xml_text)
+classes <- xml2::xml_find_all(unit_doc, "/namespace/class[not(@alias)]")
+class_names <- xml2::xml_attr(classes, "name")
+```
+
+# Types and inheritance
+
+```{mermaid}
+%%| label: fig-umod-inheritance
+%%| fig-cap: "Class inheritance in UMod.pas. Hollow arrowheads point to the parent class."
+classDiagram
+    direction TB
+    accTitle: UMod class hierarchy
+    accDescr: TMod and TSubmodel inherit from TGraphicControl in visual builds. TMarquardOptions and TSensitivityOptions inherit from TPersistent. In NONVISUAL builds all four inherit directly from TObject.
+    TObject <|-- TPersistent
+    TPersistent <|-- TComponent
+    TComponent <|-- TControl
+    TControl <|-- TGraphicControl
+    TGraphicControl <|-- TMod : Visual build
+    TGraphicControl <|-- TSubmodel : Visual build
+    TPersistent <|-- TMarquardOptions : Visual build
+    TPersistent <|-- TSensitivityOptions : Visual build
+    TObject <|-- TMod : NONVISUAL build
+    TObject <|-- TSubmodel : NONVISUAL build
+    TObject <|-- TMarquardOptions : NONVISUAL build
+    TObject <|-- TSensitivityOptions : NONVISUAL build
+```
+
+The unit defines `NONVISUAL` for Linux builds and when `CONSOLE` is defined. The visual parents in the table come from the Win32 XML export.
+
+```{r}
+#| echo: false
+
+visual_parent <- vapply(class_names, function(name) {
+  GetAncestorClasses(unit_doc, name)$AncestorClass[[1L]]
+}, character(1))
+knitr::kable(data.frame(
+  Class = class_names,
+  `Visual parent` = unname(visual_parent),
+  `NONVISUAL parent` = "TObject",
+  check.names = FALSE
+))
+```
+
+`TMyIniFile` aliases Delphi’s `TMemIniFile`. `TModelElements` indexes the state, variable, parameter, external-value, and constant lists. `TContOutput` controls continuous output for a run. `TWeightOptions` and `TOptOption` configure parameter estimation, and `TShapeType` describes the graphical representation of a submodel.
+
+# Class responsibilities
+
+## TMod
+
+`TMod` keeps the scenario INI list, simulation clock, and registered submodels. Use `LoadControlFile` to load a control file, `Run` to execute its scenarios, or `RunActIni` to execute the active INI. `SubModel` provides indexed access to submodels. `GetParameter`, `GetVariable`, and `GetStateVar` look up registered entities by name.
+
+- **Initialize a scenario.** `InitializeRun` calls `Init` and `InitAllSubMods` to load model and submodel settings. It then uses `InitAllExternV` to bind external inputs, positions the weather input at the starting time, calls each submodel’s `InitAfterBinding`, and initializes the measurement series.
+- **Advance the simulation.** `EachTimeStepCalculations` calls `CalcAllVars`, `CalcAllRates`, `UpdateAll`, and `IntegrateAllSubModels` in that order. The run loop records simulated values, writes enabled time-series output, and checks when the run should end.
+- **Save and evaluate results.** `SaveStates`, `SaveRates`, `SaveFinalStates`, and `SaveGlobalOutput` write the different result tables. `CalcAllLinearRegressions` and `CalcChiSq` compare simulated and measured values. `MarquardOptimization` estimates parameters, and the `CalcSensitivity` methods evaluate how outputs or fit statistics respond to parameter changes.
+- **Export entity metadata.** `write_documentation` exports registered entities for documentation. Its overload accepts an INI index, a submodel index, and a filename to export one instance as UTF-8 CSV.
+
+See the file formats and settings for configuring a run and interpreting its results. [HUME input and output files](HumeInputOutput.qmd)
+
+## TSubmodel
+
+`TSubmodel` supplies the common lifecycle for process components. Its descendant classes implement the process equations. The base class keeps the state, variable, parameter, constant, option, and external-value lists used for initialization, lookup, and output.
+
+- **Declare entities.** The constructor calls `CreateAll`. Override it to create entities using `StateCreate`, `ParCreate`, `VarCreate`, `ConstCreate`, `OptCreate`, and `ExternVCreate`. These helpers register the objects in the corresponding lists.
+- **Configure and connect.** `Init` loads initial states, parameters, variables, and options. `ExternVInit` resolves external inputs. Put setup that needs a bound input in `InitAfterBinding`.
+- **Implement the time step.** Override `CalcVars` and `CalcRates` for derived quantities and rates of change. The base `Integrate` uses forward Euler, updating each state as `v := v + c * dt`. `UpdateValues` can apply measured values before integration.
+- **Write component results.** `SaveState`, `SaveRate`, and `SaveFinalState` write model values to the configured streams. The corresponding header methods write entity names.
+
+## TMarquardOptions and TSensitivityOptions
+
+`TMarquardOptions`, exposed through `TMod.LMOptions`, stores the initial damping parameter (`IniLambda`), the divisor for numerical derivatives (`Divisor`), observation weighting (`WeightOptions` and `DefaultError`), and the selection of scenarios to fit (`OptOption`). Its constructor supplies the defaults.
+
+`TSensitivityOptions`, exposed through `TMod.SensOpt`, stores the selected parameter (`SelSensPar`), range and steps (`MinValue`, `MaxValue`, `Steps`, and `DPar`), and selected outputs (`OutList`). Its constructor accepts the owning model and initializes the output list.
+
+# Declared member reference
+
+The tables list public and published members declared by each class in `XML_Delphi_Docu/UMod.xml`. They use the visual Win32 export, so some members are build-specific. Blank summaries indicate declarations without an XML summary.
+
+```{r}
+#| echo: false
+#| results: asis
+
+for (i in seq_along(classes)) {
+  cat("\n\n## ", class_names[[i]], " members\n\n", sep = "")
+  print(knitr::kable(GetDeclaredClassMembers(classes[[i]])))
+  cat("\n\n")
+}
+```

@@ -1,0 +1,22 @@
+---
+title: "HUME design compared with other agroecosystem models"
+---
+
+HUME, DSSAT, APSIM, DAISY, and STICS all divide agroecosystem simulation into processes such as crop development, soil water flow, and nutrient cycling. They differ in how those processes are assembled and in what a modeler changes to test a hypothesis. APSIM Next Generation is the closest comparison in software design, while DAISY is a close comparison for soil-process research.
+
+## Model design and configuration
+
+| System | How the model is assembled | What a modeler typically changes |
+|---|---|---|
+| **HUME** | A Delphi `TMod` coordinates `TSubmodel` instances through initialization, variable and rate calculation, integration, and output. Submodels register states, parameters, variables, and external values. External values connect to named quantities from another submodel or an input source. | Developers can implement or replace a submodel and connect it to the rest of the project. The control file (`.fn`) and scenario INIs configure runs for the assembled model. [HUME code basis](CodeBasisOverview.qmd) · [HUME file formats](HumeInputOutput.qmd) |
+| **DSSAT** | The Cropping System Model coordinates crop, soil, weather, management, and soil–plant–atmosphere modules through defined interfaces. Crop models can share the same soil components. | Users typically select a crop model and configure cultivar, soil, weather, treatments, and management. Developers can add or replace modules through the CSM interfaces. [Jones et al., 2003, DSSAT–CSM architecture](https://dssat.net/wp-content/uploads/2020/04/Jones_2003_The_DSSAT_cropping_system_model.pdf#page=5) |
+| **APSIM Next Generation** | Models are organized in a simulation tree. Components use links to access other models and subscribe to events published by the simulation clock. The `.apsimx` file captures the configured tree. | Users assemble components, management rules, and reports in the tree. The Plant Modelling Framework provides reusable building blocks for developers. [APSIM Next Generation](https://docs.apsim.info/docs/) · [Simulation-tree tutorial](https://docs.apsim.info/docs/user-tutorials/module1/moduleonetutorial) · [Model connections](https://notes.apsimng.bangyou.me/docs/Models/Connections.html) |
+| **DAISY** | A mechanistic soil–plant–atmosphere system couples water, heat, solute, and crop processes. Its setup supports alternative formulations for selected processes. | Users configure soils, crops, management, and process formulations through text-based setup files. Its scope is especially relevant to leaching, soil turnover, and water or solute transport. [DAISY model description](https://daisy.ku.dk/pdfs/DaisyDescription.pdf) · [DAISY workflow](https://daisy.ku.dk/download/) |
+| **STICS** | A generic daily soil–crop model couples crop development and growth with water, carbon, and nitrogen balances. It supports multiple species, rotations, and process options within a common framework. | Users primarily select model options and parameterize the crop, soil, and management within that framework. [INRAE model overview](https://stics.inrae.fr/eng/general-presentation-of-the-model) · [Beaudoin et al., 2023, STICS formalisms](https://stics.inrae.fr/eng/zoom-on/publication-in-free-access) |
+
+## What this means for HUME
+
+A study can compare several soil-water formulations by changing options within `TSoilWaterMod`. A developer can also introduce a different soil-water component and connect it to the crop through the expected external values. The first experiment varies the formulation within a component. The second varies the component while retaining the surrounding model. [HUME soil-water documentation](Components/Soil/Documentation/TSoilWaterMod.qmd)
+
+For a reproducible component comparison, record the provider of each external value, its units, and the time step at which it is exchanged. HUME uses the variable name to establish the connection. The scientific interpretation also depends on what the quantity represents and when it is calculated. [HUME component design](index.qmd#hume-component-library)
+
