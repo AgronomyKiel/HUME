@@ -246,6 +246,10 @@ type
   private
     FInitializingRun: Boolean;
     FSuppressContOutput: Boolean;
+    /// <PrivateField> True while a sensitivity analysis sets the selected parameter </PrivateField>
+    FSensOverrideActive: Boolean;
+    /// <PrivateField> Value of the selected parameter in the actual sensitivity step </PrivateField>
+    FSensOverrideValue: real;
 
 {$IFDEF NONVISUAL}
     /// <PrivateField> Name of Model </PrivateField>
@@ -412,6 +416,14 @@ type
     /// <summary>Resolves a file named in the active scenario INI. A file that exists only
     /// relative to the current directory is still accepted.</summary>
     function ResolveScenarioFileName(const FileName: string): string;
+
+    /// <summary>Sets the parameter selected for the sensitivity analysis. The value is kept during
+    /// initialization, so the parameter files need not be changed.</summary>
+    procedure SetSensOverride(const Value: real);
+
+    /// <summary>Selects a parameter created during initialization in place of the selected
+    /// parameter it replaces.</summary>
+    procedure TransferSensOverride(NewPar: TPar);
 
     /// <summary>Reports that a file named in the scenario INI was missing and is created with defaults.</summary>
     procedure ReportMissingScenarioFile(const Topic, FileName: string);
@@ -1739,6 +1751,9 @@ begin
     if Assigned(SubModel[SubModIndex]) then
       SubModel[SubModIndex].Init(self);
   end;
+  // a submodel can have set the selected parameter from the Ini-file in its Init
+  if FSensOverrideActive then
+    SetSensOverride(FSensOverrideValue);
 
   // InitOptions may add missing defaults to the shared in-memory options
   // file. Persist all such additions once, rather than once per submodel.
@@ -2705,26 +2720,19 @@ begin
     SaveRates;
   end;
 
-  SensOpt.SelSenspar.SelForOpt := true;
   try
     // for each step of sensitivity analysis do...
     for Iter := 1 to SensOpt.Steps do
     begin
-      // SelForOpt keeps InitParms from replacing the value with that of the Ini-file,
-      // so the parameter files need not be changed
-      SensOpt.SelSenspar.v := ActParameterValue;
+      // set parameter value according to step respectively loop count
+      SetSensOverride(ActParameterValue);
 
       // prepare for simulation run, regarding the actual "step" of the
       // chosen sensitivity parameter
       ActIniFile := TMyIniFile(FIniFiles.Objects[0]);
-      Init(ActIniFile);
-      InitAllExternV;
-      InitAllSubMods;
-      InitAllDataSeries;
-      // set parameter value according to step respectively loop count
-      SensOpt.SelSenspar.v := ActParameterValue;
-      // Set weather file pointer to actual time step
-      WeatherFile.LocateFor(Time.Name, Time.v);
+      // same initialization as in a normal run
+      ClearAllDataSeries;
+      InitializeRun(ActIniFile);
 
       ActTimeStep := 1;
       repeat
@@ -2767,14 +2775,14 @@ begin
 
     end;
   finally
+    FSensOverrideActive := false;
     SensOpt.SelSenspar.SelForOpt := OldSelForOpt;
     SensOpt.SelSenspar.v := OldParameterValue;
+    // close output files, also if a run failed
+    if cont_output then
+      CloseAllFiles;
+    CloseFile(SensOpt.fSens_final);
   end;
-  // close output file (sens.dat)
-  if cont_output then
-    CloseAllFiles;
-
-  CloseFile(SensOpt.fSens_final);
 
   for i := 0 to SensOpt.FOutList.count - 1 do
   begin
@@ -2898,7 +2906,6 @@ begin
   // start with minimal value as actual value
   ActParameterValue := SensOpt.MinValue;
 
-  SensOpt.SelSenspar.SelForOpt := true;
   try
     // for each step of sensitivity analysis do...
     for Iter := 1 to SensOpt.Steps do
@@ -2910,20 +2917,13 @@ begin
       begin
         // Determine and initialize actual INI file
         ActIniFile := TMyIniFile(FIniFiles.Objects[inif]);
-        // SelForOpt keeps InitParms from replacing the value with that of the Ini-file,
-        // so the parameter files need not be changed
-        SensOpt.SelSenspar.v := ActParameterValue;
-        Init(ActIniFile);
-        InitAllExternV;
-        InitAllSubMods;
-        // InitAllDataSeries;
         // set parameter value according to step respectively loop count
         // first loop (see above): ActparameterValue := SensOpt.MinValue;
         // others (see below): ActParameterValue := ActParameterValue + SensOpt.DPar;
-        SensOpt.SelSenspar.v := ActParameterValue;
-        ActParameterValue := SensOpt.SelSenspar.v;
-        // Set weather file pointer to actual time step
-        WeatherFile.LocateFor(Time.Name, Time.v);
+        SetSensOverride(ActParameterValue);
+        // same initialization as in a normal run
+        ClearAllDataSeries;
+        InitializeRun(ActIniFile);
         { writeAllSensNames; }
         // doing the actual simulation (from start to end of model time)
         // for the actual "step" of the chosen sensitivity parameter
@@ -2965,11 +2965,13 @@ begin
       ActParameterValue := ActParameterValue + SensOpt.DPar;
     end; // end of loop Parameter-Iteration
   finally
+    FSensOverrideActive := false;
     SensOpt.SelSenspar.SelForOpt := OldSelForOpt;
     SensOpt.SelSenspar.v := OldParameterValue;
+    // close output files, also if a run failed
+    CloseFile(ContSensFile);
+    CloseFile(FinalSensfile);
   end;
-  CloseFile(ContSensFile);
-  CloseFile(FinalSensfile);
 end;
 
 
@@ -3070,6 +3072,7 @@ end;
 procedure TMod.CalcChiSquareSensitivity;
 var
   Iter: Integer;
+  ActParameterValue: real;
   SensitivityRMSE: real;
   OldSensitivityParameterValue: real;
   OldSensitivitySelection: boolean;
@@ -3084,14 +3087,11 @@ begin
     SensOpt.Sens_fn := GM_OutPutPath + '\' + SensOpt.Sens_fn;
   assignfile(SensOpt.fSens_final, SensOpt.Sens_fn);
 
-  // SelForOpt (set below) keeps InitParms from reading the parameter from the Ini-files,
-  // so the parameter files are neither changed nor restored
   chdir(GM_OutPutPath);
   // start with minimal value as actual value
   OldSensitivityParameterValue := SensOpt.SelSenspar.v;
   OldSensitivitySelection := SensOpt.SelSenspar.SelForOpt;
-  SensOpt.SelSenspar.SelForOpt := true;
-  SensOpt.SelSenspar.v := SensOpt.MinValue;
+  ActParameterValue := SensOpt.MinValue;
   // open output file for sensitivity analysis data (sens.dat)
   assignfile(SensOpt.fSens_final, SensOpt.Sens_fn);
   rewrite(SensOpt.fSens_final);
@@ -3112,6 +3112,7 @@ begin
   try
     for Iter := 1 to SensOpt.Steps do
     begin
+      SetSensOverride(ActParameterValue);
    {$IFNDEF NONVISUAL}
       chdir(ExtractFiledir(application.ExeName));
    {$ENDIF}
@@ -3127,18 +3128,19 @@ begin
         SensitivityRMSE := 0.0;
       // write parameter and variable values to output
       chdir(GM_OutPutPath);
-      write(SensOpt.fSens_final, FloatToStrf(SensOpt.SelSenspar.v, ffgeneral, 8,
+      write(SensOpt.fSens_final, FloatToStrf(ActParameterValue, ffgeneral, 8,
         4), Separator);
       writeln(SensOpt.fSens_final, AllMeasVal.count, Separator,
         ChiSqr:8:4, Separator, AllMeasVal.slope:8:4, Separator,
         AllMeasVal.intercept:8:4, Separator, AllMeasVal.r2:8:4, Separator,
         SensitivityRMSE:8:4, Separator, AllMeasVal.modellingefficiency:6:3);
       // increase value of sensitivity parameter by stepwidth
-      SensOpt.SelSenspar.v := SensOpt.SelSenspar.v + SensOpt.DPar;
+      ActParameterValue := ActParameterValue + SensOpt.DPar;
     end;
   finally
     FSuppressContOutput := SaveSuppressContOutput;
     fContOutput := SaveContOutput;
+    FSensOverrideActive := false;
     SensOpt.SelSenspar.v := OldSensitivityParameterValue;
     SensOpt.SelSenspar.SelForOpt := OldSensitivitySelection;
     // close output file (sens.dat)
@@ -3853,6 +3855,26 @@ begin
     result := ApplicationCandidate
   else
     result := PrimaryCandidate;
+end;
+
+procedure TMod.SetSensOverride(const Value: real);
+begin
+  FSensOverrideActive := true;
+  FSensOverrideValue := Value;
+  // SelForOpt keeps InitParms from replacing the value with that of the Ini-file
+  SensOpt.SelSenspar.SelForOpt := true;
+  SensOpt.SelSenspar.v := Value;
+end;
+
+procedure TMod.TransferSensOverride(NewPar: TPar);
+begin
+  if FSensOverrideActive and (NewPar <> SensOpt.SelSenspar) and
+    SameText(NewPar.SubModName, SensOpt.SelSenspar.SubModName) and
+    SameText(NewPar.Name, SensOpt.SelSenspar.Name) then
+  begin
+    SensOpt.SelSenspar := NewPar;
+    SetSensOverride(FSensOverrideValue);
+  end;
 end;
 
 function TMod.ResolveScenarioFileName(const FileName: string): string;
@@ -4702,6 +4724,8 @@ begin
   Comment := comm;
   Par := TPar.create(ParName, ParUnits, Value, 0.0, Comment);
   RegistrateParameter(Par);
+  if self.GlobMod <> nil then
+    GlobMod.TransferSensOverride(Par);
 end;
 
 /// <summary> Method for creating and and initialising a TOption variable </summary>
