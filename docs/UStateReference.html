@@ -20,7 +20,27 @@ ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
 }
-</style>
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}</style>
 
 
 <script>const headroomChanged = new CustomEvent("quarto-hrChanged", {
@@ -6654,7 +6674,7 @@ z-index: 1000;
 
 <section id="overview" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Overview</h1>
-<p><code>UState</code> defines the objects HUME submodels use to store quantities, expose inputs, and represent configuration choices. The object classes thereby follow basically the Forrester approach for simulation of dynamic systems. Submodels register these objects with the model so that initialization, simulation, and output routines can work with them by name. <a href="./CodeBasisOverview.html">HUME codebase overview</a></p>
+<p><code>UState</code> defines the objects HUME submodels use to store elements of dynamic systems as software objects, expose inputs, and represent configuration choices. The object classes thereby follow basically the Forrester (<span class="citation" data-cites="forrester1961industrial">Forrester (<a href="#ref-forrester1961industrial" role="doc-biblioref">1961</a>)</span>) approach for simulation of dynamic systems. Submodels register these objects with the model so that initialization, simulation, and output routines can work with them by name. <a href="./CodeBasisOverview.html">HUME codebase overview</a></p>
 </section>
 <section id="types-and-inheritance" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Types and inheritance</h1>
@@ -7010,111 +7030,104 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 <td style="text-align: left;">Private field with numerical value of the entity.</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">U</td>
-<td style="text-align: left;">field</td>
-<td style="text-align: left;">public</td>
-<td style="text-align: left;">string</td>
-<td style="text-align: left;">Units of the numerical value.</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">DefaultValue</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Double</td>
 <td style="text-align: left;">Default value for parameters or states (initial value).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">PlotToGraph</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Flag for graphical output.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">fGlobalOutput</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Flag for selection to global output file.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">WriteFinalValue</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Flag for extra output of final values in file.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">IsMeasured</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Flag indicating if measured data are available.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">write_declaration</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(var f: Text)</td>
 <td style="text-align: left;">Writes the declaration code for the entity into a source code file.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">write_property</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(var f: Text)</td>
 <td style="text-align: left;">Writes the property code for the entity into a source code file.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">write_Create</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(var f: Text)</td>
 <td style="text-align: left;">Writes the creation code for the entity into a source code file.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">create</td>
 <td style="text-align: left;">constructor</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Opt_PlotToGraph</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Property for optional plotting to graph.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Opt_WriteFinalValue</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Property for the optional output of final values.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Digits</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Integer</td>
 <td style="text-align: left;">Property for the digits used in output.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Precision</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Integer</td>
 <td style="text-align: left;">Property for the precision of the numerical value.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">GlobalOutput</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">Property for the flag indicating if the entity is written to a global output file.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">v</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
@@ -7263,14 +7276,14 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Double</td>
-<td style="text-align: left;">Property for selection for optimization.</td>
+<td style="text-align: left;">Property for the maximum expected value of the parameter.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">min</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Double</td>
-<td style="text-align: left;">Property for the maximum expected value of the parameter.</td>
+<td style="text-align: left;">Property for the minimum expected value of the parameter.</td>
 </tr>
 </tbody>
 </table>
@@ -7399,10 +7412,15 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </table>
 
 
+
 </section>
 </section>
 
-</main> <!-- /main -->
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-forrester1961industrial" class="csl-entry" role="listitem">
+Forrester, J.W., 1961. Industrial dynamics. MIT Press, Cambridge, MA.
+</div>
+</div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

@@ -581,8 +581,7 @@ var
 begin
 
   name := ComboBoxParameter.Items[ComboBoxParameter.ItemIndex]; // SelText;
-  name := copy(name, pos('.', name) + 1, length(name) - pos('.', name));
-  // Delete Submodelname from string
+  // the submodel name selects the instance if several have this parameter
 
   model.GetParameter(name, ActPar, submodname, success);
   ActPar.SelForSens := True;
@@ -683,8 +682,7 @@ begin
   SaveSettings;
   name := ComboBoxParameter.Items[ComboBoxParameter.ItemIndex]; // SelText;
   submodname := copy(name, 1, length(name) - pos('.', name) - 1);
-  name := copy(name, pos('.', name) + 1, length(name) - pos('.', name));
-  // Delete Submodelname from string
+  // the submodel name selects the instance if several have this parameter
 
   model.GetParameter(name, ActPar, submodname, success);
   if success then

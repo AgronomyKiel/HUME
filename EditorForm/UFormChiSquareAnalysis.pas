@@ -228,7 +228,7 @@ var
   success: boolean;
 begin
   name := self.ComboBoxParameter.items[ComboBoxParameter.Itemindex]; // SelText;
-  name := copy(name, pos('.', name) + 1, length(name) - pos('.', name));
+  // the submodel name selects the instance if several have this parameter
   model.GetParameter(name, Actpar, subModName, success);
   if success then begin
     EditActualValue.Text := floatToStrF(Actpar.v, ffgeneral, 8, 6);
@@ -322,8 +322,7 @@ var
 
 begin
   name := ComboBoxParameter.items[ComboBoxParameter.Itemindex]; // SelText;
-  name := copy(name, pos('.', name) + 1, length(name) - pos('.', name));
-    // Delete Submodelname from string
+  // the submodel name selects the instance if several have this parameter
 
   model.GetParameter(name, Actpar, subModName, success);
 

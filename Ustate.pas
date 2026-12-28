@@ -172,9 +172,6 @@ type
   public
     /// <summary>Private field with numerical value of the entity.</summary>
     fv: real;
-    /// <summary>Units of the numerical value.</summary>
-    U { nits }: string;
-
     /// <summary>Default value for parameters or states (initial value).</summary>
     DefaultValue: real;
     /// <summary>Flag for graphical output.</summary>
@@ -286,11 +283,12 @@ type
     /// <summary>Property for selection for sensitivity analysis.</summary>
     property opt_SelForSens: boolean read SelForSens write SelForSens;
 
-    /// <summary>Property for selection for optimization.</summary>
+    /// <summary>Property for the maximum expected value of the parameter.</summary>
     property max:real read fmax write fmax;
 
-    /// <summary>Property for the maximum expected value of the parameter.</summary>
-    property min:real read fmin write fmax;
+    /// <summary>Property for the minimum expected value of the parameter.</summary>
+    /// <remarks>Marquardt optimisation resets fitted values below this bound to the bound.</remarks>
+    property min:real read fmin write fmin;
 
   end;
 
@@ -595,14 +593,18 @@ begin
   SelForOpt := false; // can be selected later for optimization
   self.SelForOpt := false; // can be selected for sensitivity analysis
   ReadFromIniFile := true; // read from Ini file
-  if va > 0 then
-    min := 0.0
-  else min := va-100*va;
-  if va > 0 then
-    max := 100*va
-  else max := 0;
-
-
+  self.error := error; // the argument hides the field of the same name
+  // Default bounds span from zero to 100 times the default value.
+  if va >= 0 then
+  begin
+    min := 0.0;
+    max := 100*va;
+  end
+  else
+  begin
+    min := 100*va;
+    max := 0.0;
+  end;
 end;
 
 /// <summary>Instantiates a state variable object.</summary>

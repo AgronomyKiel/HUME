@@ -1439,6 +1439,7 @@
            The aerodynamic resistance function can be either Penman-Monteith or Thom-Oliver.
            The CO2 effect option can be either &quot;NoCO2Effect&quot; or &quot;WithCO2Effect&quot;.
            The external CO2 option can be either &quot;externalCO2&quot; or &quot;internalCO2&quot;.
+           It selects the CO2 source and has no effect while optCO2 is &quot;NoCO2Effect&quot;.
            </remarks>
         </devnotes>
       </procedure>
@@ -1774,6 +1775,11 @@
       <procedure name="Init" visibility="public" procflags="override" file="UPenMonteith.pas" line="227">
         <devnotes>
            <summary> Initialization of the model </summary>
+           <remarks>
+           optCO2 alone switches the CO2 effect on or off. optExCO2 only selects the
+           source of the CO2 concentration, so the external value is searched for only
+           if the effect is switched on and the external source is selected.
+           </remarks>
         </devnotes>
         <parameters>
           <parameter name="GlobMod" type="TMod" paramflags="var" />
@@ -1904,7 +1910,7 @@
       </property>
     </members>
   </class>
-  <procedure name="Register" visibility="public" file="UPenMonteith.pas" line="1003">
+  <procedure name="Register" visibility="public" file="UPenMonteith.pas" line="1004">
     <devnotes>
        <summary> Register the TPenMonteith component on the page Simulation </summary>
     </devnotes>

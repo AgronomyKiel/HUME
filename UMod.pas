@@ -245,6 +245,11 @@ type
 {$ENDIF}
   private
     FInitializingRun: Boolean;
+    FSuppressContOutput: Boolean;
+    /// <PrivateField> True while a sensitivity analysis sets the selected parameter </PrivateField>
+    FSensOverrideActive: Boolean;
+    /// <PrivateField> Value of the selected parameter in the actual sensitivity step </PrivateField>
+    FSensOverrideValue: real;
 
 {$IFDEF NONVISUAL}
     /// <PrivateField> Name of Model </PrivateField>
@@ -408,6 +413,21 @@ type
     function ResolveReferencedFileName(const FileName,
       PrimaryDirectory: string): string;
 
+    /// <summary>Resolves a file named in the active scenario INI. A file that exists only
+    /// relative to the current directory is still accepted.</summary>
+    function ResolveScenarioFileName(const FileName: string): string;
+
+    /// <summary>Sets the parameter selected for the sensitivity analysis. The value is kept during
+    /// initialization, so the parameter files need not be changed.</summary>
+    procedure SetSensOverride(const Value: real);
+
+    /// <summary>Selects a parameter created during initialization in place of the selected
+    /// parameter it replaces.</summary>
+    procedure TransferSensOverride(NewPar: TPar);
+
+    /// <summary>Reports that a file named in the scenario INI was missing and is created with defaults.</summary>
+    procedure ReportMissingScenarioFile(const Topic, FileName: string);
+
     /// <summary>Read the INI-file list without replacing a valid list on failure.</summary>
     function ReadOrCreateInifiles(const ControlFileName: string;
       out ErrorMessage: string): Boolean;
@@ -532,7 +552,8 @@ type
       const SaveAsDefault: Boolean = true): Boolean;
     procedure setPropFromIniFile(strList: TStringList; submodname: string);
 
-    /// <summary> Method retrieving a parameter adress by its name </summary>
+    /// <summary> Method retrieving a parameter adress by its name. "SubModel.Parameter" selects the
+    /// parameter of that submodel, a plain name the first parameter found with this name. </summary>
     procedure GetParameter(ParName: string; var Par: TPar;
       var submodname: string; var Success: boolean); virtual;
 
@@ -652,6 +673,11 @@ type
     /// <summary> property for the control file name </summary>
     property ReadIniOutputPath: boolean read fReadIniOutputPath
       write fReadIniOutputPath;
+
+    /// <summary> Suppresses continuous output in run, overriding the mode stored in properties.ini.
+    /// Used while the model is run repeatedly, e.g. for optimization. </summary>
+    property SuppressContOutput: Boolean read FSuppressContOutput
+      write FSuppressContOutput;
 
 {$IFNDEF NONVISUAL}
     /// method for showing and changing model during design time
@@ -1725,6 +1751,9 @@ begin
     if Assigned(SubModel[SubModIndex]) then
       SubModel[SubModIndex].Init(self);
   end;
+  // a submodel can have set the selected parameter from the Ini-file in its Init
+  if FSensOverrideActive then
+    SetSensOverride(FSensOverrideValue);
 
   // InitOptions may add missing defaults to the shared in-memory options
   // file. Persist all such additions once, rather than once per submodel.
@@ -2116,15 +2145,8 @@ begin
   begin
     // subMod := TSubmodel(SubModStrList.objects[i]);
     // close final state output file
-    if SubModel[i].fWriteFinallyToFile then
-    begin
-
-      SubModel[i].ffin_state.Flush;
-      SubModel[i].ffin_state.Close;
-      // SubModel[i].ffin_state.FreeInstance;
-      // SubModel[i].ffin_state := NIL;
-    end;
-    // close(SubModel[i].ffin_state);
+    // (independent of the current option, which can differ between scenarios)
+    FreeAndNil(SubModel[i].ffin_state);
   end;
 end;
 
@@ -2194,7 +2216,8 @@ begin
   begin
     with SubModel[i] do
     begin
-      if SubModel[i].fWriteFinallyToFile then
+      // one file per submodel and batch: the header is written only once
+      if SubModel[i].fWriteFinallyToFile and (SubModel[i].ffin_state = nil) then
       begin
         if GlobMod <> nil then
         begin
@@ -2264,8 +2287,13 @@ begin
   if FPropIniFile = nil then
     FPropIniFile := CreateIniFileWithRetry(
       ExtractFilePath(ParamStr(0)) + FNModProperties);
-  SelectionStr := FPropIniFile.ReadString('ModelSettings', 'ContOutput', 'ContOutput');
-  fContOutput :=  TContOutput(GetEnumValue(System.TypeInfo(TContOutput), SelectionStr));
+  if FSuppressContOutput then
+    fContOutput := NoContOutput
+  else
+  begin
+    SelectionStr := FPropIniFile.ReadString('ModelSettings', 'ContOutput', 'ContOutput');
+    fContOutput :=  TContOutput(GetEnumValue(System.TypeInfo(TContOutput), SelectionStr));
+  end;
 
   AllMeasVal.Clear;
   // For every submodel clear data pair series
@@ -2363,12 +2391,14 @@ begin
     globResFN := EXE_DIR + '\' + stripextension(extractfilename(fControlFileFn))
       + '_res.hrl';
 {$ENDIF}
-  if (globRes = NIL) and (WriteResIni) then
+  globRes := nil;
+  if WriteResIni then
     globRes := TStreamwriter.create(globResFN, false, TEncoding.UTF8);
   // assignfile(globRes, globResFN);
   // rewrite(globRes);
 
-  // The first loop iteration initializes the first file and opens final-output headers.
+  // Close final-output files left open by an aborted run.
+  CloseAllFinalFiles;
   // set the run time counter to zero for each submodel
   for i  := 0 to SubModStrList.Count-1 do
       SubModel[i].CalcTimeTicks := 0;
@@ -2391,8 +2421,8 @@ begin
     // showmessage(ActIniFile.FileName);    // for debugging
 
     InitializeRun(ActIniFile);
-    if i = 0 then
-      WriteAllFinalNames;
+    // opens files not yet open, since FinalOutput can differ between scenarios
+    WriteAllFinalNames;
 
     if self.WriteResIni then
     begin
@@ -2527,6 +2557,8 @@ begin
   // initialize actual INI file
   { ActIniFile := TMyIniFile(FIniFiles.objects[ActInifileIndex]); }
 
+  // Close final-output files left open by an aborted run.
+  CloseAllFinalFiles;
   InitializeRun(ActIniFile);
   WriteAllFinalNames;
   // write names, state and rate values (if ContOutput true)
@@ -2597,10 +2629,9 @@ var
   ActParameterValue: real;
   OldParameterValue: real;
   ActVar: TVar;
-  rep, Success: boolean;
+  rep, OldSelForOpt: boolean;
   line, dir, NewColName: string;
-  submodname, path: string;
-  TempPar: TPar;
+  path: string;
   SensParValues: array [0 .. max_steps - 1] of real;
   SensTimeSeriesOutputList: TStringList;
   f: textFile;
@@ -2614,11 +2645,9 @@ begin
   // create a string list for time series output for objects of type TNamedMatrix<Double>
   SensTimeSeriesOutputList := TStringList.create;
 
-  // retrieve the parameter by name
-  GetParameter(SensOpt.SelSenspar.Name, TempPar, submodname, Success);
-
   // save the initial value of the parameter for later restoring
   OldParameterValue := FSensOptions.SelSenspar.v;
+  OldSelForOpt := SensOpt.SelSenspar.SelForOpt;
 
   // start with minimal value as actual value
   ActParameterValue := SensOpt.MinValue;
@@ -2691,74 +2720,69 @@ begin
     SaveRates;
   end;
 
-  // for each step of sensitivity analysis do...
-  for Iter := 1 to SensOpt.Steps do
-  begin
-    // write the actual parameter value in the Ini-file
-    ParamInifile.WriteFloat(submodname, SensOpt.SelSenspar.Name,
-      ActParameterValue);
-    UpdateIniFileWithRetry(ParamInifile);
-
-    // prepare for simulation run, regarding the actual "step" of the
-    // chosen sensitivity parameter
-    ActIniFile := TMyIniFile(FIniFiles.Objects[0]);
-    Init(ActIniFile);
-    InitAllExternV;
-    InitAllSubMods;
-    InitAllDataSeries;
-    // set parameter value according to step respectively loop count
-    SensOpt.SelSenspar.v := ActParameterValue;
-    // Set weather file pointer to actual time step
-    WeatherFile.LocateFor(Time.Name, Time.v);
-
-    ActTimeStep := 1;
-    repeat
-      /// CalcAllvar, CalcAllRates, UpdateAll, Integrate ...
-      EachTimeStepCalculations;
-
-      if cont_output then
-      begin
-        SaveStates;
-        SaveRates;
-      end;
-
-      // write variable values to output files
-      WriteAllSensValuesToMatrix(SensTimeSeriesOutputList, ActTimeStep, Iter);
-      IsFinished;
-      // step forward in weather file
-      if Time.v >= WeatherFile.getIndexValue(0) then
-      begin
-        WeatherFile.NextLine;
-      end;
-      inc(ActTimeStep);
-    until ModelEnd;
-
-    // write parameter and variable values to output
-    write(SensOpt.fSens_final, FloatToStrf(ActParameterValue, ffgeneral, 8, 4),
-      Separator);
-    for j := 0 to SensOpt.FOutList.count - 1 do
+  try
+    // for each step of sensitivity analysis do...
+    for Iter := 1 to SensOpt.Steps do
     begin
-      ActVar := TVar(SensOpt.FOutList.Objects[j]);
-      write(SensOpt.fSens_final, FloatToStrf(ActVar.v, ffgeneral, 8, 4),
+      // set parameter value according to step respectively loop count
+      SetSensOverride(ActParameterValue);
+
+      // prepare for simulation run, regarding the actual "step" of the
+      // chosen sensitivity parameter
+      ActIniFile := TMyIniFile(FIniFiles.Objects[0]);
+      // same initialization as in a normal run
+      ClearAllDataSeries;
+      InitializeRun(ActIniFile);
+
+      ActTimeStep := 1;
+      repeat
+        /// CalcAllvar, CalcAllRates, UpdateAll, Integrate ...
+        EachTimeStepCalculations;
+
+        if cont_output then
+        begin
+          SaveStates;
+          SaveRates;
+        end;
+
+        // write variable values to output files
+        WriteAllSensValuesToMatrix(SensTimeSeriesOutputList, ActTimeStep, Iter);
+        IsFinished;
+        // step forward in weather file
+        if Time.v >= WeatherFile.getIndexValue(0) then
+        begin
+          WeatherFile.NextLine;
+        end;
+        inc(ActTimeStep);
+      until ModelEnd;
+
+      // write parameter and variable values to output
+      write(SensOpt.fSens_final, FloatToStrf(ActParameterValue, ffgeneral, 8, 4),
         Separator);
+      for j := 0 to SensOpt.FOutList.count - 1 do
+      begin
+        ActVar := TVar(SensOpt.FOutList.Objects[j]);
+        write(SensOpt.fSens_final, FloatToStrf(ActVar.v, ffgeneral, 8, 4),
+          Separator);
+      end;
+      writeln(SensOpt.fSens_final);
+
+      // increase value of sensitivity parameter by stepwidth
+      ActParameterValue := ActParameterValue + SensOpt.DPar;
+
+      // first loop has been done
+      rep := true;
+
     end;
-    writeln(SensOpt.fSens_final);
-
-    // increase value of sensitivity parameter by stepwidth
-    ActParameterValue := ActParameterValue + SensOpt.DPar;
-
-    // first loop has been done
-    rep := true;
-
+  finally
+    FSensOverrideActive := false;
+    SensOpt.SelSenspar.SelForOpt := OldSelForOpt;
+    SensOpt.SelSenspar.v := OldParameterValue;
+    // close output files, also if a run failed
+    if cont_output then
+      CloseAllFiles;
+    CloseFile(SensOpt.fSens_final);
   end;
-  // close output file (sens.dat)
-  if cont_output then
-    CloseAllFiles;
-
-  CloseFile(SensOpt.fSens_final);
-  ParamInifile.WriteFloat(submodname, SensOpt.SelSenspar.Name,
-    OldParameterValue);
-  UpdateIniFileWithRetry(ParamInifile);
 
   for i := 0 to SensOpt.FOutList.count - 1 do
   begin
@@ -2788,22 +2812,19 @@ const
   FinalFileNameStr = 'MultSensFinal';
 
 var
-  i, j, Iter, inif: Integer;
+  i, Iter, inif: Integer;
   ActParameterValue: real;
   OldParameterValue: real;
   ActVar: TVar;
-  rep, Success: boolean;
-  FinalSensFileName, ContSensFileName, ParamIniFilefn: string;
-  submodname: string;
-  TempPar: TPar;
+  rep, OldSelForOpt: boolean;
+  FinalSensFileName, ContSensFileName: string;
   FinalSensfile, ContSensFile: textFile;
 
 begin
   // flag false for first loop, flag true for second and following loops
   rep := false;
-  // GetParameter(
-  GetParameter(SensOpt.SelSenspar.Name, TempPar, submodname, Success);
   OldParameterValue := FSensOptions.SelSenspar.v;
+  OldSelForOpt := SensOpt.SelSenspar.SelForOpt;
   // chdir(ExtractFiledir(application.ExeName));
   chdir(EXE_DIR);
 
@@ -2885,92 +2906,72 @@ begin
   // start with minimal value as actual value
   ActParameterValue := SensOpt.MinValue;
 
-  // for each step of sensitivity analysis do...
-  for Iter := 1 to SensOpt.Steps do
-  begin
-    for j := 0 to self.FIniFiles.count - 1 do
+  try
+    // for each step of sensitivity analysis do...
+    for Iter := 1 to SensOpt.Steps do
     begin
-      ActIniFile := TMyIniFile(FIniFiles.Objects[j]);
-      ParamIniFilefn := ActIniFile.ReadString('FileNames', 'ParamIniFN', '');
-      ParamInifile.free;
-      ParamInifile := CreateIniFileWithRetry(ParamIniFilefn);
-      ParamInifile.WriteFloat(submodname, SensOpt.SelSenspar.Name, //
-        ActParameterValue); //
-      UpdateIniFileWithRetry(ParamInifile); //
-    end;
+      // prepare for simulation run, regarding the actual "step" of the
+      // chosen sensitivity parameter
 
-    // prepare for simulation run, regarding the actual "step" of the
-    // chosen sensitivity parameter
+      for inif := 0 to FIniFiles.count - 1 do
+      begin
+        // Determine and initialize actual INI file
+        ActIniFile := TMyIniFile(FIniFiles.Objects[inif]);
+        // set parameter value according to step respectively loop count
+        // first loop (see above): ActparameterValue := SensOpt.MinValue;
+        // others (see below): ActParameterValue := ActParameterValue + SensOpt.DPar;
+        SetSensOverride(ActParameterValue);
+        // same initialization as in a normal run
+        ClearAllDataSeries;
+        InitializeRun(ActIniFile);
+        { writeAllSensNames; }
+        // doing the actual simulation (from start to end of model time)
+        // for the actual "step" of the chosen sensitivity parameter
+        repeat
+        /// CalcAllvar, CalcAllRates, UpdateAll, Integrate ...
+        EachTimeStepCalculations;
+          // write variable values to output files
+          write(ContSensFile, stripextension(extractfilename(ActIniFile.FileName)
+            ), Separator);
+          write(ContSensFile, ActParameterValue, Separator);
+          write(ContSensFile, self.Time.v, Separator);
+          for i := 0 to SensOpt.FOutList.count - 1 do
+          begin
+            ActVar := TVar(SensOpt.FOutList.Objects[i]);
+            Write(ContSensFile, ActVar.v, Separator);
+          end;
+          writeln(ContSensFile);
+          IsFinished;
+          // step forward in weather file
+          if Time.v >= WeatherFile.getIndexValue(0) then
+          begin
+            WeatherFile.NextLine;
+            // weatherFile.CalcValues;
+          end;
+        until ModelEnd;
 
-    for inif := 0 to FIniFiles.count - 1 do
-    begin
-      // Determine and initialize actual INI file
-      ActIniFile := TMyIniFile(FIniFiles.Objects[inif]);
-      Init(ActIniFile);
-      InitAllExternV;
-      InitAllSubMods;
-      // InitAllDataSeries;
-      // set parameter value according to step respectively loop count
-      // first loop (see above): ActparameterValue := SensOpt.MinValue;
-      // others (see below): ActParameterValue := ActParameterValue + SensOpt.DPar;
-      SensOpt.SelSenspar.v := ActParameterValue;
-      ActParameterValue := SensOpt.SelSenspar.v;
-      // Set weather file pointer to actual time step
-      WeatherFile.LocateFor(Time.Name, Time.v);
-      { writeAllSensNames; }
-      // doing the actual simulation (from start to end of model time)
-      // for the actual "step" of the chosen sensitivity parameter
-      repeat
-      /// CalcAllvar, CalcAllRates, UpdateAll, Integrate ...
-      EachTimeStepCalculations;
-        // write variable values to output files
-        write(ContSensFile, stripextension(extractfilename(ActIniFile.FileName)
-          ), Separator);
-        write(ContSensFile, ActParameterValue, Separator);
-        write(ContSensFile, self.Time.v, Separator);
+        write(FinalSensfile, stripextension(extractfilename(ActIniFile.FileName)),
+          Separator);
+        write(FinalSensfile, ActParameterValue, Separator);
+        write(FinalSensfile, self.Time.v, Separator);
         for i := 0 to SensOpt.FOutList.count - 1 do
         begin
           ActVar := TVar(SensOpt.FOutList.Objects[i]);
-          Write(ContSensFile, ActVar.v, Separator);
+          Write(FinalSensfile, ActVar.v, Separator);
         end;
-        writeln(ContSensFile);
-        IsFinished;
-        // step forward in weather file
-        if Time.v >= WeatherFile.getIndexValue(0) then
-        begin
-          WeatherFile.NextLine;
-          // weatherFile.CalcValues;
-        end;
-      until ModelEnd;
-
-      write(FinalSensfile, stripextension(extractfilename(ActIniFile.FileName)),
-        Separator);
-      write(FinalSensfile, ActParameterValue, Separator);
-      write(FinalSensfile, self.Time.v, Separator);
-      for i := 0 to SensOpt.FOutList.count - 1 do
-      begin
-        ActVar := TVar(SensOpt.FOutList.Objects[i]);
-        Write(FinalSensfile, ActVar.v, Separator);
-      end;
-      writeln(FinalSensfile);
-      rep := true;
-    end; // End of Loop IniFiles
-    ActParameterValue := ActParameterValue + SensOpt.DPar;
-  end; // end of loop Parameter-Iteration
-  CloseFile(ContSensFile);
-  CloseFile(FinalSensfile);
-
-  for j := 0 to self.FIniFiles.count - 1 do
-  begin
-    ActIniFile := TMyIniFile(FIniFiles.Objects[j]);
-    ParamIniFilefn := ActIniFile.ReadString('FileNames', 'ParamIniFN', '');
-    ParamInifile.free;
-    ParamInifile := CreateIniFileWithRetry(ParamIniFilefn);
-    ParamInifile.WriteFloat(submodname, SensOpt.SelSenspar.Name, //
-      OldParameterValue);
-    UpdateIniFileWithRetry(ParamInifile); //
+        writeln(FinalSensfile);
+        rep := true;
+      end; // End of Loop IniFiles
+      ActParameterValue := ActParameterValue + SensOpt.DPar;
+    end; // end of loop Parameter-Iteration
+  finally
+    FSensOverrideActive := false;
+    SensOpt.SelSenspar.SelForOpt := OldSelForOpt;
+    SensOpt.SelSenspar.v := OldParameterValue;
+    // close output files, also if a run failed
+    CloseFile(ContSensFile);
+    CloseFile(FinalSensfile);
   end;
-
 end;
 
 
@@ -3070,52 +3071,27 @@ end;
 
 procedure TMod.CalcChiSquareSensitivity;
 var
-  i, Iter: Integer;
+  Iter: Integer;
+  ActParameterValue: real;
   SensitivityRMSE: real;
   OldSensitivityParameterValue: real;
   OldSensitivitySelection: boolean;
-  OldParameterValues: array [0 .. 1000] of real;
-  ActIniFile, ActparamInifile: TMyIniFile;
-  ActParamFileName: string;
-  Success: boolean;
-  submodname: string;
-  TempPar: TPar;
   SaveContOutput: TContOutput;
+  SaveSuppressContOutput: Boolean;
 begin
   // flag false for first loop, flag true for second and following loops
   // rep := false;
-  // TODO ActParamIniFile := TMyInifile.Create;
 
   if ExtractFilePath(SensOpt.Sens_fn) = '' then
     // if fileexists(SensOpt.Sens_fn)= false then
     SensOpt.Sens_fn := GM_OutPutPath + '\' + SensOpt.Sens_fn;
   assignfile(SensOpt.fSens_final, SensOpt.Sens_fn);
 
-  GetParameter(SensOpt.SelSenspar.Name, TempPar, submodname, Success);
-  for i := 0 to self.IniFileNames.count - 1 do
-  begin // read old Parameter values for saving
-    ActIniFile := TMyIniFile(FIniFiles.Objects[i]);
-    ActParamFileName := ActIniFile.ReadString('FileNames', 'ParamIniFN',
-      ActParamFileName);
-    // ActParamInifile.FileName := ActParamfileName;
-    ActparamInifile := CreateIniFileWithRetry(ActParamFileName);
-    ActparamInifile.CaseSensitive := false;
-    try
-      OldParameterValues[i] := ActparamInifile.ReadFloat(submodname,
-        SensOpt.SelSenspar.Name, OldParameterValues[i]); // , success);
-    finally
-      ActparamInifile.Free;
-    end;
-  end;
-
-
-
   chdir(GM_OutPutPath);
   // start with minimal value as actual value
   OldSensitivityParameterValue := SensOpt.SelSenspar.v;
   OldSensitivitySelection := SensOpt.SelSenspar.SelForOpt;
-  SensOpt.SelSenspar.SelForOpt := true;
-  SensOpt.SelSenspar.v := SensOpt.MinValue;
+  ActParameterValue := SensOpt.MinValue;
   // open output file for sensitivity analysis data (sens.dat)
   assignfile(SensOpt.fSens_final, SensOpt.Sens_fn);
   rewrite(SensOpt.fSens_final);
@@ -3131,49 +3107,44 @@ begin
   writeln(SensOpt.fSens_final, '[', SensOpt.SelSenspar.U, ']');
   // for each step of sensitivity analysis do...
   SaveContOutput := fContOutput;
-  fContOutput := NoContOutput;
-  for Iter := 1 to SensOpt.Steps do
-  begin
- {$IFNDEF NONVISUAL}
-    chdir(ExtractFiledir(application.ExeName));
- {$ENDIF}
+  SaveSuppressContOutput := FSuppressContOutput;
+  FSuppressContOutput := true;
+  try
+    for Iter := 1 to SensOpt.Steps do
+    begin
+      SetSensOverride(ActParameterValue);
+   {$IFNDEF NONVISUAL}
+      chdir(ExtractFiledir(application.ExeName));
+   {$ENDIF}
 
-    run;
-    AllMeasVal.LeastSquares;
-    // CalcChiSq, called by run, calculates ChiSqr for any number of valid
-    // measured/simulated pairs. LeastSquares only calculates regression
-    // statistics when at least three pairs are available.
-    if AllMeasVal.count > 0 then
-      SensitivityRMSE := Sqrt(ChiSqr / AllMeasVal.count)
-    else
-      SensitivityRMSE := 0.0;
-    // write parameter and variable values to output
-    chdir(GM_OutPutPath);
-    write(SensOpt.fSens_final, FloatToStrf(SensOpt.SelSenspar.v, ffgeneral, 8,
-      4), Separator);
-    writeln(SensOpt.fSens_final, AllMeasVal.count, Separator,
-      ChiSqr:8:4, Separator, AllMeasVal.slope:8:4, Separator,
-      AllMeasVal.intercept:8:4, Separator, AllMeasVal.r2:8:4, Separator,
-      SensitivityRMSE:8:4, Separator, AllMeasVal.modellingefficiency:6:3);
-    // increase value of sensitivity parameter by stepwidth
-    SensOpt.SelSenspar.v := SensOpt.SelSenspar.v + SensOpt.DPar;
-  end;
-  fContOutput := SaveContOutput;
-  SensOpt.SelSenspar.v := OldSensitivityParameterValue;
-  SensOpt.SelSenspar.SelForOpt := OldSensitivitySelection;
-  // close output file (sens.dat)
-  CloseFile(SensOpt.fSens_final);
-  for i := 0 to IniFileNames.count - 1 do
-  begin // rewrite old values to Ini-files
-    ActIniFile := TMyIniFile(FIniFiles.Objects[i]);
-    ActParamFileName := ActIniFile.ReadString('FileNames', 'ParamIniFN',
-      ActParamFileName);
-    // TODO ActParamInifile.FileName := ActParamfileName;
-    ActparamInifile := CreateIniFileWithRetry(ActParamFileName);
-    ActparamInifile.WriteFloat(submodname, SensOpt.SelSenspar.Name,
-      OldParameterValues[i]);
-    UpdateIniFileWithRetry(ActparamInifile);
-    ActparamInifile.free;
+      run;
+      AllMeasVal.LeastSquares;
+      // CalcChiSq, called by run, calculates ChiSqr for any number of valid
+      // measured/simulated pairs. LeastSquares only calculates regression
+      // statistics when at least three pairs are available.
+      if AllMeasVal.count > 0 then
+        SensitivityRMSE := Sqrt(ChiSqr / AllMeasVal.count)
+      else
+        SensitivityRMSE := 0.0;
+      // write parameter and variable values to output
+      chdir(GM_OutPutPath);
+      write(SensOpt.fSens_final, FloatToStrf(ActParameterValue, ffgeneral, 8,
+        4), Separator);
+      writeln(SensOpt.fSens_final, AllMeasVal.count, Separator,
+        ChiSqr:8:4, Separator, AllMeasVal.slope:8:4, Separator,
+        AllMeasVal.intercept:8:4, Separator, AllMeasVal.r2:8:4, Separator,
+        SensitivityRMSE:8:4, Separator, AllMeasVal.modellingefficiency:6:3);
+      // increase value of sensitivity parameter by stepwidth
+      ActParameterValue := ActParameterValue + SensOpt.DPar;
+    end;
+  finally
+    FSuppressContOutput := SaveSuppressContOutput;
+    fContOutput := SaveContOutput;
+    FSensOverrideActive := false;
+    SensOpt.SelSenspar.v := OldSensitivityParameterValue;
+    SensOpt.SelSenspar.SelForOpt := OldSensitivitySelection;
+    // close output file (sens.dat)
+    CloseFile(SensOpt.fSens_final);
   end;
 
   AllMeasVal.Clear;
@@ -3312,21 +3283,28 @@ var
   Yfit: RealArrayNdata;
   NewChiSq: real;
   SaveContOutput: TContOutput;
+  SaveSuppressContOutput: Boolean;
 begin
   // filename for output of optimization data
   // No file output during optimisation
   SaveContOutput := fContOutput;
-  fContOutput := NoContOutput;
-  mrq_fit(self, // this TMod instance
-    true, // fit?
-    true, // flag for output to file / screen
-    fn, // output file name
-    NewPar, ErrPar, // new parameter values and asymptotic error values
-    NewChiSq, // Chi square value
-    CorMat, Alpha, // Correlation matrix, alpha
-    Yfit); // function results with otpimal parameters
-  // Activate file output
-  fContOutput := SaveContOutput;
+  SaveSuppressContOutput := FSuppressContOutput;
+  fContOutput := NoContOutput; // for runActIni
+  FSuppressContOutput := true; // for run, which otherwise reads the mode from properties.ini
+  try
+    mrq_fit(self, // this TMod instance
+      true, // fit?
+      true, // flag for output to file / screen
+      fn, // output file name
+      NewPar, ErrPar, // new parameter values and asymptotic error values
+      NewChiSq, // Chi square value
+      CorMat, Alpha, // Correlation matrix, alpha
+      Yfit); // function results with otpimal parameters
+  finally
+    // Activate file output
+    FSuppressContOutput := SaveSuppressContOutput;
+    fContOutput := SaveContOutput;
+  end;
   // Generate new output
   if LMOptions.OptOption = optOnlyActIni then
     runActIni
@@ -3347,9 +3325,27 @@ procedure TMod.GetParameter(ParName: string; var Par: TPar;
   var submodname: string; var Success: boolean);
 var
   subMod: TSubmodel;
-  i, index: Integer;
+  i, index, DotPos: Integer;
 begin
   Success := false;
+  // "SubModel.Parameter": look only in the submodel named
+  DotPos := Pos('.', ParName);
+  if DotPos > 0 then
+  begin
+    i := SubModStrList.indexof(Copy(ParName, 1, DotPos - 1));
+    if i <> -1 then
+    begin
+      subMod := TSubmodel(SubModStrList.Objects[i]);
+      index := subMod.ParStrList.indexof(Copy(ParName, DotPos + 1, MaxInt));
+      if index <> -1 then
+      begin
+        submodname := SubModStrList.Strings[i];
+        Par := TPar(subMod.ParStrList.Objects[index]);
+        Success := true;
+        Exit;
+      end;
+    end;
+  end;
   // for all submodels do...
   for i := 0 to SubModStrList.count - 1 do
   begin
@@ -3861,6 +3857,48 @@ begin
     result := PrimaryCandidate;
 end;
 
+procedure TMod.SetSensOverride(const Value: real);
+begin
+  FSensOverrideActive := true;
+  FSensOverrideValue := Value;
+  // SelForOpt keeps InitParms from replacing the value with that of the Ini-file
+  SensOpt.SelSenspar.SelForOpt := true;
+  SensOpt.SelSenspar.v := Value;
+end;
+
+procedure TMod.TransferSensOverride(NewPar: TPar);
+begin
+  if FSensOverrideActive and (NewPar <> SensOpt.SelSenspar) and
+    SameText(NewPar.SubModName, SensOpt.SelSenspar.SubModName) and
+    SameText(NewPar.Name, SensOpt.SelSenspar.Name) then
+  begin
+    SensOpt.SelSenspar := NewPar;
+    SetSensOverride(FSensOverrideValue);
+  end;
+end;
+
+function TMod.ResolveScenarioFileName(const FileName: string): string;
+begin
+  Result := ResolveReferencedFileName(FileName,
+    System.IOUtils.TPath.GetDirectoryName(ExpandFileName(ActIniFile.FileName)));
+  if (not FileExists(Result)) and FileExists(FileName) then
+    Result := ExpandFileName(FileName);
+end;
+
+procedure TMod.ReportMissingScenarioFile(const Topic, FileName: string);
+var
+  Msg: string;
+begin
+  Msg := Format('%s "%s" named in "%s" does not exist. ' +
+    'It is created and default values are used.',
+    [Topic, FileName, ActIniFile.FileName]);
+{$IFNDEF NONVISUAL}
+  ShowMessage(Msg);
+{$ELSE}
+  writeln(Msg);
+{$ENDIF}
+end;
+
 function TMod.ReadOrCreateInifiles(const ControlFileName: string;
   out ErrorMessage: string): Boolean;
 var
@@ -4085,15 +4123,18 @@ begin
   // read Option Ini file name and create if not existing
   OptionInifilefn := ActIniFile.ReadString(Str_SectionName_FileNames,
     FStr_SectionTopic_OptionIniFN, '');
+  OptionInifilefn := ResolveScenarioFileName(OptionInifilefn);
   if not fileexists(OptionInifilefn) then
   begin
-    // if OptionInifilefn = '' then
+    if OptionInifilefn = '' then
     begin
       OptionInifilefn := GetCurrentDir + Path_sep + FNOptionsIni;
       ActIniFile.Writestring(Str_SectionName_FileNames,
         FStr_SectionTopic_OptionIniFN, OptionInifilefn);
       UpdateIniFileWithRetry(ActIniFile);
-    end;
+    end
+    else
+      ReportMissingScenarioFile(FStr_SectionTopic_OptionIniFN, OptionInifilefn);
     if ExtractFilePath(OptionInifilefn) <> '' then
       ForceDirectories(ExtractFilePath(OptionInifilefn));
     IniFile := CreateIniFileWithRetry(OptionInifilefn);
@@ -4113,6 +4154,7 @@ begin
   // read parameter Ini file name and create if not existing
   ParamIniFilefn := ActIniFile.ReadString(Str_SectionName_FileNames,
     Str_SectionTopic_ParamIniFN, '');
+  ParamIniFilefn := ResolveScenarioFileName(ParamIniFilefn);
   if not fileexists(ParamIniFilefn) then
   begin
     if ParamIniFilefn = '' then
@@ -4121,7 +4163,9 @@ begin
       ActIniFile.WriteString(Str_SectionName_FileNames,
         Str_SectionTopic_ParamIniFN, ParamIniFilefn);
       UpdateIniFileWithRetry(ActIniFile);
-    end;
+    end
+    else
+      ReportMissingScenarioFile(Str_SectionTopic_ParamIniFN, ParamIniFilefn);
     if ExtractFilePath(ParamIniFilefn) <> '' then
       ForceDirectories(ExtractFilePath(ParamIniFilefn));
     IniFile := CreateIniFileWithRetry(ParamIniFilefn);
@@ -4141,6 +4185,7 @@ begin
   // read state Ini file name and create if not existing
   StateInifilefn := ActIniFile.ReadString(Str_SectionName_FileNames,
     Str_SectionTopic_StateIniFN, '');
+  StateInifilefn := ResolveScenarioFileName(StateInifilefn);
   if not fileexists(StateInifilefn) then
   begin
     if StateInifilefn = '' then
@@ -4149,7 +4194,9 @@ begin
       ActIniFile.Writestring(Str_SectionName_FileNames,
         Str_SectionTopic_StateIniFN, StateInifilefn);
       UpdateIniFileWithRetry(ActIniFile);
-    end;
+    end
+    else
+      ReportMissingScenarioFile(Str_SectionTopic_StateIniFN, StateInifilefn);
     if ExtractFilePath(StateInifilefn) <> '' then
       ForceDirectories(ExtractFilePath(StateInifilefn));
     IniFile := CreateIniFileWithRetry(StateInifilefn);
@@ -4564,7 +4611,7 @@ end;
 
 procedure TSubmodel.AddDataValueToDataSeries;
 var
-  i, line: Integer;
+  i, line, InsertPos: Integer;
   fn_meas, Namestr, Unitstr: string;
   ActSeries: TMeasList;
 
@@ -4596,6 +4643,9 @@ begin
         with ActSeries do
         begin
           Lastdate := GlobMod.Time.v - GlobMod.Time.c;
+          // Start of this scenario's values. Values of earlier scenarios that were
+          // never reached must not be paired with this simulation.
+          actPos := count;
           SumSqrdiff := 0.0;
           slope := 0.0;
           intercept := 0.0;
@@ -4616,7 +4666,13 @@ begin
             begin
               MeasValue := TmeasValue.create(Date, X, GlobMod.MinLegalValue,
                 extractfilename(GlobMod.ActIniFile.FileName));
-              TMeasList(DataList.Objects[i]).add(MeasValue);
+              // keep the values of this scenario sorted by date
+              ActSeries := TMeasList(DataList.Objects[i]);
+              InsertPos := ActSeries.count;
+              while (InsertPos > ActSeries.actPos) and
+                (TmeasValue(ActSeries.Items[InsertPos - 1]).Date > Date) do
+                dec(InsertPos);
+              ActSeries.Insert(InsertPos, MeasValue);
             end;
           except
             on EInvalidOp do
@@ -4668,6 +4724,8 @@ begin
   Comment := comm;
   Par := TPar.create(ParName, ParUnits, Value, 0.0, Comment);
   RegistrateParameter(Par);
+  if self.GlobMod <> nil then
+    GlobMod.TransferSensOverride(Par);
 end;
 
 /// <summary> Method for creating and and initialising a TOption variable </summary>
@@ -5838,36 +5896,33 @@ begin
     ActSeries := TMeasList(DataList.Objects[i]);
     with ActSeries do
     begin
-      if actPOs <= count - 1 then
+      // several measurements can fall into one time step
+      while (actPOs < count) and (TmeasValue(Items[actPOs]).Date <=
+        GlobTime.v - GlobTime.c) do
       begin
         ActMeas := TmeasValue(Items[actPOs]);
-        if (ActMeas.Date <= GlobTime.v - GlobTime.c) and
-          (ActMeas.Date > Lastdate) then
+        Lastdate := GlobTime.v - GlobTime.c;
+        inc(actPOs);
+        ListPos := StateStrList.indexof(name);
+        if ListPos <> -1 then
         begin
-          Lastdate := GlobTime.v - GlobTime.c;
-          if actPOs < count then
-            inc(actPOs);
-          ListPos := StateStrList.indexof(name);
+          actState := TState(StateStrList.Objects[ListPos]);
+          ActMeas.sim := actState.v;
+          actState.IsMeasured := true;
+          SumSqrdiff := SumSqrdiff + Sqr(ActMeas.sim - ActMeas.meas);
+          ActMeas.Source := GlobMod.ActIniFile.FileName;
+        end
+        else
+        begin
+          ListPos := VarStrList.indexof(name);
           if ListPos <> -1 then
           begin
-            actState := TState(StateStrList.Objects[ListPos]);
-            ActMeas.sim := actState.v;
-            actState.IsMeasured := true;
-            SumSqrdiff := SumSqrdiff + Sqr(ActMeas.sim - ActMeas.meas);
+            ActVar := TVar(VarStrList.Objects[ListPos]);
+            ActVar.IsMeasured := true;
+            ActMeas.sim := ActVar.v;
             ActMeas.Source := GlobMod.ActIniFile.FileName;
-          end
-          else
-          begin
-            ListPos := VarStrList.indexof(name);
-            if ListPos <> -1 then
-            begin
-              ActVar := TVar(VarStrList.Objects[ListPos]);
-              ActVar.IsMeasured := true;
-              ActMeas.sim := ActVar.v;
-              ActMeas.Source := GlobMod.ActIniFile.FileName;
-              // if SumSqrdiff < 10E+100 then
-              SumSqrdiff := SumSqrdiff + Sqr(ActMeas.sim - ActMeas.meas);
-            end;
+            // if SumSqrdiff < 10E+100 then
+            SumSqrdiff := SumSqrdiff + Sqr(ActMeas.sim - ActMeas.meas);
           end;
         end;
       end;
