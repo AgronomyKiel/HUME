@@ -19,6 +19,11 @@ type
     { Private-Deklarationen }
     fNPlants, fNLayers: integer;
     fLAIName, fPlantHeightName, fNuptake: string;
+    /// <summary> Creates missing inputs and variables for the actual number of plants and layers.
+    /// Inputs of plants and layers not used are excluded from the search. </summary>
+    procedure CreatePlantEntities;
+    procedure SetNPlants(const Value: integer);
+    procedure SetNLayers(const Value: integer);
   protected
     { Protected-Deklarationen }
   public
@@ -41,8 +46,10 @@ type
     { Public-Deklarationen }
   published
     { Published-Deklarationen }
-    property NPlants: integer read fNPlants write fNPlants;
-    property NLayers: integer read fNLayers write fNLayers;
+    /// <summary> Number of plants to be summed up (1 to Maxplants) </summary>
+    property NPlants: integer read fNPlants write SetNPlants;
+    /// <summary> Number of soil layers (1 to Max_comp) </summary>
+    property NLayers: integer read fNLayers write SetNLayers;
 
   end;
 
@@ -52,9 +59,6 @@ implementation
 
 procedure TPlantIntegrator.createAll;
 
-var
-  i, j: integer;
-
 begin
   // creates the options ContOutput and FinalOutput needed by Init
   inherited CreateAll;
@@ -62,7 +66,25 @@ begin
   VarCreate('LAI', '[-]', 0.0, false, LAI);
   VarCreate('PlantNDemand', '[gN.m-2.d-1]', 0.0, false, NUptake);
   VarCreate('CropHeight', '[-]', 0.0, false, PlantHeight);
+  CreatePlantEntities;
+end;
 
+procedure TPlantIntegrator.CreatePlantEntities;
+
+var
+  i, j: integer;
+  PlantUsed, LayerUsed: boolean;
+
+  procedure CreateLayerVar(const VarName: string; var Variable: TVar);
+  begin
+    if Variable = nil then
+    begin
+      VarCreate(VarName, '[-]', 0.0, false, Variable);
+      Variable.WriteToFile := false;
+    end;
+  end;
+
+begin
   for i := 1 to NPlants do
   begin
     ExternVCreate('LAI' + inttostr(i), '[]', StateField, exLAI[i]);
@@ -86,17 +108,51 @@ begin
 
   for i := 1 to NLayers do
   begin
-    VarCreate('WLD_' + inttostr(i), '[-]', 0.0, false, WLD_arr[i]);
-    WLD_arr[i].WriteToFile := false;
-    VarCreate('WL_' + inttostr(i), '[-]', 0.0, false, WL_arr[i]);
-    WL_arr[i].WriteToFile := false;
-    VarCreate('effWLD_' + inttostr(i), '[-]', 0.0, false, effWLD_arr[i]);
-    effWLD_arr[i].WriteToFile := false;
-    VarCreate('effWL_' + inttostr(i), '[-]', 0.0, false, effWL_arr[i]);
-    effWL_arr[i].WriteToFile := false;
-
+    CreateLayerVar('WLD_' + inttostr(i), WLD_arr[i]);
+    CreateLayerVar('WL_' + inttostr(i), WL_arr[i]);
+    CreateLayerVar('effWLD_' + inttostr(i), effWLD_arr[i]);
+    CreateLayerVar('effWL_' + inttostr(i), effWL_arr[i]);
   end;
 
+  // Inputs left from a larger number of plants or layers must not be bound
+  for i := 1 to Maxplants do
+  begin
+    PlantUsed := i <= NPlants;
+    if exLAI[i] <> nil then
+    begin
+      exLAI[i].Search := PlantUsed;
+      exNUptake[i].Search := PlantUsed;
+      exPlantHeight[i].Search := PlantUsed;
+    end;
+    for j := 1 to Max_comp do
+      if exWLD[i, j] <> nil then
+      begin
+        LayerUsed := PlantUsed and (j <= NLayers);
+        exWLD[i, j].Search := LayerUsed;
+        exWL[i, j].Search := LayerUsed;
+        exeffWLD[i, j].Search := LayerUsed;
+        exeffWL[i, j].Search := LayerUsed;
+      end;
+  end;
+
+end;
+
+procedure TPlantIntegrator.SetNPlants(const Value: integer);
+begin
+  if (Value < 1) or (Value > Maxplants) then
+    raise EArgumentOutOfRangeException.CreateFmt(
+      'NPlants must be between 1 and %d', [Maxplants]);
+  fNPlants := Value;
+  CreatePlantEntities;
+end;
+
+procedure TPlantIntegrator.SetNLayers(const Value: integer);
+begin
+  if (Value < 1) or (Value > Max_comp) then
+    raise EArgumentOutOfRangeException.CreateFmt(
+      'NLayers must be between 1 and %d', [Max_comp]);
+  fNLayers := Value;
+  CreatePlantEntities;
 end;
 
 Constructor TPlantIntegrator.create(AOwner: TComponent);
