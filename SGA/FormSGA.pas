@@ -1,150 +1,61 @@
+/// <summary> Form and model connection for parameter estimation with a genetic algorithm </summary>
 unit FormSGA;
-
-{ A Simple Genetic Algorithm - SGA - v1.0 }
-{ (c)   David Edward Goldberg  1986       }
-{       All Rights Reserved               }
-
-{$M+}
 
 interface
 
 uses
   Windows, Messages, SysUtils, Classes, vcl.Graphics, vcl.Controls, vcl.Forms, vcl.Dialogs,
   vcl.StdCtrls, vcl.ComCtrls, NumEdit, vcl.ExtCtrls, VCLTee.TeeProcs, VCLTee.TeEngine, VCLTee.Chart, VCLTee.series,
-  OverlayImage, MathImge, UState, UMod, vcl.Grids, AdvGrid, vcl.Buttons, BaseGrid,
-  VclTee.TeeGDIPlus;
-
-const
-  maxpop = 1000;
-  maxstring = 600;
-  maxparms = 10;
-
-  rep_fn = 'GA_report.txt';
+  OverlayImage, MathImge, UState, UMod, UMeasValue, vcl.Grids, AdvGrid, vcl.Buttons, BaseGrid,
+  VclTee.TeeGDIPlus, UGeneticOptimizer;
 
 type
 
-  TRange = record
-    max: real;
-    min: real;
-
-  end;
-
-  Tparmparm = record { parameters of the parameter }
-    name, units: string;
-    lparm: integer; { length of the parameter }
-    value, maxparm, minparm: real; { parameter & range }
-  end;
-  Tparmspecs = array[1..maxparms] of Tparmparm;
-
-  allele = boolean; { Allele = bit position }
-  chromosome = array[1..maxstring] of allele; { String of bits }
-
-  Tindividual = record
-    chrom: chromosome; { Genotype = bit string }
-    x: real; { Phenotype = unsigned integer }
-    parm: TParmspecs;
-    objective: real; // unscaled fitness
-    fitness: real; { scaled Objective function value }
-    parent1, parent2, xsite: integer; { parents & cross pt }
-  end;
-
-  Tpopulation = array[1..maxpop] of Tindividual;
-
-  TSGA = class(TObject)
+  /// <summary> Estimates model parameters with TGeneticOptimizer. Minimizes the weighted sum of
+  /// squared differences between simulated and measured values of the data series selected
+  /// for optimization, using all scenarios of the control file. </summary>
+  TModelOptimizer = class(TObject)
   private
-    rep: Textfile; // reportfile
-    f_scaling: boolean;
-      // true for scaling of objective function during optimization
-    fmultiple: real;
-    nparms: integer;
-
-    ParSave: array[1..maxParms] of TPar;
-    { Private-Deklarationen }
-
-    procedure report(gen: integer);
-    procedure initreport;
-    procedure Initdata;
-
-    function scale(u, a, b: real): real;
-
-    procedure prescale(umax, uavg, umin: real; var a, b: real);
-                  { Calculate scaling coefficients for linear scaling }
-
-    procedure scalepop(popsize: integer; var maxfit, avgfit, minfit, sumfitness:
-      real;
-      var pop: TPopulation);
-
-    function decode(chrom: chromosome; lbits: integer): real;
-    function select(popsize: integer; sumfitness: real;
-      var pop: TPopulation): integer;
-                                      { Select a single individual via roulette wheel selection }
-    function mutation(alleleval: allele; pmutation: real;
-      var nmutation: integer): allele;
-                                       { Mutate an allele w/ pmutation, count number of mutations }
-
-    procedure crossover(var parent1, parent2, child1, child2: chromosome;
-      var lchrom, ncross, nmutation, jcross: integer;
-      var pcross, pmutation: real);
-        { Cross 2 parent strings, place in 2 child strings }
-
-    procedure extract_parm(var chromfrom, chromto: chromosome;
-      var jposition, lchrom, lparm: integer);
-                       { Extract a substring from a full string }
-
-    procedure decode_parms(var nparms, lchrom: integer;
-      var chrom: chromosome;
-      var parms: Tparmspecs);
-
+    FOptimizer: TGeneticOptimizer;
+    FParNames: TArray<string>;
+    FReport: TStringList;
+    FNData: Integer;
+    FReferenceSum: Double;
+    FOnGeneration: TProc<Integer>;
+    function RunModel(const Values: TArray<Double>): Double;
+    function SumOfSquares: Double;
+    function Weight(MeasValue: TMeasValue): Double;
+    function FindParameter(const FullName: string): TPar;
+    procedure ReportGeneration(Generation: Integer);
   public
-    { Public-Deklarationen }
-    ParList: TList; // List of Parameters to be optimized
-    oldpop, newpop: Tpopulation; { Two non-overlapping populations }
-    popsize, // size of population
-      lchrom, // length of the total chromosome [bit]
-      gen, // Generation
-      maxgen // maximum number of Generations
-      : integer; { Integer global variables }
-    pcross, // propability of crossing over
-      pmutation, // propability of mutation
-      sumfitness
-      : real; { Real global variables }
-    nmutation, // number of mutations
-      ncross // number of crossing overs
-      : integer; { Integer statistics }
-
-    avgfit, // average fitness of population
-      maxfit, // maximum fitness of popultation
-      minfit: real; { Real statistics }
-
+    /// <summary> Model to be optimized </summary>
     Model: TMod;
 
-    SaveParList: TStringList;
+    constructor Create;
+    destructor Destroy; override;
 
-    Bestparms: Tparmspecs;
+    /// <summary> Removes all parameters and results. </summary>
+    procedure Clear;
 
-    constructor create; virtual;
-    procedure set_model(Model: TMod); virtual;
-    procedure Optimize; virtual;
-    function obj_func(Parms: Tparmspecs): real;
-    procedure randomize;
-    procedure generation;
-    procedure initpop;
-    procedure initialize;
-    procedure writechrom(var out: text; chrom: chromosome; lchrom: integer);
-    procedure statistics(popsize: integer;
-      var max, avg, min, sumfitness: real;
-      var pop: Tpopulation); { Calculate population statistics }
+    /// <summary> Adds a parameter, named SubModel.Parameter, with its permitted range. </summary>
+    procedure AddParameter(const FullName: string; const AMin, AMax: Double);
 
-    // procedure calc_objective; virtual;
-  published
-    property P_Popsize: integer read popsize write popsize;
-    property P_lchrom: integer read lchrom write lchrom;
-    property p_maxgen: integer read maxgen write maxgen;
-    property p_pmutation: real read pmutation write pmutation;
-    property p_pcross: real read pcross write pcross;
-    property scaling: boolean read f_scaling write f_scaling;
-    property Cmult: real read fmultiple write fmultiple;
+    /// <summary> Runs the optimization and one final simulation with the best values, which
+    /// writes the usual output files. Afterwards the parameters have their previous values. </summary>
+    procedure Optimize;
 
+    /// <summary> Modelling efficiency (Nash and Sutcliffe) for a sum of squares: 1 is a perfect
+    /// agreement, 0 is as good as the mean of each data series. </summary>
+    function Efficiency(const ASumOfSquares: Double): Double;
+
+    /// <summary> Settings and results of the genetic algorithm </summary>
+    property Optimizer: TGeneticOptimizer read FOptimizer;
+    /// <summary> Text report of the last optimization </summary>
+    property Report: TStringList read FReport;
+    /// <summary> Number of measured values used </summary>
+    property NData: Integer read FNData;
+    /// <summary> Called after each generation </summary>
+    property OnGeneration: TProc<Integer> read FOnGeneration write FOnGeneration;
   end;
 
   TFormGAOpt = class(TForm)
@@ -154,12 +65,10 @@ type
     Memo1: TMemo;
     TabSheetOptparams: TTabSheet;
     Labelpopulationsize: TLabel;
-    Labelchromosomelength: TLabel;
     Labelmaxgenerations: TLabel;
     Labelcrossoverprobability: TLabel;
     Labelmutationprobability: TLabel;
     IntEditPopSize: TIntEdit;
-    IntEditChromLength: TIntEdit;
     IntEditMaxGen: TIntEdit;
     FloatEditCrossProb: TFloatEdit;
     FloatEditMutProb: TFloatEdit;
@@ -196,11 +105,7 @@ type
 
     procedure Button1Click(Sender: TObject);
     procedure FormCreate(Sender: TObject);
-    procedure IntEditPopSizeExit(Sender: TObject);
-    procedure IntEditMaxGenExit(Sender: TObject);
-    procedure FloatEditCrossProbExit(Sender: TObject);
-    procedure FloatEditMutProbExit(Sender: TObject);
-    procedure InitParGrid;
+    procedure FormDestroy(Sender: TObject);
     procedure IncludeBtnParClick(Sender: TObject);
     procedure IncAllBtnParClick(Sender: TObject);
     procedure ExcludeBtnParClick(Sender: TObject);
@@ -218,865 +123,444 @@ type
     procedure FormGAActivate;
   private
     { Private-Deklarationen }
+    BestSeries, MedianSeries: TFastLineSeries;
+    ParSeries: TArray<TFastLineSeries>;
+    function GridNumber(Column, Row: Integer): Double;
+    procedure WriteGridHeader;
+    procedure SelectDataSeries;
+    procedure PrepareCharts;
+    procedure ShowGeneration(Generation: Integer);
   public
     { Public-Deklarationen }
-    SGA: TSGA;
+    SGA: TModelOptimizer;
 
   end;
 
 var
 
   FormGAOpt: TFormGAOpt;
-  MaxSeries, AvSeries, MinSeries: TFastLIneSeries;
-  ParSeriesArr: array[1..maxparms] of TFastLineSeries;
-
-  rep: textfile;
 
 implementation
 
 {$R *.DFM}
 
 uses
-  math, UMeasValue;
+  math;
 
-procedure TSGA.set_model(Model: TMod);
-
-var
-  i: integer;
-  NewPar: TPar;
-begin
-  Model := model;
-  for I := 0 to model.SelParList.Count - 1 do begin
-    NewPar := TPar(Model.SelParList.objects[i]);
-    Parlist.add(Newpar);
-    // For negative values 10 * V is the lower bound.
-    Newpar.max := math.max(0.1 * Newpar.V, 10 * Newpar.V);
-    NewPar.min := math.min(0.1 * Newpar.V, 10 * Newpar.V);
-  end;
-end;
-
-procedure TSGA.writechrom(var out: text; chrom: chromosome; lchrom: integer);
-{ Write a chromosome as a string of 1's (true's) and 0's (false's) }
-var
-  j: integer;
-begin
-  for j := lchrom downto 1 do
-    if chrom[j] then write(out, '1')
-    else write(out, '0');
-end;
-
-procedure TSGA.report(gen: integer);
-{ Write the population report }
 const
-  linelength = 132;
-var
-  i, j: integer;
+  ReportFileName = 'GA_report.txt';
+  // columns of the parameter table
+  ColName = 0;
+  ColUnits = 1;
+  ColValue = 2;
+  ColMin = 3;
+  ColMax = 4;
+  ColBest = 5;
+
+{ TModelOptimizer }
+
+constructor TModelOptimizer.Create;
 begin
-  for i := 1 to linelength do
-    write(rep, '-');
-  writeln(rep);
-  for i := 1 to 50 do
-    write(rep, ' ');
-  writeln(rep, 'Population Report');
-  for i := 1 to 23 do
-    write(rep, ' ');
-  write(rep, 'Generation ', gen - 1: 2);
-  for i := 1 to 57 do
-    write(rep, ' ');
-  writeln(rep, 'Generation ', gen: 2);
-  writeln(rep);
-  write(rep,
-    ' #                string                    x             y            fitness');
-  write(rep, '            #  parents xsite');
-  writeln(rep,
-    '               string                    x             y            fitness');
-  for i := 1 to linelength do
-    write(rep, '-');
-  writeln(rep);
-  for j := 1 to popsize do begin
-    write(rep, j: 2, ')  ');
-     { Old string }
-    with oldpop[j] do begin
-      writechrom(rep, chrom, lchrom);
-      write(rep, ' ', parm[1].value: 10: 2, ' ', parm[2].value: 10: 2, ' ',
-        fitness: 6: 4, '      |');
+  inherited Create;
+  FReport := TStringList.Create;
+  FOptimizer := TGeneticOptimizer.Create(RunModel);
+  FOptimizer.OnGeneration := ReportGeneration;
+end;
+
+destructor TModelOptimizer.Destroy;
+begin
+  FOptimizer.Free;
+  FReport.Free;
+  inherited;
+end;
+
+procedure TModelOptimizer.Clear;
+begin
+  FOptimizer.ClearParameters;
+  FParNames := nil;
+  FReport.Clear;
+end;
+
+function TModelOptimizer.FindParameter(const FullName: string): TPar;
+var
+  SubModName: string;
+  Success: Boolean;
+begin
+  Model.GetParameter(FullName, Result, SubModName, Success);
+  if not Success then
+    raise EArgumentException.CreateFmt('Parameter %s not found', [FullName]);
+end;
+
+procedure TModelOptimizer.AddParameter(const FullName: string; const AMin, AMax: Double);
+begin
+  FOptimizer.AddParameter(FullName, AMin, AMax, FindParameter(FullName).v);
+  FParNames := FParNames + [FullName];
+end;
+
+function TModelOptimizer.Weight(MeasValue: TMeasValue): Double;
+var
+  StdError: Double;
+begin
+  // same weights as in the Marquardt optimization
+  case Model.LMOptions.WeightOptions of
+    OptDefaultWeight:
+      StdError := MeasValue.meas * Model.LMOptions.DefaultError;
+    OptMeasErrorWeight:
+      StdError := MeasValue.err;
+  else
+    StdError := 1;
+  end;
+  if StdError = 0 then
+    raise EInvalidOperation.Create('The measured values have no error values. ' +
+      'Please select another weight option');
+  Result := 1 / Sqr(StdError);
+end;
+
+function TModelOptimizer.SumOfSquares: Double;
+var
+  i, j, k, n: Integer;
+  SubMod: TSubmodel;
+  Series: TMeasList;
+  Value: TMeasValue;
+  SumWeights, SumValues, SumSquares, w: Double;
+begin
+  Result := 0;
+  FNData := 0;
+  FReferenceSum := 0;
+  for i := 0 to Model.SubModStrList.Count - 1 do
+  begin
+    SubMod := Model.SubModel[i];
+    if not SubMod.SomethingMeasured then
+      Continue;
+    for j := 0 to SubMod.DataList.Count - 1 do
+    begin
+      Series := TMeasList(SubMod.DataList.Objects[j]);
+      if not Series.SelForOpt then
+        Continue;
+      SumWeights := 0;
+      SumValues := 0;
+      SumSquares := 0;
+      n := 0;
+      for k := 0 to Series.Count - 1 do
+      begin
+        Value := TMeasValue(Series.Items[k]);
+        // Source is only set for values compared with a simulated value. Simulated values of
+        // zero are included, otherwise such results would look better than they are.
+        if Value.Source = '' then
+          Continue;
+        w := Weight(Value);
+        Result := Result + w * Sqr(Value.sim - Value.meas);
+        SumWeights := SumWeights + w;
+        SumValues := SumValues + w * Value.meas;
+        SumSquares := SumSquares + w * Sqr(Value.meas);
+        Inc(n);
+      end;
+      if n > 0 then
+        FReferenceSum := FReferenceSum + SumSquares - Sqr(SumValues) / SumWeights;
+      Inc(FNData, n);
     end;
-   { New string }
-    with newpop[j] do begin
-      write(rep, '    ', j: 2, ') (', parent1: 2, ',', parent2: 2, ')   ',
-        xsite: 2, '   ');
-      writechrom(rep, chrom, lchrom);
-      writeln(rep, ' ', parm[1].value: 10: 2, ' ', parm[2].value: 10: 2, ' ',
-        fitness: 6: 4);
-    end;
-  end;
-  for i := 1 to linelength do
-    write(rep, '-');
-  writeln(rep);
- { Generation statistics and accumulated values }
-  writeln(rep, ' Note: Generation ', gen: 2, ' & Accumulated Statistics: '
-    , ' max=', maxfit: 6: 4, ',  min=', minfit: 6: 4, ',  avg=', avgfit: 6: 4,
-      ',  sum='
-    , sumfitness: 6: 4, ',  nmutation=', nmutation, ',  ncross= ', ncross);
-  write(rep, 'Best Parameters: ');
-  for i := 1 to nparms do
-    write(rep, 'Par # ', i, ' ', Bestparms[i].value: 10: 4, '  ');
-  writeln(rep);
-
-  MaxSeries.AddXY(gen, maxfit);
-  AvSeries.AddXY(gen, avgfit);
-  MinSeries.AddXY(gen, minfit);
-  for i := 1 to nparms do
-    ParSeriesArr[i].AddXY(gen, BestParms[i].value);
-
-  FormGAopt.chart1.Repaint;
-  FormGAopt.Chart1.Show;
- //MaxSeries.AddXY(gen,max);
-
-  for i := 1 to linelength do
-    write(rep, '-');
-  writeln(rep);
-  writeln(rep);
-  writeln(rep);
-  writeln(rep);
- //closefile(rep);
-end;
-
-function tsga.decode(chrom: chromosome; lbits: integer): real;
-{ Decode string as unsigned binary integer - true=1, false=0 }
-var
-  j: integer;
-  accum, powerof2: real;
-begin
-  accum := 0.0;
-  powerof2 := 1;
-  for j := 1 to lbits do begin
-    if chrom[j] then accum := accum + powerof2;
-    powerof2 := powerof2 * 2;
-  end;
-  decode := accum;
-end;
-
-procedure tsga.extract_parm(var chromfrom, chromto: chromosome;
-  var jposition, lchrom, lparm: integer);
-{ Extract a substring from a full string }
-var
-  j, jtarget: integer;
-begin
-  j := 1;
-  jtarget := jposition + lparm - 1;
-  if jtarget > lchrom then jtarget := lchrom; { Clamp if excessive }
-  while (jposition <= jtarget) do begin
-    chromto[j] := chromfrom[jposition];
-    jposition := jposition + 1;
-    j := j + 1;
   end;
 end;
 
-function map_parm(x, maxparm, minparm, fullscale: real): real;
-{ Map an unsigned binary integer to range [minparm,maxparm] }
-begin
-  map_parm := minparm + (maxparm - minparm) / fullscale * x
-end;
-
-procedure tsga.decode_parms(var nparms, lchrom: integer;
-  var chrom: chromosome;
-  var parms: Tparmspecs);
-var
-  j, jposition: integer;
-  chromtemp: chromosome; { Temporary string buffer }
-begin
-  j := 1; { Parameter counter }
-  jposition := 1; { String position counter }
-  repeat
-    with parms[j] do if lparm > 0 then begin
-        extract_parm(chrom, chromtemp, jposition, lchrom, lparm);
-        parms[j].value := map_parm(decode(chromtemp, lparm {, range}),
-          maxparm, minparm, power(2.0, lparm) - 1.0);
-      end else value := 0.0;
-    j := j + 1;
-  until j > nparms;
-end;
-
-procedure page(var out: text);
-{ Issue form feed to device or file }
-begin
-  write(out, chr(12)) end;
-
-procedure repchar(var out: text; ch: char; repcount: integer);
-{ Repeatedly write a character to an output device }
-var
-  j: integer;
-begin
-  for j := 1 to repcount do write(out, ch) end;
-
-procedure skip(var out: text; skipcount: integer);
-{ Skip skipcount lines on device out }
-var
-  j: integer;
-begin
-  for j := 1 to skipcount do writeln(out) end;
-
-{ random.apb: contains random number generator and related utilities
-              including advance_random, warmup_random, random, randomize,
-              flip, rnd }
-
-{ Global variables - Don't use these names in other code }
-var
-  oldrand: array[1..55] of real; { Array of 55 random numbers }
-  jrand: integer; { current random }
-
-procedure advance_random;
-{ Create next batch of 55 random numbers }
-var
-  j1: integer;
-  new_random: real;
-begin
-  for j1 := 1 to 24 do begin
-    new_random := oldrand[j1] - oldrand[j1 + 31];
-    if (new_random < 0.0) then new_random := new_random + 1.0;
-    oldrand[j1] := new_random;
-  end;
-  for j1 := 25 to 55 do begin
-    new_random := oldrand[j1] - oldrand[j1 - 24];
-    if (new_random < 0.0) then new_random := new_random + 1.0;
-    oldrand[j1] := new_random;
-  end;
-end;
-
-procedure warmup_random(random_seed: real);
-{ Get random off and runnin }
-var
-  j1, ii: integer;
-  new_random, prev_random: real;
-begin
-  oldrand[55] := random_seed;
-  new_random := 1.0e-9;
-  prev_random := random_seed;
-  for j1 := 1 to 54 do begin
-    ii := 21 * j1 mod 55;
-    oldrand[ii] := new_random;
-    new_random := prev_random - new_random;
-    if (new_random < 0.0) then new_random := new_random + 1.0;
-    prev_random := oldrand[ii]
-  end;
-  advance_random; advance_random; advance_random;
-  jrand := 0;
-end;
-
-function random: real;
-{ Fetch a single random number between 0.0 and 1.0 - Subtractive Method }
-{ See Knuth, D. (1969), v. 2 for details                                }
-begin
-  jrand := jrand + 1;
-  if (jrand > 55) then begin
-    jrand := 1; advance_random end;
-  random := oldrand[jrand];
-end;
-
-function flip(probability: real): boolean;
-{ Flip a biased coin - true if heads }
-begin
-  if probability = 1.0 then flip := true
-  else flip := (random <= probability);
-end;
-
-function rnd(low, high: integer): integer;
-{ Pick a random integer between low and high }
-var
-  i: integer;
-begin
-  if low >= high then i := low
-  else begin
-    i := trunc(random * (high - low + 1) + low);
-    if i > high then i := high;
-  end;
-  rnd := i;
-end;
-
-procedure Tsga.randomize;
-{ Get seed number for random and start it up }
-//var randomseed:real;
-begin
- {repeat
-  write('Enter seed random number (0.0..1.0) > '); readln(randomseed);
- until (randomseed>0) and (randomseed<1.0);}
-  warmup_random(random());
-end;
-
-function Tsga.obj_func(Parms: Tparmspecs): real;
+function TModelOptimizer.RunModel(const Values: TArray<Double>): Double;
 var
   i: Integer;
-  ActPar: TPar;
-  subModName: string;
-  success: boolean;
-  SaveContOutput : TContoutput;
+  Pars: TArray<TPar>;
 begin
-  for i := 1 to nparms do begin {Beginn Schleife über Parameter }
-    ActPar := Tpar(Model.SelParList.Objects[i - 1]);
-      {Umkopieren der Parameterwerte
-                                                       auf Hilfsobjekt}
-    parSave[i] := ActPar; { Umschreiben in Sicherungsarray}
-    model.GetParameter(ActPar.name, ActPar, Submodname, success);
-
-    ActPar.v := Parms[i].value;
-    model.ParamInifile.WriteFloat(Submodname, ActPar.name, ActPar.V);
-    Tpar(Model.SelParList.Objects[i - 1]).v := ActPar.v;
-      {Änderung des Modellparameters }
+  SetLength(Pars, Length(FParNames));
+  for i := 0 to High(FParNames) do
+  begin
+    Pars[i] := FindParameter(FParNames[i]);
+    // SelForOpt keeps the model from reading the value from the parameter file
+    Pars[i].SelForOpt := True;
+    Pars[i].v := Values[i];
   end;
 
-  SaveContOutput := model.OptContOutput;
-  model.SuppressContOutput := true;
+  Model.f_GlobalOutput := nil;
   try
-    Model.run; { Modelldurchlauf mit geändertem Parameter }
+    Model.run;
+    Result := SumOfSquares;
+  except
+    on E: Exception do
+    begin
+      // the interrupted run left this file open, which would stop the next run
+      FreeAndNil(Model.f_GlobalOutput);
+      // a combination of parameter values for which the model cannot be calculated
+      if E is EMathError then
+        Exit(TGeneticOptimizer.FailedCost);
+      raise;
+    end;
+  end;
+
+  for i := 0 to High(FParNames) do
+    if FindParameter(FParNames[i]) <> Pars[i] then
+      raise EInvalidOperation.CreateFmt('Parameter %s cannot be optimized, ' +
+        'because its submodel creates it again in each run', [FParNames[i]]);
+  if FNData = 0 then
+    raise EInvalidOperation.Create('The selected data series have no measured values ' +
+      'within the simulated period');
+end;
+
+function TModelOptimizer.Efficiency(const ASumOfSquares: Double): Double;
+begin
+  if FReferenceSum > 0 then
+    Result := 1 - ASumOfSquares / FReferenceSum
+  else
+    Result := 0;
+end;
+
+procedure TModelOptimizer.ReportGeneration(Generation: Integer);
+var
+  Line: string;
+  Value: Double;
+begin
+  Line := Format('%10d %14.6g %14.6g %10.4f', [Generation, FOptimizer.BestCost,
+    FOptimizer.MedianCost, Efficiency(FOptimizer.BestCost)]);
+  for Value in FOptimizer.BestValues do
+    Line := Line + Format(' %14.6g', [Value]);
+  FReport.Add(Line);
+  if Assigned(FOnGeneration) then
+    FOnGeneration(Generation);
+end;
+
+procedure TModelOptimizer.Optimize;
+var
+  i: Integer;
+  Pars: TArray<TPar>;
+  SavedValues: TArray<Double>;
+  SavedSelection: TArray<Boolean>;
+  SavedOutput: TContOutput;
+  SavedSuppress, SavedWriteRes: Boolean;
+  Line: string;
+begin
+  SetLength(Pars, Length(FParNames));
+  SetLength(SavedValues, Length(FParNames));
+  SetLength(SavedSelection, Length(FParNames));
+  for i := 0 to High(FParNames) do
+  begin
+    Pars[i] := FindParameter(FParNames[i]);
+    SavedValues[i] := Pars[i].v;
+    SavedSelection[i] := Pars[i].SelForOpt;
+  end;
+  SavedOutput := Model.OptContOutput;
+  SavedSuppress := Model.SuppressContOutput;
+  SavedWriteRes := Model.WriteResIni;
+
+  FReport.Clear;
+  FReport.Add('Parameter estimation with a genetic algorithm');
+  FReport.Add('');
+  FReport.Add(Format('Population size        %d', [FOptimizer.PopulationSize]));
+  FReport.Add(Format('Generations            %d', [FOptimizer.Generations]));
+  FReport.Add(Format('Crossover probability  %g', [FOptimizer.CrossoverRate]));
+  FReport.Add(Format('Mutation probability   %g', [FOptimizer.MutationRate]));
+  FReport.Add('');
+  Line := Format('%10s %14s %14s %10s', ['Generation', 'Best SumSqr', 'Median SumSqr',
+    'Efficiency']);
+  for i := 0 to High(FParNames) do
+    Line := Line + Format(' %14s', [FParNames[i]]);
+  FReport.Add(Line);
+
+  try
+    Model.SuppressContOutput := True;
+    Model.WriteResIni := False;
+    FOptimizer.Run;
+    if FOptimizer.BestCost >= TGeneticOptimizer.FailedCost then
+      raise EInvalidOperation.Create('No simulation with valid results. ' +
+        'Please check the limits of the parameters');
+    // final run with the best values and the output selected by the user
+    Model.SuppressContOutput := SavedSuppress;
+    Model.WriteResIni := SavedWriteRes;
+    RunModel(FOptimizer.BestValues);
   finally
-    model.SuppressContOutput := false;
-  end;
-  model.CalcChiSq;
-  model.allmeasval.LeastSquares;
-     //Obj_func := power(max(0,model.AllMeasVal.ModellingEfficiency),1);
-  Obj_func := power(model.AllMeasVal.r2, 10);
-  Model.OptContOutput := SaveContOutput;
-
-   {Zurücksetzen der alten Parameter}
-  for i := 1 to nparms do begin
-    ActPar := Tpar(Model.SelParList.Objects[i - 1]);
-    ActPar.v := Parsave[i].v;
-    model.ParamInifile.WriteFloat(Submodname, ActPar.name, ActPar.v);
-  end;
-
-//    value :=  (200-sqr(parms[1].value)+30*parms[1].value-sqr(parms[2].value)+60*parms[2].value);
-//    obj_func := math.max(0.0,value);
-
-end;
-
-procedure TSGA.statistics(popsize: integer;
-  var max, avg, min, sumfitness: real;
-  var pop: Tpopulation);
-{ Calculate population statistics }
-var
-  j, k: integer;
-begin
- { Initialize }
-  sumfitness := pop[1].fitness;
-  min := pop[1].fitness;
-  max := pop[1].fitness;
-  for k := 1 to nparms do
-    Bestparms[k].value := pop[1].parm[k].value;
- { Loop for max, min, sumfitness }
-  for j := 2 to popsize do with pop[j] do begin
-      sumfitness := sumfitness + fitness; { Accumulate fitness sum }
-      if fitness > max then begin
-        max := fitness; { New max }
-        for k := 1 to nparms do
-          Bestparms[k].value := parm[k].value;
-      end;
-      if fitness < min then min := fitness; { New min }
-    end;
- { Calculate average }
-  avg := sumfitness / popsize;
-end;
-
-{ 3-operators: Reproduction (select), Crossover (crossover),
-               & Mutation (mutation)                        }
-
-function tsga.select(popsize: integer; sumfitness: real;
-  var pop: TPopulation): integer;
-{ Select a single individual via roulette wheel selection }
-var
-  rand, partsum: real; { Random point on wheel, partial sum }
-  j: integer; { population index }
-begin
-  partsum := 0.0; j := 0; { Zero out counter and accumulator }
-  rand := random * sumfitness; { Wheel point calc. uses random number [0,1] }
-  repeat { Find wheel slot }
-    j := j + 1;
-    partsum := partsum + pop[j].fitness;
-  until (partsum >= rand) or (j = popsize);
- { Return individual number }
-  select := j;
-end;
-
-function tsga.mutation(alleleval: allele; pmutation: real;
-  var nmutation: integer): allele;
-{ Mutate an allele w/ pmutation, count number of mutations }
-var
-  mutate: boolean;
-begin
-  mutate := flip(pmutation); { Flip the biased coin }
-  if mutate then begin
-    nmutation := nmutation + 1;
-    mutation := not alleleval; { Change bit value }
-  end else
-    mutation := alleleval; { No change }
-end;
-
-procedure tsga.crossover(var parent1, parent2, child1, child2: chromosome;
-  var lchrom, ncross, nmutation, jcross: integer;
-  var pcross, pmutation: real);
-{ Cross 2 parent strings, place in 2 child strings }
-var
-  j: integer;
-begin
-  if flip(pcross) then begin { Do crossover with p(cross) }
-    jcross := rnd(1, lchrom - 1); { Cross between 1 and l-1 }
-    ncross := ncross + 1; { Increment crossover counter }
-  end else { Otherwise set cross site to force mutation }
-    jcross := lchrom;
- { 1st exchange, 1 to 1 and 2 to 2 }
-  for j := 1 to jcross do begin
-    child1[j] := mutation(parent1[j], pmutation, nmutation);
-    child2[j] := mutation(parent2[j], pmutation, nmutation);
-  end;
- { 2nd exchange, 1 to 2 and 2 to 1 ]
- if jcross<>lchrom then   { Skip if cross site is lchrom--no crossover }
-  for j := jcross + 1 to lchrom do begin
-    child1[j] := mutation(parent2[j], pmutation, nmutation);
-    child2[j] := mutation(parent1[j], pmutation, nmutation);
-  end;
-end;
-
-procedure TSGA.generation;
-{ Create a new generation through select, crossover, and mutation }
-{ Note: generation assumes an even-numbered popsize               }
-var
-  minvalue: real;
-  j, mate1, mate2, jcross: integer;
-begin
-  minvalue := oldpop[1].fitness;
-  for j := 2 to popsize do with oldpop[j] do
-      if fitness < minvalue then minvalue := fitness;
-  if MinValue <= 0 then begin
-    for j := 1 to PopSize do
-      oldpop[j].fitness := oldpop[j].fitness + abs(minvalue);
-  end;
-  Statistics(popsize, maxfit, avgfit, minfit, sumfitness, oldpop);
-
-  j := 1;
-  repeat { select, crossover, and mutation until newpop is filled }
-    mate1 := select(popsize, sumfitness, oldpop); { pick pair of mates }
-    mate2 := select(popsize, sumfitness, oldpop);
-  { Crossover and mutation - mutation embedded within crossover }
-    crossover(oldpop[mate1].chrom, oldpop[mate2].chrom,
-      newpop[j].chrom, newpop[j + 1].chrom,
-      lchrom, ncross, nmutation, jcross, pcross, pmutation);
-  { Decode string, evaluate fitness, & record parentage date on both children }
-    with newpop[j] do begin
-    //x := decode(chrom, lchrom, Range);
-    //objective := objfunc(x);
-    //fitness := objfunc(x);
-      decode_parms(nparms, lchrom, chrom, parm);
-      Objective := obj_func(parm);
-      FormGAopt.mathimage1.Canvas.Pen.Width := 8;
-      FormGAopt.mathimage1.Canvas.pen.Color := clred;
-      FormGAopt.MathImage1.d3DrawPoint(parm[1].value, parm[2].value, objective);
-    //FormGAopt.MathImage1.d3Moveto(parm[1].value, parm[2].value, objective);
-    //FormGAopt.mathimage1.d3DrawLineto(0.99*parm[1].value, 0.99*parm[2].value, 0.99*objective);
-      fitness := objective;
-      parent1 := mate1;
-      parent2 := mate2;
-      xsite := jcross;
-    end;
-    with newpop[j + 1] do begin
-//    x := decode(chrom, lchrom{, range});
-//    objective := objfunc(x);
-//    fitness := objfunc(x);
-      decode_parms(nparms, lchrom, chrom, parm);
-      Objective := obj_func(parm);
-      fitness := objective;
-      parent1 := mate1;
-      parent2 := mate2;
-      xsite := jcross;
-    end;
-  { Increment population index }
-    j := j + 2;
-  until j > popsize
-end;
-
-procedure tsga.prescale(umax, uavg, umin: real; var a, b: real);
-{ Calculate scaling coefficients for linear scaling }
-
-const
-  fmultiple = 2.0; { Fitness multiple is 2 }
-
-var
-  delta: real; { Divisor }
-
-begin
-  if umin > (fmultiple * uavg - umax) / (fmultiple - 1.0) { Non-negative test }
-    then begin { Normal Scaling }
-    delta := umax - uavg;
-    a := (fmultiple - 1.0) * uavg / delta;
-    b := uavg * (umax - fmultiple * uavg) / delta;
-  end else begin { Scale as much as possible }
-    delta := uavg - umin;
-    if delta <> 0.0 then begin
-      a := uavg / delta;
-      b := -umin * uavg / delta;
-    end else begin
-      a := 1;
-      b := 0;
-    end;
-
-  end;
-end;
-
-function tsga.scale(u, a, b: real): real;
-{ Scale an objective function value }
-begin
-  scale := a * u + b
-end;
-
-procedure tsga.scalepop(popsize: integer; var maxfit, avgfit, minfit,
-  sumfitness: real;
-  var pop: TPopulation);
-{ Scale entire population }
-var
-  j: integer;
-  a, b: real; { slope & intercept for linear equation }
-
-begin
-  if Minfit < 0 then
-    for j := 1 to popsize do
-      pop[j].objective := Pop[j].objective + abs(minfit);
-  minfit := 0.0;
-
-  prescale(maxfit, avgfit, minfit, a, b);
-    { Get slope and intercept for function }
-  sumfitness := 0.0;
-  for j := 1 to popsize do with pop[j] do begin
-      fitness := scale(objective, a, b);
-      sumfitness := sumfitness + fitness;
-    end;
-end;
-
-procedure TSGA.initdata;
-{ Interactive data inquiry and setup }
-begin
-  writeln(rep, '--------------------------------');
-  writeln(rep, 'A Simple Genetic Algorithm - SGA');
-  writeln(rep, ' (c) David Edward Goldberg 1986');
-  writeln(rep, '     All Rights Reserved       ');
-  writeln(rep, '--------------------------------');
-  randomize;
-  nmutation := 0;
-  ncross := 0;
-end;
-
-procedure TSGA.initreport;
-{ Initial report }
-begin
-  writeln(rep, '----------------------------------------------------');
-  writeln(rep, '|     A Simple Genetic Algorithm - SGA - v1.0      |');
-  writeln(rep, '|      (c)    David Edward Goldberg 1986           |');
-  writeln(rep, '|             All Rights Reserved                  |');
-  writeln(rep, '----------------------------------------------------');
-  writeln(rep);
-  writeln(rep);
-  writeln(rep, '     SGA Parameters');
-  writeln(rep, '     --------------');
-  writeln(rep);
-  writeln(rep, '   Population size (popsize)          =   ', popsize);
-  writeln(rep, '   Chromosome length (lchrom)         =   ', lchrom);
-  writeln(rep, '   Maximum # of generation (maxgen)   =   ', maxgen);
-  writeln(rep, '   Crossover probability (pcross)     = ', pcross);
-  writeln(rep, '   Mutation  probability (pmutation)  = ', pmutation);
-  writeln(rep);
-  writeln(rep);
-  writeln(rep);
-  writeln(rep, '     Initial Generation Statistics');
-  writeln(rep, '     -----------------------------');
-  writeln(rep);
-  writeln(rep, '   Initial population maximum fitness = ', maxfit);
-  writeln(rep, '   Initial population average fitness = ', avgfit);
-  writeln(rep, '   Initial population minimum fitness = ', minfit);
-  writeln(rep, '   Initial population sum of fitness  = ', sumfitness);
-end;
-
-procedure TSGA.initpop;
-{ Initialize a population at random }
-var
-  j, j1, k: integer;
-begin
-  for j := 1 to popsize do with oldpop[j] do begin
-      for j1 := 1 to lchrom do
-        chrom[j1] := flip(0.5); { A fair coin toss }
-//   x := decode(chrom,lchrom{, range}); { Decode the string }
-//   fitness := objfunc(x);     { Evaluate inital fitness }
-      for k := 1 to nparms do begin
-        parm[k] := Bestparms[k];
-        NewPop[j].parm[k] := Bestparms[k];
-      end;
-      decode_parms(nparms, lchrom, chrom, parm);
-      Objective := obj_func(parm);
-      fitness := objective;
-
-      parent1 := 0; parent2 := 0; xsite := 0; { Initialize printout vars }
-    end;
-end;
-
-procedure TSGA.initialize;
-{ Initialization Coordinator }
-begin
-  randomize;
-  initdata;
-  initpop;
-  statistics(popsize, maxfit, avgfit, minfit, sumfitness, oldpop);
-  scalepop(popsize, maxfit, avgfit, minfit, sumfitness, newpop);
-  initreport;
-end;
-
-procedure TSGA.Optimize;
-var
-  i: integer;
-begin { Main program }
-  assignfile(rep, rep_fn);
-  rewrite(rep);
-  gen := 0; { Set things up }
-  initialize;
-  repeat { Main iterative loop }
-    gen := gen + 1;
-    generation;
-    statistics(popsize, maxfit, avgfit, minfit, sumfitness, newpop);
-    report(gen);
-    scalepop(popsize, maxfit, avgfit, minfit, sumfitness, newpop);
-
-    oldpop := newpop; { advance the generation }
-  until (gen >= maxgen);
-  closefile(rep);
-  for I := 1 to self.nparms do
-    FormGAopt.AdvStringGridParams.cells[6, i] :=
-      floattostrf(self.BestParms[i].value, ffgeneral, 6, 2);
-  FormGAopt.Memo1.Lines.LoadFromFile(rep_fn);
-
-end; { End main program }
-
-procedure TFormGAOpt.Button1Click(Sender: TObject);
-
-var
-  I, j, k, index: Integer;
-  ParName, submodname, DataSeriesName: string;
-  SubMod: TSubModel;
-  Par: TPar;
-  DataSeries: TMeasList;
-  StartTime,
-    EndTime,
-    Timeelapsed: TDateTime;
-begin
-  self.PageControl1.ActivePage := TabsheetFitness;
-  sga.lchrom := 0;
-
-  sga.NParms := self.DstListPar.Items.Count;
-
-  for I := 1 to sga.NParms do begin
-    sga.BestParms[i].lparm := StrtoInt(AdvStringGridParams.cells[5, i]);
-    sga.BestParms[i].maxparm := StrtoFloat(AdvStringGridParams.cells[4, i]);
-    sga.Bestparms[i].minparm := StrtoFloat(AdvStringGridParams.cells[3, i]);
-    sga.Bestparms[i].value := StrtoFloat(AdvStringGridParams.cells[2, i]);
-    sga.BestParms[i].name := AdvStringGridParams.cells[0, i];
-    sga.lchrom := sga.Lchrom + sga.Bestparms[i].lparm;
-  end;
-
-  for i := 1 to sga.nparms do begin
-    ParSeriesArr[i] := TFastLineSeries.Create(chartParms);
-    ParSeriesArr[i].ParentChart := chartParms;
-  end;
-
-  self.mathimage1.d3DrawAxes('par1', 'par1', 'fitness', 5, 5, 5, 0, 0, 0, true);
-  with AdvStringGridParams do begin
-  Cells[0, 0] := 'Name';
-  Cells[1, 0] := 'Units';
-  Cells[2, 0] := 'value';
-  Cells[3, 0] := 'Min';
-  Cells[4, 0] := 'Max';
-  Cells[5, 0] := 'ChromLength';
-  end;
-
-  MaxSeries.Clear;
-  AvSeries.clear;
-  MinSeries.clear;
-  for i := 1 to sga.nparms do
-    parSeriesarr[i].clear;
-
-  Screen.Cursor := CrHourGlass;
-  case ComboBoxWeightOption.ItemIndex of
-    0: sga.Model.LMOptions.WeightOptions := OptNoWeight;
-    1: sga.Model.LMOptions.WeightOptions := OptDefaultWeight;
-    2: sga.Model.LMOptions.WeightOptions := OptMeasErrorWeight;
-  end;
-
-  sga.Model.SelParList.Clear;
-
-  for I := 0 to DstListPar.Items.Count - 1 do begin
-    ParName := DstListPar.items[i];
-    SubModName := Parname;
-    ParName := copy(ParName, pos('.', ParName) + 1, length(ParName) - pos('.',
-      ParName)); // Delete Submodelname from string
-    SubModName := copy(SubModName, 1, pos('.', SubModname) - 1);
-      // Delete Parname from string
-
-    index := sga.model.submodstrlist.indexof(submodname);
-    SubMod := TsubModel(sga.Model.subModStrList.objects[index]);
-    index := subMod.ParStrList.IndexOf(ParName);
-    if index <> -1 then begin
-      Par := TPar(SubMod.ParStrList.objects[index]);
-      Par.SelForOpt := true;
-      sga.model.SelParList.AddObject(Parname, Par);
+    Model.SuppressContOutput := SavedSuppress;
+    Model.WriteResIni := SavedWriteRes;
+    Model.OptContOutput := SavedOutput;
+    for i := 0 to High(Pars) do
+    begin
+      Pars[i].v := SavedValues[i];
+      Pars[i].SelForOpt := SavedSelection[i];
     end;
   end;
 
-  sga.Model.AllMeasVal.Clear;
-  for j := 0 to sga.model.SubModStrList.count - 1 do begin
-    SubMod := TsubModel(sga.Model.subModStrList.objects[j]);
-    if SubMOd.SomethingMeasured then begin
-      for k := 0 to SubMod.DataList.count - 1 do begin
-        DataSeries := TMeasList(SubMod.DataList.objects[k]);
-        DataSeries.SelForOpt := false;
-      end;
-    end;
-  end;
-
-  for I := 0 to DstListData.Items.Count - 1 do begin
-    DataSeriesName := DstListData.items[i];
-    for j := 0 to sga.model.SubModStrList.count - 1 do begin
-      SubMod := TsubModel(sga.Model.subModStrList.objects[j]);
-      if SubMOd.SomethingMeasured then begin
-        index := subMod.DataList.IndexOf(DataSeriesName);
-        if index <> -1 then begin
-          DataSeries := TMeasList(SubMod.DataList.objects[index]);
-          DataSeries.SelForOpt := true;
-        end;
-      end;
-    end;
-  end;
-
-  if (DstListPar.Items.Count > 0) and (DstListData.Items.Count > 0) then begin
-    StartTime := Time;
-    Statusbar1.Panels[0].text := 'Optimization running !';
-    Statusbar1.Update;
-
-    sga.Optimize;
-
-//    Model.MarquardOptimization;
-//    update_StringGrid('reg.dat');
-    EndTime := Time;
-    TimeElapsed := EndTime - StartTime;
-    Statusbar1.Panels[1].text := 'Opt.Time : ' + TimeTostr(Timeelapsed);
-
-    for i := 0 to sga.model.SelParList.count - 1 do begin
-      Par := TPar(sga.model.selparlist.objects[i]);
-      self.AdvStringGridParams.cells[0, i + 1] := Par.name;
-      self.AdvStringGridParams.cells[1, i + 1] := Par.Units;
-      self.AdvStringGridParams.cells[2, i + 1] := FloatToStr(Par.V);
-    end;
-    Statusbar1.Panels[0].text := 'Optimization completed';
-    Statusbar1.Update;
-  end else begin
-    if DstListPar.Items.Count = 0 then ShowMessage('No parameters selected !');
-    if DstListData.Items.Count = 0 then ShowMessage('No Data selected !');
-  end;
-  Screen.Cursor := CrDefault;
-
+  FReport.Add('');
+  FReport.Add(Format('Simulations: %d, measured values: %d', [FOptimizer.Evaluations, FNData]));
 end;
 
-constructor TSGA.create;
-
-begin
-  inherited create;
-  ParList := TList.Create;
-  Popsize := 30;
-  lchrom := 30;
-  maxgen := 100;
-  pcross := 6e-1;
-  pmutation := 3.33e-2;
-end;
+{ TFormGAOpt }
 
 procedure TFormGAOpt.FormCreate(Sender: TObject);
+begin
+  SGA := TModelOptimizer.Create;
+  SGA.OnGeneration := ShowGeneration;
+
+  BestSeries := TFastLineSeries.Create(Self);
+  BestSeries.ParentChart := Chart1;
+  BestSeries.Title := 'Best';
+  MedianSeries := TFastLineSeries.Create(Self);
+  MedianSeries.ParentChart := Chart1;
+  MedianSeries.Title := 'Median';
+
+  IntEditPopSize.Value := 60;
+  IntEditMaxGen.Value := 50;
+  FloatEditCrossProb.Text := FloatToStr(SGA.Optimizer.CrossoverRate);
+  FloatEditMutProb.Text := FloatToStr(SGA.Optimizer.MutationRate);
+  WriteGridHeader;
+end;
+
+procedure TFormGAOpt.FormDestroy(Sender: TObject);
+begin
+  FreeAndNil(SGA);
+end;
+
+function TFormGAOpt.GridNumber(Column, Row: Integer): Double;
+begin
+  Result := StrToFloat(AdvStringGridParams.Cells[Column, Row]);
+end;
+
+procedure TFormGAOpt.WriteGridHeader;
+begin
+  with AdvStringGridParams do
+  begin
+    Cells[ColName, 0] := 'Name';
+    Cells[ColUnits, 0] := 'Units';
+    Cells[ColValue, 0] := 'Value';
+    Cells[ColMin, 0] := 'Min';
+    Cells[ColMax, 0] := 'Max';
+    Cells[ColBest, 0] := 'Best';
+  end;
+end;
+
+procedure TFormGAOpt.SelectDataSeries;
 var
-  i: integer;
+  i, j: Integer;
+  SubMod: TSubmodel;
 begin
-  SGA := TSGA.create;
-  sga.Popsize := 100;
-  //lchrom  := 60;
-  sga.maxgen := 30;
-  sga.pcross := 3e-1;
-  sga.pmutation := 3.33e-2;
-
-  MaxSeries := TFastLineSeries.Create(chart1);
-  MaxSeries.Title := 'Max.';
-  MaxSeries.ParentChart := chart1;
-  AvSeries := TFastLineSeries.Create(chart1);
-  AvSeries.ParentChart := chart1;
-  AvSeries.title := 'Av.';
-  MinSeries := TFastLineSeries.create(chart1);
-  MinSeries.ParentChart := chart1;
-  MinSeries.title := 'min';
-  for i := 1 to sga.nparms do begin
-    ParSeriesArr[i] := TFastLineSeries.Create(chartParms);
-    ParSeriesArr[i].ParentChart := chartParms;
+  for i := 0 to SGA.Model.SubModStrList.Count - 1 do
+  begin
+    SubMod := SGA.Model.SubModel[i];
+    for j := 0 to SubMod.DataList.Count - 1 do
+      TMeasList(SubMod.DataList.Objects[j]).SelForOpt :=
+        DstListData.Items.IndexOf(SubMod.Name + '.' + SubMod.DataList[j]) >= 0;
   end;
-  self.IntEditPopSize.Text := InttoStr(sga.PopSize);
-  Self.IntEditMaxGen.Text := IntToStr(sga.Maxgen);
-  self.FloatEditCrossProb.text := floattoStr(sga.pcross);
-  self.FloatEditMutProb.text := floattostr(sga.pmutation);
-  self.MathImage1.d3DrawFullWorldBox;
-
-  self.mathimage1.d3DrawAxes('par1', 'par1', 'fitness', 5, 5, 5, 0, 0, 0, true);
-  with AdvStringGridParams do begin
-  Cells[0, 0] := 'Name';
-  Cells[1, 0] := 'Units';
-  Cells[2, 0] := 'value';
-  Cells[3, 0] := 'Min';
-  Cells[4, 0] := 'Max';
-  Cells[5, 0] := 'ChromLength';
-  Cells[6, 0] := 'NewVal';
-  end;
-
 end;
 
-procedure TFormGaOpt.InitPargrid;
-
+procedure TFormGAOpt.PrepareCharts;
 var
-  par: TPar;
-  I: integer;
+  i: Integer;
 begin
+  BestSeries.Clear;
+  MedianSeries.Clear;
+  for i := 0 to High(ParSeries) do
+    ParSeries[i].Free;
+  SetLength(ParSeries, DstListPar.Items.Count);
+  for i := 0 to High(ParSeries) do
+  begin
+    ParSeries[i] := TFastLineSeries.Create(Self);
+    ParSeries[i].ParentChart := ChartParms;
+    ParSeries[i].Title := DstListPar.Items[i];
+  end;
+  MathImage1.Clear;
+  if DstListPar.Items.Count < 2 then
+    Exit;
+  // the first two parameters within their limits and the efficiency from -1 to 1
+  MathImage1.d3AspectRatio := False;
+  MathImage1.d3SetWorld(GridNumber(ColMin, 1), GridNumber(ColMin, 2), -1,
+    GridNumber(ColMax, 1), GridNumber(ColMax, 2), 1);
+  MathImage1.Canvas.Pen.Color := clBlack;
+  MathImage1.d3DrawAxes(DstListPar.Items[0], DstListPar.Items[1], 'efficiency',
+    5, 5, 5, 0, 0, 0, True);
+end;
 
-  if sga.Model <> nil then begin
-    for I := 0 to sga.Parlist.count - 1 do begin
-      Par := sga.ParList.items[i];
-      with AdvStringGridParams do begin
-     Cells[0, i + 1] := Par.Name;
-      Cells[1, i + 1] := Par.Units;
-      Cells[2, i + 1] := floattoStr(Par.v);
-      Cells[3, i + 1] := FloattoStr(Par.min);
-      Cells[4, i + 1] := FloatToStr(Par.max);
-      Cells[5, i + 1] := '30';
+procedure TFormGAOpt.ShowGeneration(Generation: Integer);
+var
+  i, X, Y: Integer;
+  Values: TArray<Double>;
 
-    end;
-    end;
-
+  function PlotValue(const SumOfSquares: Double): Double;
+  begin
+    // very poor results would hide the differences between the good ones
+    Result := Max(-1, SGA.Efficiency(SumOfSquares));
   end;
 
+begin
+  Values := SGA.Optimizer.BestValues;
+  BestSeries.AddXY(Generation, PlotValue(SGA.Optimizer.BestCost));
+  MedianSeries.AddXY(Generation, PlotValue(SGA.Optimizer.MedianCost));
+  for i := 0 to High(Values) do
+    ParSeries[i].AddXY(Generation, Values[i]);
+  if Length(Values) >= 2 then
+  begin
+    MathImage1.d3Window(Values[0], Values[1], PlotValue(SGA.Optimizer.BestCost), X, Y);
+    MathImage1.Canvas.Pen.Color := clRed;
+    MathImage1.Canvas.Ellipse(X - 4, Y - 4, X + 5, Y + 5);
+  end;
+  Chart1.Repaint;
+  StatusBar1.Panels[0].Text := Format('Generation %d of %d, best efficiency %.4f',
+    [Generation, SGA.Optimizer.Generations, SGA.Efficiency(SGA.Optimizer.BestCost)]);
+  StatusBar1.Update;
 end;
 
-procedure TFormGAOpt.IntEditPopSizeExit(Sender: TObject);
+procedure TFormGAOpt.Button1Click(Sender: TObject);
+var
+  i: Integer;
+  StartTime: TDateTime;
+  Best: TArray<Double>;
 begin
-  sga.Popsize := IntEditPopsize.Value;
-end;
+  if DstListPar.Items.Count = 0 then
+  begin
+    ShowMessage('No parameters selected !');
+    Exit;
+  end;
+  if DstListData.Items.Count = 0 then
+  begin
+    ShowMessage('No Data selected !');
+    Exit;
+  end;
 
-procedure TFormGAOpt.IntEditMaxGenExit(Sender: TObject);
-begin
-  sga.MaxGen := IntEditMaxGen.Value;
-end;
+  StatusBar1.Panels[0].Text := '';
+  StatusBar1.Panels[1].Text := '';
+  SGA.Clear;
+  SGA.Optimizer.PopulationSize := IntEditPopSize.Value;
+  SGA.Optimizer.Generations := IntEditMaxGen.Value;
+  SGA.Optimizer.CrossoverRate := FloatEditCrossProb.Value;
+  SGA.Optimizer.MutationRate := FloatEditMutProb.Value;
+  if ComboBoxWeightOption.ItemIndex >= 0 then
+    SGA.Model.LMOptions.WeightOptions := TWeightOptions(ComboBoxWeightOption.ItemIndex);
+  for i := 0 to DstListPar.Items.Count - 1 do
+  begin
+    AdvStringGridParams.Cells[ColBest, i + 1] := '';
+    SGA.AddParameter(DstListPar.Items[i],
+      GridNumber(ColMin, i + 1), GridNumber(ColMax, i + 1));
+  end;
+  SelectDataSeries;
+  PrepareCharts;
 
-procedure TFormGAOpt.FloatEditCrossProbExit(Sender: TObject);
-begin
-  sga.Pcross := FloatEditCrossProb.Value;
-end;
+  PageControl1.ActivePage := TabsheetFitness;
+  StartTime := Now;
+  Button1.Enabled := False;
+  Screen.Cursor := crHourGlass;
+  try
+    try
+      SGA.Optimize;
+    except
+      StatusBar1.Panels[0].Text := 'Optimization stopped by an error';
+      raise;
+    end;
+    StatusBar1.Panels[0].Text := Format('Optimization completed, efficiency %.4f',
+      [SGA.Efficiency(SGA.Optimizer.BestCost)]);
+    StatusBar1.Panels[1].Text := 'Opt.Time : ' + TimeToStr(Now - StartTime);
+  finally
+    Screen.Cursor := crDefault;
+    Button1.Enabled := True;
+  end;
 
-procedure TFormGAOpt.FloatEditMutProbExit(Sender: TObject);
-begin
-  sga.pmutation := floatEditMutProb.value;
+  Best := SGA.Optimizer.BestValues;
+  for i := 0 to High(Best) do
+    AdvStringGridParams.Cells[ColBest, i + 1] := FloatToStrF(Best[i], ffGeneral, 8, 2);
+  Memo1.Lines.Assign(SGA.Report);
+  if DirectoryExists(SGA.Model.GM_OutPutPath) then
+    SGA.Report.SaveToFile(IncludeTrailingPathDelimiter(SGA.Model.GM_OutPutPath) +
+      ReportFileName);
 end;
 
 procedure TFormGAOpt.IncludeBtnParClick(Sender: TObject);
@@ -1196,43 +680,31 @@ begin
 end;
 
 procedure TFormGAOpt.UpdateParaValueListBox;
-
 var
-  i, index: integer;
-  ParName, SubModName: string;
-  SubMod: TSubModel;
+  i: Integer;
+  SubModName: string;
+  Success: Boolean;
   Par: TPar;
-
 begin
-//  ListBoxParaValues.Clear;
-  with AdvStringGridParams do begin
-  rowcount := DstListPar.Items.Count + 1;
-
-  for I := 0 to DstListPar.Items.Count - 1 do begin
-    ParName := DstListPar.items[i];
-    SubModName := DstListPar.items[i];
-    ParName := copy(ParName, pos('.', Parname) + 1, length(Parname) - pos('.',
-      Parname)); // Delete Submodelname from string
-    SubModName := copy(SubModName, 1, pos('.', SubModname) - 1);
-      // Delete Parname from string
-    index := sga.model.submodstrlist.indexof(submodname);
-    SubMod := TsubModel(sga.Model.subModStrList.objects[index]);
-    index := subMod.ParStrList.IndexOf(ParName);
-    if index <> -1 then begin
-      Par := TPar(SubMod.ParStrList.objects[index]);
-      cells[0, i + 1] := Par.name;
-      cells[1, i + 1] := Par.Units;
-      cells[2, i + 1] := FloatToStrF(Par.V, ffgeneral, 5, 2);
-      cells[3, i + 1] := FloatToStrf(Par.V / 5, ffgeneral, 5, 2);
-      cells[4, i + 1] := FloatToStrf(Par.V * 5, ffgeneral, 5, 2);
-      cells[5, i + 1] := FloatToStr(30);
-
-//      ListBoxParaValues.Items.add(FloatToStrF(Par.v, ffgeneral, 6,2));
+  with AdvStringGridParams do
+  begin
+    RowCount := Max(2, DstListPar.Items.Count + 1);
+    for i := ColName to ColBest do
+      Cells[i, 1] := '';
+    for i := 0 to DstListPar.Items.Count - 1 do
+    begin
+      SGA.Model.GetParameter(DstListPar.Items[i], Par, SubModName, Success);
+      if not Success then
+        Continue;
+      Cells[ColName, i + 1] := Par.Name;
+      Cells[ColUnits, i + 1] := Par.Units;
+      Cells[ColValue, i + 1] := FloatToStrF(Par.v, ffGeneral, 8, 2);
+      // Min and Max are proposals for the range, to be adapted by the user
+      Cells[ColMin, i + 1] := FloatToStrF(Min(Par.v / 5, Par.v * 5), ffGeneral, 5, 2);
+      Cells[ColMax, i + 1] := FloatToStrF(Max(Par.v / 5, Par.v * 5), ffGeneral, 5, 2);
+      Cells[ColBest, i + 1] := '';
     end;
   end;
-  end;
-//  ListBoxParaValues.Update;
-
 end;
 
 procedure TFormGAOpt.SetButtons;
@@ -1255,49 +727,26 @@ begin
 end;
 
 procedure TFormGAOpt.FormGAActivate;
-
 var
   i, j: Integer;
-  SubMod: TSubModel;
-  ActPar, SavePar: TPar;
-  ActSeries: TMeasList;
-
+  SubMod: TSubmodel;
 begin
-  sga.SaveParList := TStringList.create;
-
-  for I := 0 to sga.model.SelParList.Count - 1 do begin
-    ActPar := TPar(sga.model.SelParList.Objects[i]);
-    SavePar := TPar.create(ActPar.name, ActPar.u, ActPar.v, ActPar.error, '');
-    Savepar.SelForOpt := true;
-    ActPar.selforopt := true;
-    sga.SaveParList.AddObject(SavePar.name, SavePar);
-  end;
-
   SrcListPar.Clear;
-  SrcListData.clear;
-  DstListpar.clear;
-  DstListData.clear;
-//  ListBoxParaValues.clear;
-//  ListBoxOptimizedValues.clear;
-//  ListBoxOptimizedValues.Visible := false;
-//  LstBxStderror.clear;
-//  LstBxStderror.Visible := false;
+  SrcListData.Clear;
+  DstListPar.Clear;
+  DstListData.Clear;
+  ComboBoxWeightOption.ItemIndex := Ord(SGA.Model.LMOptions.WeightOptions);
 
-  for i := 0 to sga.Model.SubModStrList.Count - 1 do begin
-    SubMod := TSubModel(sga.Model.SubModStrList.Objects[i]);
-    for j := 0 to SubMod.ParStrList.count - 1 do begin
-      ActPar := TPar(SubMod.ParStrList.objects[j]);
-      SrcListPar.Items.add(SubMod.name + '.' + ActPar.name);
-    end;
-    if SubMod.DataList <> nil then begin
-      for j := 0 to SubMod.DataList.count - 1 do begin
-        ActSeries := TMeasList(SubMod.DataList.objects[j]);
-        SrcListData.Items.add(ActSeries.name);
-      end;
-    end;
+  for i := 0 to SGA.Model.SubModStrList.Count - 1 do
+  begin
+    SubMod := SGA.Model.SubModel[i];
+    for j := 0 to SubMod.ParStrList.Count - 1 do
+      SrcListPar.Items.Add(SubMod.Name + '.' + SubMod.ParStrList[j]);
+    for j := 0 to SubMod.DataList.Count - 1 do
+      SrcListData.Items.Add(SubMod.Name + '.' + SubMod.DataList[j]);
   end;
-//  update_StringGrid(model.reg_fn );
+  UpdateParaValueListBox;
+  SetButtons;
 end;
 
 end.
-
