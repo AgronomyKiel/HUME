@@ -249,8 +249,9 @@ begin
   for I := 0 to model.SelParList.Count - 1 do begin
     NewPar := TPar(Model.SelParList.objects[i]);
     Parlist.add(Newpar);
-    Newpar.max := 10 * Newpar.V;
-    NewPar.min := 0.1 * Newpar.V;
+    // For negative values 10 * V is the lower bound.
+    Newpar.max := math.max(0.1 * Newpar.V, 10 * Newpar.V);
+    NewPar.min := math.min(0.1 * Newpar.V, 10 * Newpar.V);
   end;
 end;
 
@@ -1043,8 +1044,8 @@ begin
      Cells[0, i + 1] := Par.Name;
       Cells[1, i + 1] := Par.Units;
       Cells[2, i + 1] := floattoStr(Par.v);
-      Cells[3, i + 1] := FloattoStr(Par.max);
-      Cells[4, i + 1] := FloatToStr(Par.min);
+      Cells[3, i + 1] := FloattoStr(Par.min);
+      Cells[4, i + 1] := FloatToStr(Par.max);
       Cells[5, i + 1] := '30';
 
     end;

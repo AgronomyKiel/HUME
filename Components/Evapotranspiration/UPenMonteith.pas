@@ -642,6 +642,11 @@ begin
 end;
 
 /// <summary> Initialization of the model </summary>
+/// <remarks>
+/// optCO2 alone switches the CO2 effect on or off. optExCO2 only selects the
+/// source of the CO2 concentration, so the external value is searched for only
+/// if the effect is switched on and the external source is selected.
+/// </remarks>
 procedure TPenMonteith.Init;
 begin
   inherited;
@@ -650,21 +655,9 @@ begin
   if uppercase(f_ra_Option.Option) = uppercase('ThomOliver') then
     f_ra_funct := ThomOliver;
 
-  if self.OptWithCO2.Option = 'WithCO2Effect' then
-    fCO2effect := true
-  else
-    fCO2effect := false;
-
-  if (OptExCO2.Option = 'externalCO2') then
-  begin
-    ExCO2pp.Search := true;
-    fCO2effect := true;
-  end
-  else
-  begin
-    ExCO2pp.Search := false;
-    fCO2effect := false;
-  end;
+  // TOption returns lowercase strings, therefore compare case-insensitively
+  fCO2effect := SameText(OptWithCO2.Option, 'WithCO2Effect');
+  ExCO2pp.Search := fCO2effect and SameText(OptExCO2.Option, 'externalCO2');
 end;
 
 /// <summary> Calculation of the variables in each time step </summary>
@@ -675,8 +668,13 @@ var
   delta, GlobRad_w_m2: real;
 
 begin
-  if (fCO2effect = true) and (OptExCO2.Option = 'internalCO2') then
-    CO2pp.v := CO2_ppm_f(GlobTime.v);
+  if fCO2effect then
+  begin
+    if SameText(OptExCO2.Option, 'internalCO2') then
+      CO2pp.v := CO2_ppm_f(GlobTime.v)
+    else
+      CO2pp.v := ExCO2pp.v;
+  end;
 
   if (frc0Opt = fromPlantModel) and IsPlantModelSet then
     rc0_Var.v := Plantmodel.rc0
@@ -684,6 +682,8 @@ begin
     rc0_Var.v := rc0.v;
   Calc_rc0(rc0_Var.v, CO2pp.v, CiThreshold.v, relRc0Inc_CO2.v, fCO2effect);
   rc.v := Calc_rc(rc0_Var.v, ExLAI.v);
+  // canopy resistance without CO2 effect, reference for the CO2 differences
+  rc_ambient.v := Calc_rc(rc0_ambient.v, ExLAI.v);
   Calc_ra;
   // calcuation of net radiation using empirical function
   // gefitted aus Tagesdaten gemessener net radiation (W/m2) zu Globalstahlung (W/m2)
@@ -978,6 +978,7 @@ end;
 /// The aerodynamic resistance function can be either Penman-Monteith or Thom-Oliver.
 /// The CO2 effect option can be either "NoCO2Effect" or "WithCO2Effect".
 /// The external CO2 option can be either "externalCO2" or "internalCO2".
+/// It selects the CO2 source and has no effect while optCO2 is "NoCO2Effect".
 /// </remarks>
 
 procedure TPenMonteith.CreateOptions;
@@ -993,7 +994,7 @@ begin
   OptWithCO2.OptionList.Add('NoCO2Effect');
   OptWithCO2.OptionList.Add('WithCO2Effect');
   OptCreate('optExCO2', 'externalCO2', OptExCO2,
-    'Option for using external supplied CO2 concentration in calculations');
+    'Source of the CO2 concentration if optCO2 is WithCO2Effect');
   OptExCO2.OptionList.Clear;
   OptExCO2.OptionList.Add('externalCO2');
   OptExCO2.OptionList.Add('internalCO2');
