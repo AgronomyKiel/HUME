@@ -76,9 +76,11 @@ The class TPenMonteith is derived from: `r paste(output$ancestor_names, collapse
 
 Evaporation of a plant canopy depends like dry matter production on the amount of intercepted radiant energy but also on the vapour pressure deficit of the ambient air. One of the most fundamental methods to calculate the evaporation rate of a closed plant canopy is the Penman-Monteith equation [@Monteith1973]:
 
-$$\lambda E=\frac{s{{R}_{n}}+{{\rho }_{a}}{{c}_{p}}\frac{{{e}_{s}}-{{e}_{a}}}{{{r}_{a}}}}{s+\gamma \left( 1+\frac{{{r}_{c}}}{{{r}_{a}}} \right)}$$ {#eq-PM} with evaporation E (kg^.^m^-2.^s^-1^), latent heat of vaporisation of water $\lambda$ (J^.^kg^-1^), net radiation $R_n$ (W^.^m^-2^), total resistance of the pathway between the evaporating sites and the bulk air r~a~ (s^.^m^-1^), the canopy resistance $r_c$ (s^.^m^-1^), the vapour pressure deficit between the evaporating sites and the bulk air e~s~-e~a~ (hPa), the slope of the vapour saturation curve s (hPa^.^K^-1^), the volumetric heat capacity of dry air $c_p$ (J^.^kg^-1^), the density of dry air $\rho_a$ (kg^.^m^-3^) and the psychrometer constant $\gamma$ (hPa^.^K^-1^).
+$$\lambda E=\frac{s{{R}_{n}}+{{\rho }_{a}}{{c}_{p}}\frac{{{e}_{s}}-{{e}_{a}}}{{{r}_{a}}}}{s+\gamma \left( 1+\frac{{{r}_{c}}}{{{r}_{a}}} \right)}$$ {#eq-PM} with evaporation E (kg^.^m^-2.^s^-1^), latent heat of vaporisation of water $\lambda$ (J^.^kg^-1^), net radiation $R_n$ (W^.^m^-2^), total resistance of the pathway between the evaporating sites and the bulk air r~a~ (s^.^m^-1^), the canopy resistance $r_c$ (s^.^m^-1^), the vapour pressure deficit between the evaporating sites and the bulk air e~s~-e~a~ (hPa), the slope of the vapour saturation curve s (hPa^.^K^-1^), the specific heat of air at constant pressure $c_p$ (J^.^kg^-1.^K^-1^), the density of dry air $\rho_a$ (kg^.^m^-3^) and the psychrometer constant $\gamma$ (hPa^.^K^-1^).
 
-In order to calculate the evaporation rate, the Penman-Monteith equation requires the net radiation, the vapor pressure deficit, the canopy resistance, the aerodynamic resistance.
+The component converts the result to mm^.^d^-1^ by dividing by $\lambda$ (2.477^.^10^6^ J^.^kg^-1^, the value for 10 °C) and multiplying by 86400 s^.^d^-1^. Negative results are set to zero.
+
+In order to calculate the evaporation rate, the Penman-Monteith equation requires the net radiation, the vapor pressure deficit, the canopy resistance and the aerodynamic resistance.
 
 The net radiation is the difference between the incoming shortwave radiation and the reflected shortwave radiation plus the incoming longwave radiation minus the outgoing longwave radiation and the soil heat flux. The vapour pressure deficit is the difference between the saturation vapour pressure and the actual vapour pressure. The canopy resistance is the resistance to water vapour transfer from the crop surface to the atmosphere. The aerodynamic resistance is the resistance to water vapour transfer from the leaf surface to the atmosphere.
 
@@ -86,13 +88,15 @@ The net radiation is the difference between the incoming shortwave radiation and
 
 The net radiation R~n~ \[W^.^m^-2^\] is computed from the global radiation, GR \[W^.^m^-2^\], using an empirical regression equation derived from measurements of global and net radiation over grass at the experimental field 'Ruthe' (@fig-NetRadhourly):
 
-$${{R}_{n}}=0.6494\cdot GR-18.417$$ {#eq-NetRad}
+$${{R}_{n}}=\max \left( 0,\; 0.6494\cdot GR-18.417 \right)$$ {#eq-NetRad}
+
+The regression was derived from hourly values, whereas the component applies it to the global radiation of the current time step, which is usually a daily mean.
 
 The FAO-56 method calculates the net radiation as the difference between the incoming shortwave radiation and the reflected shortwave radiation plus the incoming longwave radiation minus the outgoing longwave radiation and the soil heat flux (@Carmona2017, @AllenRGPereiraLSRaesDSmithM1998):
 
 $$R_n = (1 - \alpha) \cdot R_s + R_l - G$$ {#eq-NetRadFAO56}
 
-where $\alpha$ is the albedo, $R_s$ is the incoming shortwave radiation, $R_l$ is the incoming longwave radiation and $G$ is the soil heat flux. The albedo is the fraction of the incoming shortwave radiation that is reflected by the surface. The soil heat flux is the heat flux from the soil to the atmosphere. The soil heat flux is usually small compared to the other components of the net radiation and is often neglected.
+where $\alpha$ is the albedo, $R_s$ is the incoming shortwave radiation, $R_l$ is the net longwave radiation (incoming minus outgoing) and $G$ is the soil heat flux. The albedo is the fraction of the incoming shortwave radiation that is reflected by the surface. The soil heat flux is the heat flux from the soil to the atmosphere. The soil heat flux is usually small compared to the other components of the net radiation and is often neglected.
 
 The net energy flux leaving the earth's surface is, however, less than that emitted and given by the Stefan-Boltzmann law due to the absorption and downward radiation from the sky. Water vapour, clouds, carbon dioxide and dust are absorbers and emitters of longwave radiation. Their concentrations should be known when assessing the net outgoing flux. As humidity and cloudiness play an important role, the Stefan-Boltzmann law is corrected by these two factors when estimating - the net outgoing flux of longwave radiation. It is thereby assumed that the concentrations of the other absorbers are constant.
 
@@ -108,9 +112,11 @@ The FAO-56 method suggests a semi empirical approach for the calculation of the 
 
 $$R_{nl}=-\sigma\left[\frac{T^4_{max,K}+T^4_{min,K}}{2} \right] \left( a_1+b_1\sqrt{e_a} \right) \left( a_c \frac{R_s\downarrow}{R_{s0}\downarrow}+b_c \right)$$ {#eq-Rnl}
 
-where α = 0.23 is the surface albedo, σ is the Stefan-Boltzmann constant (5.67 × 10^−8^ W m^−2^ K^−4^) or 4.903 10^-9^ \[MJ m^-2^ K^-4^\] , T~max,K~ and T~min,K~ are the daily maximum and minimum air temperatures \[°K\] at screen height (2 m), respectively, e~a~ is the water vapor pressure (kPa), $R_{s \downarrow 0}$ is clear-sky solar radiation \[MJ m^−2^ d^-1^\], and a~1~, b~1~, a~c~, and b~c~ are calibration coefficients (dimensionless). An average of the maximum air temperature to the fourth power and the minimum air temperature to the fourth power is commonly used in the Stefan-Boltzmann equation for 24-hour time steps.The term $(a_l + b_l\cdot\sqrt{e_a})$ expresses the correction for air humidity, and will be smaller if the humidity increases. The effect of cloudiness is expressed by $(a_c\cdot (R_s↓/R_{s0}↓) + b_c)$. The term becomes smaller if the cloudiness increases and hence $R_s↓$ decreases (@AllenRGPereiraLSRaesDSmithM1998). For the application of the FAO Penman--Monteith method, values of a~1~ = 0.34, b~1~ = −0.14, a~c~ = 1.35, and b~c~ = −0.35 have been recommended (@AllenRGPereiraLSRaesDSmithM1998), using data from an arid climate for its calibration (Wright and Jensen 1972). However, if measurements of incoming and outgoing short and longwave radiation are available, calibration of these coefficients should be carried out for each climatic condition. For example, @JensenMEBurmanRDAllenRG1990 found the best results with a~c~ and b~c~ values of \[1.2, −0.2\], \[1.1, −0.1\], and \[1.0, 0.0\] for arid, semiarid, and humid areas, respectively (@Kjaersgaard2009).
+where α = 0.23 is the surface albedo, σ is the Stefan-Boltzmann constant (5.67 × 10^−8^ W m^−2^ K^−4^) or 4.903 10^-9^ \[MJ m^-2^ K^-4^ d^-1^\] , T~max,K~ and T~min,K~ are the daily maximum and minimum air temperatures \[°K\] at screen height (2 m), respectively, e~a~ is the water vapor pressure (kPa), $R_{s \downarrow 0}$ is clear-sky solar radiation \[MJ m^−2^ d^-1^\], and a~1~, b~1~, a~c~, and b~c~ are calibration coefficients (dimensionless). An average of the maximum air temperature to the fourth power and the minimum air temperature to the fourth power is commonly used in the Stefan-Boltzmann equation for 24-hour time steps.The term $(a_l + b_l\cdot\sqrt{e_a})$ expresses the correction for air humidity, and will be smaller if the humidity increases. The effect of cloudiness is expressed by $(a_c\cdot (R_s↓/R_{s0}↓) + b_c)$. The term becomes smaller if the cloudiness increases and hence $R_s↓$ decreases (@AllenRGPereiraLSRaesDSmithM1998). For the application of the FAO Penman--Monteith method, values of a~1~ = 0.34, b~1~ = −0.14, a~c~ = 1.35, and b~c~ = −0.35 have been recommended (@AllenRGPereiraLSRaesDSmithM1998), using data from an arid climate for its calibration (Wright and Jensen 1972). However, if measurements of incoming and outgoing short and longwave radiation are available, calibration of these coefficients should be carried out for each climatic condition. For example, @JensenMEBurmanRDAllenRG1990 found the best results with a~c~ and b~c~ values of \[1.2, −0.2\], \[1.1, −0.1\], and \[1.0, 0.0\] for arid, semiarid, and humid areas, respectively (@Kjaersgaard2009).
 
-The clear sky shortwave radiation is the shortwave radiation that would be received if the sky were clear. The clear sky shortwave radiation can be calculated from the solar constant, the solar declination, the solar hour angle and the extraterrestrial radiation.
+The clear sky shortwave radiation is the shortwave radiation that would be received if the sky were clear. FAO-56 estimates it from the extraterrestrial radiation $R_a$, which follows from the solar constant, the latitude and the day of the year, and the elevation z \[m\]:
+
+$$R_{s0} = \left( 0.75 + 2 \cdot 10^{-5} \cdot z \right) \cdot R_a$$ {#eq-Rs0}
 
 ```{r}
 #| label: fig-NetRadhourly
@@ -147,7 +153,7 @@ p
 
 ```
 
-The comparison of daily measured global radiation, and empirical regression equation derived from measurements of global and net radiation over grass at the experimental field 'Ruthe' together with the net radiation calculated by Eq. @eq-Rnl is shown in @fig-NetRadDaily. It is obvious that Eq. @eq-Rnl overestimates net radiation which is in line with the findings of @Kjaersgaard2009 for a site in Denmark.
+The comparison of daily measured global radiation, and empirical regression equation derived from measurements of global and net radiation over grass at the experimental field 'Ruthe' together with the net radiation calculated by @eq-Rnl is shown in @fig-NetRadDaily. It is obvious that @eq-Rnl overestimates net radiation which is in line with the findings of @Kjaersgaard2009 for a site in Denmark.
 
 For sake of simplicity, the empirical regression equation derived from measurements of global and net radiation over grass at the experimental field 'Ruthe' is used in the class TPenMonteith.
 
@@ -175,13 +181,15 @@ albedo <- 0.23 # Albedo of the surface (0.23 for grass) [-]
 
 
 RadWeather <- calcsolar(dfd$TAG, Latitude) 
-dfd$Rs0 <- RadWeather$angot.value
+Elevation <- 50 # Elevation [m], default value of the parameter Elev
+# clear-sky radiation from extraterrestrial radiation (FAO-56)
+dfd$Rs0 <- (0.75 + 2e-5 * Elevation) * RadWeather$angot.value
 dfd$es <- sat_vap_press_f(dfd$TMPM)
 dfd$ea <- dfd$LFrel / 100 * dfd$es
 
 
 # note the conversion of ea from hPa to kPa
-dfd$Rnl <- pmax(0, R_nl(dfd$TMPMX+Kelvin0, dfd$TMPMN+Kelvin0, dfd$ea/10, dfd$GLOBRAD, dfd$Rs0, sigma))
+dfd$Rnl <- pmax(0, R_nl(dfd$TMPMX+Kelvin0, dfd$TMPMN+Kelvin0, dfd$ea/10, pmin(dfd$GLOBRAD, dfd$Rs0), dfd$Rs0, sigma))
 
 #test <- R_nl(298.3, 19.1+Kelvin0, 2.1, 14.5, 18.5)
 
@@ -218,15 +226,17 @@ p
 
 The vapour pressure deficit is the difference between the saturation vapour pressure and the actual vapour pressure. The saturation vapour pressure is the maximum amount of water vapour that the air can hold at a given temperature. The actual vapour pressure can be calculated from the relative humidity and the saturation vapour pressure. The relative humidity is the ratio of the actual vapour pressure to the saturation vapour pressure. The vapour pressure deficit is the difference between the saturation vapour pressure and the actual vapour pressure. The vapour pressure deficit is a measure of the drying power of the air. The greater the vapour pressure deficit, the greater the drying power of the air.
 
-The saturation vapour pressure e~s~ in \[hPa\] can be calculated from the temperature \[°C\] using the Tetens-equation:
+The saturation vapour pressure e~s~ in \[hPa\] is calculated from the temperature \[°C\] using a Tetens-type equation:
 
-$$e_s = 6.1078 \cdot 10^{ \frac{7.5 \cdot T }{T + 237.3 } }$$ {#eq-esT}
+$$e_s = 6.11 \cdot e^{ \frac{17.4 \cdot T }{T + 239.0 } }$$ {#eq-esT}
 
 Please note the units used for e~s~ in TPenMonteith are for historical reasons in \[hPa\].
 
-The saturation deficit \[hPa\] then is calculated from the relative humidity as:
+The saturation deficit \[hPa\] is an external input of TPenMonteith (`Sat_def`). It can be calculated from the relative humidity as:
 
 $$e_{s}-e_{a} = e_s - \frac{RH}{100} \cdot e_s$$ {#eq-esRH}
+
+The component derives the actual vapour pressure (`VapPress`) by subtracting `Sat_def` from e~s~.
 
 ```{r}
 #| label: fig-VapourPressureDeficit
@@ -279,15 +289,18 @@ Note that the class TPenMonteith uses the pressure in \[hPa\] for historical rea
 
 ## CO_2 concentration
 
-The CO_2 concentration \[ppm\] can be supplied as an external variable or calculated from the date using a quadratic regression equation derived from measurements of CO_2 concentration at the Mauna Loa Observatory:
+The CO~2~ concentration \[ppm\] of the ambient air is only used if the option `optCO2` is set to `WithCO2Effect`. The option `optExCO2` then selects its source:
+
+- `externalCO2` (default): the value is taken from the external variable `ExCO2pp`, which has to be supplied by the weather file or another submodel.
+- `internalCO2`: the value is calculated from the year with @eq-CO2, a quadratic regression equation derived from measurements of CO~2~ concentration at the Mauna Loa Observatory.
 
 $$CO_2 = 45549.96 -47.00505 \cdot year + 0.01220744 \cdot year^2$$ {#eq-CO2}
 
-where Year is the year of the measurement.
+where $year$ is the calendar year of the simulated date.
 
 ## Density of dry air
 
-The density of dry air $\rho_a$ \[kg^.^m^-3^\] can be calculated from the pressure of the air \[hPa\], the temperature \[°C\] and the gas constant for dry air \[J^.^kg^-1.^K^-1^\] using the ideal gas law:
+The density of dry air $\rho_a$ \[kg^.^m^-3^\] is approximated as a linear function of temperature. The effect of air pressure on density is neglected:
 
 $$\rho_a = 1.2917 - 0.00434 \cdot T$$ {#eq-rhoa}
 
@@ -297,7 +310,7 @@ where $T$ is the temperature \[°C\].
 
 $$ \gamma =\frac{ \left( c_p \right)_{air} *  P }{ \lambda_v * MW_{ratio} }$$ {#eq-gamma}
 
-where $c_p$ is the specific heat of air at constant pressure \[J^.^kg^-1^.^K^-1\], $P$ is the pressure of the air \[hPa\], $\lambda$ is the latent heat of vaporisation of water \[J^.^kg^-1^\] and $MW_{ratio}$ is the ratio of the molecular weight of water to the molecular weight of dry air.
+where $c_p$ is the specific heat of air at constant pressure \[J^.^kg^-1.^K^-1^\], $P$ is the pressure of the air \[hPa\], $\lambda$ is the latent heat of vaporisation of water \[J^.^kg^-1^\] and $MW_{ratio}$ is the ratio of the molecular weight of water to the molecular weight of dry air.
 
 ```{r}
 #| label: CalcGamma
@@ -323,13 +336,13 @@ At an air pressure of 1013 hPa and a temperature of 10°C the psychrometer const
 
 ## Aerodynamic resistance
 
-The aerodynamic resistance depends on wind speed and the height of the vegetation. Under so called stable conditions (canopy temperature equals air temperature) a logarithmic wind profile can be found, i.e. wind speed is linearly related to the logarithm of the height. From the measurement height (z) the wind speed (u) decreases down to zero at a height z~0~ which can be found by linear extrapolation on the semi-logarithmic plot of height vs wind speed. The term z~0~ is also called the aerodynamic roughness length. It can be approximated by 0.13^.^h, where h is the crop height \[m\].
+The aerodynamic resistance depends on wind speed and the height of the vegetation. Under so called stable conditions (canopy temperature equals air temperature) a logarithmic wind profile can be found, i.e. wind speed is linearly related to the logarithm of the height. From the measurement height (z) the wind speed (u) decreases down to zero at a height z~0~ which can be found by linear extrapolation on the semi-logarithmic plot of height vs wind speed. The term z~0~ is also called the aerodynamic roughness length. It can be approximated by 0.13^.^h, where h is the crop height \[m\]. The component uses a minimum crop height of 0.05 m.
 
-@Monteith1990 are giving the following equation for r~a~ \[s^.^m^-1^\]:
+@Monteith1990 describe r~a~ \[s^.^m^-1^\] with a logarithmic wind profile. The component uses this approach with separate roughness lengths for momentum (z~0~) and for heat and vapour (0.2^.^z~0~):
 
-$${{r}_{a}}=\frac{1}{{{k}^{2}}u}\left( \ln {{\left( \frac{z}{{{z}_{0}}} \right)}^{2}} \right)$$ {#eq-ra}
+$${{r}_{a}}=\frac{\ln \left( \frac{z}{{{z}_{0}}} \right)\cdot \ln \left( \frac{z}{0.2\cdot {{z}_{0}}} \right)}{{{k}^{2}}\cdot u}$$ {#eq-ra}
 
-where $k$ is the von Karman constant (0.41) and u is the wind speed at height z.
+where $k$ is the von Karman constant (0.41) and u is the wind speed at the measurement height z (parameter `measure_height`, default 2 m). Wind speeds below 0.0001 m s^-1^ are set to this value. The zero plane displacement is not considered in this equation.
 
 It is always important to consider the measurement height of the wind speed. Wind speed is measured at different heights above ground even within a specific network.
 
@@ -337,11 +350,11 @@ This equation, however, has the problem that when wind speed gets very low, valu
 
 @Thom1977 suggested a semi-empirical approach for overcoming this problem:
 
-$${{\text{r}}_{\text{a}}}\text{=}\frac{\text{4.72 ln}{{\left( \frac{\text{z-d}}{{{\text{z}}_{\text{0}}}} \right)}^{\text{2}}}}{\text{1 + 0.54u}}$$ {#eq-ra2}
+$${{r}_{a}}=\frac{4.72\cdot {{\left[ \ln \left( \frac{z-d}{{{z}_{0}}} \right) \right]}^{2}}}{1+0.54\cdot u}$$ {#eq-ra2}
 
-where d is the zero plane displacement height, i.e. the height to which plant canopies increase the plane of zero wind speed. The displacement height is according to @Monteith1973 0.63^.^h, were h is the crop height \[m\].
+where d is the zero plane displacement height, i.e. the height to which plant canopies increase the plane of zero wind speed. The displacement height is according to @Monteith1973 0.63^.^h, where h is the crop height \[m\].
 
-Within the TPenMoneith class there is an option to calculate the aerodynamic resistance using either the Penman-Monteith equation or the Thom-Oliver equation.
+The option `ra_Option` selects the equation: `PenmanMonteith` (default) uses @eq-ra and `ThomOliver` uses @eq-ra2.
 
 ### FAO-56 method for aerodynamic resistance
 
@@ -357,9 +370,11 @@ The roughness length governing transfer of heat and vapour, zoh \[m\], can be ap
 
 $$z_{oh} = 0.1 z_{om}$$ {#eq-zohFAO56}
 
-Assuming a constant crop height of 0.12 m and a standardized height for wind speed, temperature and humidity at 2 m (z~m~ = z~h~ = 2 m), the aerodynamic resistance r~a~ \[s m^-1^\] for the grass reference surface becomes
+Assuming a constant crop height of 0.12 m and a standardized height for wind speed, temperature and humidity at 2 m (z~m~ = z~h~ = 2 m), the aerodynamic resistance r~a~ \[s m^-1^\] for the grass reference surface becomes a function of the wind speed u~2~ \[m s^-1^\]:
 
-$$r_a = \frac{4.72 \ln \left(\frac{2-0.12}{0.123 \cdot 0.12}\right)^2}{1+0.54 \cdot 1} \approx 70 [s \cdot m^{-1}]$$ {#eq-raFAO56}
+$$r_a = \frac{\ln \left(\frac{2-\frac{2}{3} \cdot 0.12}{0.123 \cdot 0.12}\right) \cdot \ln \left(\frac{2-\frac{2}{3} \cdot 0.12}{0.1 \cdot 0.123 \cdot 0.12}\right)}{0.41^2 \cdot u_2} \approx \frac{208}{u_2}$$ {#eq-raFAO56}
+
+The component uses this value only for the reference evapotranspiration `ET0`.
 
 ### Canopy resistance
 
@@ -369,8 +384,6 @@ $${{r}_{c}}\approx \frac{r_s}{LAI}$$ {#eq-rc}
 
 For higher values of leaf area index, however, additional leaves do not decrease the canopy resistance as the first leaves do, i.e. local increase of the vapour pressure of the air by existing leaves reduces the additional transpiration rate of additional leaves.
 
-The canopy resistance is then calculated as:
-
 We use an equation proposed by Stockle (personal communication) for the canopy resistance:
 
 $$rc =
@@ -378,8 +391,10 @@ $$rc =
     rc_0, & \text{if } LAI < 1.0 \\[8pt]
     \frac{rc_0}{LAI}, & \text{if } 1.0 \leq LAI < 2.0 \\[8pt]
     \frac{rc_0}{2} - \left(\frac{rc_0}{2} - \frac{rc_0}{3}\right) \cdot \frac{LAI - 2}{4}, & \text{if } 2.0 \leq LAI < 6.0 \\[8pt]
-    \frac{rc_0}{3}, & \text{if } rc \text{ remains undefined} \\[8pt]
+    \frac{rc_0}{3}, & \text{if } LAI \geq 6.0 \\[8pt]
 \end{cases}$$ {#eq-rc2}
+
+The result is limited to a minimum of 0.1 s m^-1^.
 
 For a well watered crop the value of $r_s$ is at around 50 $[s.m^{-1}]$. The resulting values of $r_c$ plotted against LAI look like shown in @fig-rc_f.
 
@@ -397,19 +412,21 @@ $$LAI = 24 \cdot h$$ {#eq-LAI_FAO56}
 
 where h is the crop height \[m\].
 
-By assuming a crop height of 0.12 m, the surface resistance, r~c~ \[s^.^m-1\^\^\], for the grass reference surface becomes @eq-rc_FAO56:
+By assuming a crop height of 0.12 m, the surface resistance, r~c~ \[s^.^m^-1^\], for the grass reference surface becomes:
 
 $$ r_c = \frac{100}{0.5 \cdot 24 \cdot 0.12} \approx 70 [s \cdot m^{-1}]$$ {#eq-rc_FAO56}
 
 #### CO2-effect on canopy resistance
 
-The relative difference of the CO2 concentration in the sub stomatal cavity, CO~2~pp, to the CO~2~ concentration in the ambient air, CO~2~a, is calculated as:
+The effect of CO~2~ on r~c0~ is only calculated if the option `optCO2` is set to `WithCO2Effect`. The default is `NoCO2Effect`. The relative difference between the CO~2~ concentration of the ambient air, `CO2pp` \[ppm\], and the reference concentration, `CiThreshold` \[ppm\], is calculated as:
 
-$$rel \Delta C_i = \frac{(CO_2pp- C_iThreshold)}{C_ithreshold}$$ {#eq-relDeltaCi}
+$$rel\Delta C = \frac{CO2pp - CiThreshold}{CiThreshold}$$ {#eq-relDeltaCi}
 
-The canopy resistance is then calculated as:
+The value of r~c0~ used in @eq-rc2 is then calculated as:
 
-$$rc_0 = Plant_rc0 \cdot \left(1+rel \Delta C_i \dot relR_{c0_{IncCO2}} \right )$$ {#eq-rc0Var}
+$$rc_0 = rc_{0,ambient} \cdot \left(1+rel\Delta C \cdot relRc0Inc_{CO2} \right)$$ {#eq-rc0Var}
+
+where $rc_{0,ambient}$ is the value without CO~2~ effect, taken from the parameter `rc0` or from a connected plant model. `CiThreshold` (default 380 ppm) is the concentration at which r~c0~ remains unchanged. Lower concentrations reduce r~c0~. `relRc0Inc_CO2` (default 0.3878) is the relative increase of r~c0~ per relative increase of the CO~2~ concentration. At 550 ppm, for example, r~c0~ increases by about 17%.
 
 ```{r}
 #| label: fig-rc_f
@@ -423,7 +440,7 @@ $$rc_0 = Plant_rc0 \cdot \left(1+rel \Delta C_i \dot relR_{c0_{IncCO2}} \right )
 #| fig-pos: h
 
 
-relRc0Inc_CO2 <- 0.25
+relRc0Inc_CO2 <- 0.3878 # default value of the parameter
 CiThreshold <- 380
 
 LAI <- seq(0, 6, 0.1)
@@ -459,37 +476,67 @@ m
 
 ```
 
-The component offers the option to import the r~c0~ value from a connected plant component. This is controlled by the option 'frc0Opt', which has to be set to 'fromPlantModel' in order to do so.
+The component offers the option to import the r~c0~ value from a connected plant component. This is controlled by the component property `Opt_rc0`, which has to be set to `fromPlantModel` in order to do so. With the default `fromParameter`, or if no plant component is connected, the parameter `rc0` is used.
 
-where Plant~rc0~ is the canopy resistance of the plant model, relR_c0Inc\_{CO2} is the relative increase of the canopy resistance per unit increase of the CO~2~ concentration in the sub stomatal cavity and C~i~Threshold is the CO~2~ concentration in the sub stomatal cavity at which the canopy resistance is increased by 50%.
+## Reference evapotranspiration
+
+The variable `ET0` is calculated from @eq-PM with the FAO-56 resistances for the grass reference surface, $r_a = 208/u$ and $r_c = 70$ s m^-1^. Wind speeds below 0.1 m s^-1^ are set to this value. The available energy is simplified to
+
+$$R_{n,ET0} = \left( 1 - 0.23 \right) \cdot GR$$ {#eq-RnET0}
+
+The net longwave radiation (@eq-Rnl) is not subtracted. `ET0` is therefore higher than the reference evapotranspiration according to the complete FAO-56 method whenever there is a net loss of longwave radiation.
 
 ## Dividing potential Evapotranspiration into components
 
-Potential evaporation is the sum potential transpiration, T~p~, potential evaporation, E~p~, and of interception evaporation, I:
+Potential evapotranspiration is the sum of potential transpiration, T~p~, potential evaporation, E~p~, and interception evaporation, I:
 
-$$E{{T}_{p}}={{T}_{p}}+{{E}_{p}}+I$$ {#eq-ETp} Interception evaporation kg.m-2.d-1 is assumed to take place from a storage pool, IP, (kg^.^m^-2^) situated on the surface of the canopy. The capacity of this storage pool, CIP, kg^.^m^-2^ is calculated from a specific interception capacity, SIC, (kg^.^m^2.^m^-2^) and the leaf area index LAI m^2.^m^-2^.
+$$E{{T}_{p}}={{T}_{p}}+{{E}_{p}}+I$$ {#eq-ETp}
+
+Interception evaporation kg.m-2.d-1 is assumed to take place from a storage pool, IP, (kg^.^m^-2^) situated on the surface of the canopy. The capacity of this storage pool, CIP, kg^.^m^-2^ is calculated from a specific interception capacity, SIC, (kg^.^m^-2^ per unit LAI, default 0.15) and the leaf area index LAI m^2.^m^-2^.
 
 $$CIP=SIC\cdot LAI$$ {#eq-CIP}
 
-Interception is the minimum of the sum of the maximum possible change of the interception pool and the precipitation rate, Pr, kg^.^m^-2.^d^-1^ and the potential Evapotranspiration:
+The canopy retains precipitation, Pr (kg^.^m^-2.^d^-1^), until the unused capacity of the storage pool, CIP-IP, is filled within the time step $\Delta t$ (d). The rate of storage, S (kg^.^m^-2.^d^-1^), is:
 
-$$I=\min \left( {}^{IP}/{}_{dt}+\min \left( \Pr ,\,CIP-IP \right),\,\,E{{T}_{p}} \right)$$ {#eq-Interceptionrate}
+$$S=\min \left( Pr,\,\max \left( 0,\,\frac{CIP-IP}{\Delta t} \right) \right)$$ {#eq-InterceptionStorage}
 
-The change of the storage pool is calculated from the minimum of the precipitation rate and the actual unused capacity of the precipitation pool, CIP-IP:
+Interception evaporation is limited by the stored water and by the part of the potential evapotranspiration that is not used for potential soil evaporation:
 
-$$\frac{dIP}{dt}=\min \left( \Pr ,\,CIP-IP \right)-I$$ {#eq-dIPdt}
+$$I=\min \left( \frac{IP}{\Delta t}+S,\,\,E{{T}_{p}}-{{E}_{p}} \right)$$ {#eq-Interceptionrate}
 
-The potential evaporation rate is determined by the fraction of radiation energy which is reaching the soil surface, R~ns~. This fraction can be calculated using a analogue of the Lambert-Beer law:
+The change of the storage pool is the difference between storage and evaporation:
 
-$${{R}_{ns}}={{R}_{n}}\cdot {{e}^{-{{k}_{G}}\cdot LAI}}$$ {#eq-Netradabsorbed}
+$$\frac{\Delta IP}{\Delta t}=S-I$$ {#eq-dIPdt}
 
-Were k~G~ is the extinction coefficient for global radiation, which has a default value of 0.5. It can be estimated from the extinction coefficient for photosynthetic active radiation by dividint it by 1.35.
+The precipitation reaching the soil surface (`NetRain`) is:
+
+$$NetRain=Pr-S$$ {#eq-NetRain}
+
+The potential evaporation rate is determined by the fraction of radiation energy which is reaching the soil surface, R~n,soil~. This fraction can be calculated using an analogue of the Lambert-Beer law:
+
+$${{R}_{n,soil}}={{R}_{n}}\cdot {{e}^{-{{k}_{G}}\cdot LAI}}$$ {#eq-Netradabsorbed}
+
+where k~G~ is the extinction coefficient for global radiation, which has a default value of 0.5. It can be estimated from the extinction coefficient for photosynthetic active radiation by dividing it by 1.35. The component property `Opt_Exk_Glob` selects whether k~G~ is taken from the parameter `exk_GlobRad` (`fromParameter`, default) or from a connected plant component (`fromPlantModel`).
 
 The potential evaporation then gets:
 
-$${{E}_{p}}=\left( E{{T}_{p}}-I \right)\cdot \frac{{{R}_{ns}}}{{{R}_{n}}}$$ {#eq-Ep}
+$${{E}_{p}}=E{{T}_{p}}\cdot \frac{{{R}_{n,soil}}}{{{R}_{n}}}=E{{T}_{p}}\cdot {{e}^{-{{k}_{G}}\cdot LAI}}$$ {#eq-Ep}
 
-Actual evaporation was determined from an empirical function using potential evaporation and the water potential in 10 cm depth as input parameters (@Beese1978). The potential transpiration is calculated as the remaining part of the potential evapo-transpiration after subtracting potential evaporation and interception and taking also into account an empirical crop resistance.
+The potential transpiration is the remaining part of the potential evapotranspiration after subtracting potential evaporation and interception. Negative values are set to zero:
+
+$${{T}_{p}}=\max \left( 0,\,E{{T}_{p}}-{{E}_{p}}-I \right)$$ {#eq-Tp}
+
+TPenMonteith only calculates potential rates. Actual evaporation and transpiration are not calculated in this component.
+
+## CO2-induced change of transpiration
+
+To quantify the CO~2~ effect, the component also calculates the potential rates with the canopy resistance without CO~2~ effect (`rc_ambient`). The results are the variables `pETP_ambient`, `PotEvap_ambient` and `PotTrans_ambient`. The same interception rate, I, is used in both cases. The absolute and relative differences are:
+
+$$CO2TransDiff={{T}_{p}}-{{T}_{p,ambient}}$$ {#eq-CO2TransDiff}
+
+$$relCO2TransDiff=\frac{CO2TransDiff}{{{T}_{p}}+I}$$ {#eq-relCO2TransDiff}
+
+Negative values indicate a reduction of transpiration by CO~2~. Both differences are zero if `optCO2` is set to `NoCO2Effect`. The relative difference is also set to zero if T~p~ is zero.
 
 # Submodel Objects
 
@@ -560,6 +607,18 @@ ShowSubmodelObjectTable(objects_externalvalue)
 ```
 
 ## Options
+
+The settings in @tbl-TPenMonteithSettings control the calculations of TPenMonteith. The first three are model options, which HUME converts to lowercase. The last two are properties of the Delphi component.
+
+| Setting | Values (default first) | Effect |
+|---------------|---------------------------|--------------------------------|
+| `ra_Option` | `PenmanMonteith`, `ThomOliver` | Equation for the aerodynamic resistance: @eq-ra or @eq-ra2 |
+| `optCO2` | `NoCO2Effect`, `WithCO2Effect` | Switches the CO~2~ effect on r~c0~ off or on (@eq-rc0Var) |
+| `optExCO2` | `externalCO2`, `internalCO2` | Source of the CO~2~ concentration: external variable `ExCO2pp` or @eq-CO2. No effect if `optCO2` is `NoCO2Effect` |
+| `Opt_rc0` | `fromParameter`, `fromPlantModel` | Source of r~c0~: parameter `rc0` or connected plant component |
+| `Opt_Exk_Glob` | `fromParameter`, `fromPlantModel` | Source of k~G~: parameter `exk_GlobRad` or connected plant component |
+
+: Settings that control the calculations of TPenMonteith {#tbl-TPenMonteithSettings}
 
 The selected inventory records `r nrow(objects_option)` options.
 
