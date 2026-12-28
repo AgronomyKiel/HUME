@@ -526,8 +526,12 @@ begin
   end;
 
   SaveContOutput := model.OptContOutput;
-  model.OptContOutput := NoContOutput;
-  Model.run; { Modelldurchlauf mit geändertem Parameter }
+  model.SuppressContOutput := true;
+  try
+    Model.run; { Modelldurchlauf mit geändertem Parameter }
+  finally
+    model.SuppressContOutput := false;
+  end;
   model.CalcChiSq;
   model.allmeasval.LeastSquares;
      //Obj_func := power(max(0,model.AllMeasVal.ModellingEfficiency),1);
