@@ -14,7 +14,6 @@ type
   private
 
   protected
-    procedure Set_GlobMod(value: TMod); override;
     procedure CreateAll; override;
 
   public
@@ -52,6 +51,8 @@ var
   error: boolean;
 
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TIrrigate);
   ExternVcreate('Rain', '[mm]', STateField, Rain);
   IrrigateTermine := TStringList.create;
@@ -78,14 +79,6 @@ const
 
 begin
   inherited create(AOwner);
-end;
-
-procedure TIrrigate.Set_GlobMod(value: TMod);
-
-begin
-  inherited Set_GlobMod(value);
-  CreateAll;
-
 end;
 
 procedure TIrrigate.Init(var GlobMod: TMod);

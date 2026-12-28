@@ -33,13 +33,10 @@ SoilNitrate : TExternV;
 
 SumFertN : TVar;
 
-constructor create(AOwner : Tcomponent); override;
-
 procedure Init(var GlobMod: TMod); Override;
 
 procedure CalcRates; override;
 
-procedure Set_GlobMod(value:TMod); override;
 procedure CreateAll; override;
 
 published
@@ -72,6 +69,8 @@ var
 
 
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TDuengVar);
 //  FConsideredLayers := 1;
   ExternVcreate('Nmin_1', '[kgN/ha]', STateField, SoilNitrate);
@@ -82,21 +81,6 @@ begin
   VarCreate('SumFertN', '[kgN.ha-1]',  0, false, SumFertN);
 
   DuengTermine := TStringlist.create;
-
-end;
-
-constructor TDuengVar.create(AOwner : TComponent);
-
-begin
-  inherited create(AOwner);
-  CreateAll;
-end;
-
-procedure TDuengVar.Set_GlobMod(value:TMod);
-
-begin
-  inherited Set_globMod(Value);
-  CreateAll;
 
 end;
 

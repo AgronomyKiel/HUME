@@ -87,13 +87,9 @@ DMFineRoot,         // Dry matter of fine roots (g/m2)
 
 SowingDate, HarvestDate : TexternV;
 
-constructor create( AOwner:TComponent); override;
-
 procedure Init(var GlobMod: Tmod); override;
 
 procedure CalcRates; override;
-
-procedure Set_GlobMod(value:TMod); override;
 
 published
 
@@ -246,6 +242,8 @@ var
   i : integer;
 
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TSimpleRootModDM_2);
 
   ParCreate('BaseTempRoots', '[°C]',0,TempSumRootBaseTemp);
@@ -310,24 +308,6 @@ begin
 
 end;
 
-constructor TSimpleRootModDM_2.create(AOwner:TComponent);
-var
-  i : integer;
-begin
-  inherited create(AOwner);
-//  fName_WL := '';
-  createAll;
-end;
-
-
-procedure TSimpleRootModDM_2.Set_GlobMod(value:TMod);
-var
-  i : integer;
-begin
-  inherited Set_GlobMod(Value);
-  createAll;
-
-end;
 
 Procedure TSimpleRootModDM_2.set_Name_WL(const Name_WL: string);
 

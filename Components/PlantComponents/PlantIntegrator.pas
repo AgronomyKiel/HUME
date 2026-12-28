@@ -56,6 +56,8 @@ var
   i, j: integer;
 
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TPlantIntegrator);
   VarCreate('LAI', '[-]', 0.0, false, LAI);
   VarCreate('PlantNDemand', '[gN.m-2.d-1]', 0.0, false, NUptake);
@@ -103,7 +105,6 @@ begin
   fNPlants := 2;
   fNLayers := 20;
   inherited create(AOwner);
-  createAll;
 end;
 
 procedure TPlantIntegrator.CalcRates;
