@@ -5,7 +5,8 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   UFORMMOD, ModLink, ExtCtrls, Menus, StdCtrls, ComCtrls, TeeProcs,
-  TeEngine, Chart, Buttons, Grids, AdvGrid, ToolWin, UMod, UGrowthCurve;
+  TeEngine, Chart, Buttons, Grids, AdvGrid, ToolWin, UMod, UGrowthCurve,
+  VclTee.TeeGDIPlus, System.ImageList, Vcl.ImgList, Vcl.WinXCtrls, BaseGrid;
 
 type
   TFormMod2 = class(TFormMod)
