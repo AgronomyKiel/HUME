@@ -278,6 +278,8 @@ begin
   Model.f_GlobalOutput := nil;
   try
     Model.run;
+    // a completed run has already freed this object
+    Model.f_GlobalOutput := nil;
     Result := SumOfSquares;
   except
     on E: Exception do

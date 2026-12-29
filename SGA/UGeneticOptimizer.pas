@@ -170,8 +170,17 @@ begin
 end;
 
 procedure TGeneticOptimizer.Evaluate(var Candidate: TCandidate);
+var
+  SavedRandSeed: Integer;
 begin
-  Candidate.Cost := FObjective(ValuesOf(Candidate));
+  // The objective function can use or reset the global random numbers as well. Without
+  // restoring them, all children could be created with the same random numbers.
+  SavedRandSeed := RandSeed;
+  try
+    Candidate.Cost := FObjective(ValuesOf(Candidate));
+  finally
+    RandSeed := SavedRandSeed;
+  end;
   Inc(FEvaluations);
   if IsNan(Candidate.Cost) or IsInfinite(Candidate.Cost) then
     Candidate.Cost := FailedCost;
