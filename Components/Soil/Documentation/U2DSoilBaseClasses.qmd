@@ -2,31 +2,33 @@
 title: "2-D raster ownership and migration"
 ---
 
-This page describes the structural migration of `U2DSoilBaseClasses.pas`. The nitrate methods formerly labelled `TSubmodRoot2DNitrate` now belong to `TRasterDataNO3`. The full unit compiles, but the coupled model still requires nitrate validation and water/nitrate coupling. A horizontal water-content diffusion method is now available on `TRasterDataH2O`.
+This page describes the raster and root classes built on `U2DSoilBaseClasses.pas` and how they were migrated to their present structure. The nitrate methods formerly labelled `TSubmodRoot2DNitrate` now belong to `TRasterDataNO3`; water transport belongs to `TRasterDataH2O` and `TSubmodRoot2DH2O`. The nitrate model inherits the water model but computes nitrate transport at fixed water content: nitrate validation and water/nitrate coupling are still open.
 
 ## Source units and component registration
 
-The transport classes are now split into two units:
+The 2-D classes are split into three units:
 
 | Unit | Classes |
 |----|----|
 | `U2DSoilBaseClasses.pas` | `TRasterData`, `TSubmodRootBase`, `TSubmodRoot2D`: shared geometry and root placement |
-| `USubModRootH2O.pas` | `TRasterDataH2O`, `TSubmodRoot2DWithWater`, `TSubmodRoot2DH2O`: water storage, diffusion and MFP uptake |
+| `USubmodRoot2DH2O.pas` | `TRasterDataH2O`, `TSubmodRoot2DH2O`: water storage, diffusion, gravity, drainage and MFP uptake |
 | `USubModRootNO3.pas` | `TRasterDataNO3`, `TSubmodRoot2DNO3`, `TSubmodRoot2DH2ONO3`: nitrate storage, transport and legacy combined-model compatibility |
 
-`TSubmodRoot2DWithWater` inherits from `TSubmodRoot2D` and owns the water raster. Both transport models inherit from this intermediate class. This avoids a circular unit dependency while keeping the nitrate model's water content fixed. Geometry and root placement remain in `TSubmodRoot2D`. Callers needing `getWaterRasterData` must use `TSubmodRoot2DWithWater` or one of its descendants. Add the appropriate transport unit to a caller's `uses` clause; the moved class names are unchanged.
+`TSubmodRoot2DH2O` inherits from `TSubmodRoot2D` and owns the water raster. `TSubmodRoot2DNO3` inherits from `TSubmodRoot2DH2O` and adds the nitrate raster. The unit dependency therefore runs in one direction, from nitrate to water to the shared base. Geometry and root placement remain in `TSubmodRoot2D`. Callers needing `getWaterRasterData` must use `TSubmodRoot2DH2O` or one of its descendants, and must add the appropriate transport unit to their `uses` clause. The former intermediate class `TSubmodRoot2DWithWater` and the former unit `USubModRootH2O` no longer exist; use `TSubmodRoot2DH2O` and `USubmodRoot2DH2O` instead.
 
-Both new units expose a `Register` procedure installing their respective transport submodel in the **Simulation** component category. Registration is omitted for `NONVISUAL` and console builds. `Diffusion1D2D.dpk` and its `.dproj` list both new units; dependency and output settings are unchanged. The combined compatibility class is not separately registered.
+Because of this inheritance, the nitrate models also register the water parameters, options and outputs, and their initialization builds the texture hydraulics. `TSubmodRoot2DNO3.CalcRates` does not call the inherited method, so water content stays at `IniTheta` and settings such as `PotentialWaterUptake` or `TransportPlane` have no effect on a nitrate run.
 
-The numerical methods were moved without changing their calculations. The four existing regression programs passed after updating their imports, and a Win32 GUI program referencing both registration procedures compiled and linked successfully. No package installation or Quarto rendering was performed.
+Both transport units expose a `Register` procedure installing their respective transport submodel in the **Simulation** component category. Registration is omitted for `NONVISUAL` and console builds. `Diffusion1D2D.dpk` and its `.dproj` list both units. The combined compatibility class is not separately registered.
+
+The Soil2D and Soil2DWater test applications mentioned below are not part of this repository. The console regression programs are in `Components/Soil/Tests`; they are built for Win32 with `NONVISUAL`.
 
 ## Class ancestry and ownership {#class-graphs}
 
-This inventory follows the current [`Diffusion1D2D.dpk`](../Diffusion1D2D.dpk) `contains` list, not every historical unit in the Soil directory. The package explicitly lists six units: `SubmodRootDiff1DSolo`, `voro`, `U2DSoilBaseClasses`, `USubModRootH2O`, `USubModRootNO3`, and `URootObject`. `U2DSoilBaseClassNitrate` is an additional source dependency used by the 1-D model, although it is not explicitly listed in `contains`. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.
+This inventory follows the current [`Diffusion1D2D.dpk`](../Diffusion1D2D.dpk) `contains` list, not every historical unit in the Soil directory. The package explicitly lists eight units: `SubmodRootDiff1DSolo`, `voro`, `U2DSoilBaseClasses`, `USubModRootNO3`, `USubModRoot1DH2O`, `URootObject`, `USubmodRootBaseNitrate`, and `USubmodRoot2DH2O`. `U2DSoilBaseClassNitrate` and `URootVoronoi` are additional source dependencies that are not listed in `contains`: the 1-D nitrate model uses the former, the shared base unit the latter. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.
 
 ### Inheritance
 
-An arrow with a hollow triangle points to the ancestor. Inheritance does not mean that one object owns another. `TSubmodRoot2DWithWater`, for example, is part of each transport-model instance, not a separately allocated object.
+An arrow with a hollow triangle points to the ancestor. Inheritance does not mean that one object owns another. The `TSubmodRoot2DH2O` part of a nitrate model, for example, belongs to that model instance; it is not a separately allocated water model.
 
 ```{mermaid}
 classDiagram
@@ -36,13 +38,12 @@ classDiagram
   TSubmodRootBaseNitrate <|-- TSubmodRootDiff1DSolo
   TSubmodRootBase <|-- TSubmodRoot1DH2O
   TSubmodRootBase <|-- TSubmodRoot2D
-  TSubmodRoot2D <|-- TSubmodRoot2DWithWater
-  TSubmodRoot2DWithWater <|-- TSubmodRoot2DH2O
-  TSubmodRoot2DWithWater <|-- TSubmodRoot2DNO3
+  TSubmodRoot2D <|-- TSubmodRoot2DH2O
+  TSubmodRoot2DH2O <|-- TSubmodRoot2DNO3
   TSubmodRoot2DNO3 <|-- TSubmodRoot2DH2ONO3
   note for TSubmodel "Framework ancestor: UMod"
-  note for TSubmodRootBaseNitrate "Indirect source dependency; 1-D initialization"
-  note for TSubmodRoot2DWithWater "Shared water storage; no water transport"
+  note for TSubmodRootBaseNitrate "1-D nitrate quantities and initialization"
+  note for TSubmodRoot2DNO3 "Fixed water content; no water transport step"
   note for TSubmodRoot2DH2ONO3 "Compatibility subclass; no coupled solver"
 ```
 
@@ -62,15 +63,15 @@ classDiagram
 | Class | Defining unit | Current role / registration |
 |----|----|----|
 | `TSubmodRootBase` | `U2DSoilBaseClasses` | Common quantities, framework initialization and root-length calculations; not registered |
-| `TSubmodRootBaseNitrate` | `U2DSoilBaseClassNitrate` | Owns and registers nitrate quantities and preserves the 1-D initialization conventions; not registered |
+| `TSubmodRootBaseNitrate` | `U2DSoilBaseClassNitrate`, duplicated in `USubmodRootBaseNitrate` | Owns and registers nitrate quantities and preserves the 1-D initialization conventions; not registered |
 | `TSubmodRootDiff1DSolo` | `SubmodRootDiff1DSolo` | 1-D statistical root-uptake model; registered under `Soil2D` |
 | `TSubmodRoot2D` | `U2DSoilBaseClasses` | Grid geometry, root placement and root ownership; not registered |
-| `TSubmodRoot2DWithWater` | `USubModRootH2O` | Shared water-field allocation and initialization; not registered |
-| `TSubmodRoot2DH2O` | `USubModRootH2O` | Water diffusion, texture hydraulics and MFP uptake; registered under `Simulation` |
-| `TSubmodRoot2DNO3` | `USubModRootNO3` | Nitrate transport at fixed water content; registered under `Simulation` |
+| `TSubmodRoot1DH2O` | `USubModRoot1DH2O` | 1-D cylinder water-uptake model; registered under `Simulation` |
+| `TSubmodRoot2DH2O` | `USubmodRoot2DH2O` | Water field, diffusion, optional gravity and drainage, texture hydraulics and MFP uptake; registered under `Simulation` |
+| `TSubmodRoot2DNO3` | `USubModRootNO3` | Descendant of the water model; nitrate transport at fixed water content; registered under `Simulation` |
 | `TSubmodRoot2DH2ONO3` | `USubModRootNO3` | Nitrate compatibility subclass; only overrides `CreateAll` to set its declaration class; not registered |
 | `TRasterData` | `U2DSoilBaseClasses` | Computational geometry |
-| `TRasterDataH2O` | `USubModRootH2O` | Water field, ADI solver and water diagnostics |
+| `TRasterDataH2O` | `USubmodRoot2DH2O` | Water field, ADI solver and water diagnostics |
 | `TRasterDataNO3` | `USubModRootNO3` | Nitrate field, solver and field-output bookkeeping |
 | `TRootObject` | `URootObject` | Single-root quantities and uptake functions |
 | `TRootObjectIn2D` | `URootObject` | Adds root coordinates and cell indices |
@@ -87,17 +88,20 @@ classDiagram
   TSubmodRoot2D *-- RootList2D : RootList
   RootList2D *-- TRootObjectIn2D : Objects, owns objects
   class RootList2D["TStringList (2-D roots)"]
-  TSubmodRoot2DWithWater *-- TRasterDataH2O : RasterDataH2O
+  TSubmodRoot2DH2O *-- TRasterDataH2O : RasterDataH2O
   TSubmodRoot2DH2O *-- TGenucht : FHydraulicSoil
   TSubmodRoot2DH2O *-- TMFP_table : FMFPTable
   TSubmodRoot2DNO3 *-- TRasterDataNO3 : RasterDataNO3
+  TSubmodRoot1DH2O *-- TGenucht : FHydraulicSoil
+  TSubmodRoot1DH2O *-- TMFP_table : FMFPTable
+  TSubmodRoot1DH2O ..> TSubmodRoot2D : RootGeometrySource
   TRasterDataH2O ..> TRasterData : FGeometry
   TRasterDataNO3 ..> TRasterData : FGeometry
   TRasterDataNO3 ..> TRasterDataH2O : FWater
   TRasterDataNO3 ..> TSubmodRoot2DNO3 : FSubmodel
 ```
 
-The water model owns one hydraulic-law copy and one MFP table. The MFP table stores calculated values, not an owned `TGenucht` reference. The nitrate field borrows its geometry, water field and owner; it must not free them. Destruction runs from the most-derived model toward the ancestors: nitrate field or hydraulic objects first, then the water field, then the root list and geometry. Dynamic field arrays are managed by their containing objects. Framework parameters/options referenced by the raster remain registered with the model.
+Each water model, 1-D or 2-D, owns one hydraulic-law copy and one MFP table. The MFP table stores calculated values, not an owned `TGenucht` reference. The nitrate field borrows its geometry, water field and owner; it must not free them. Destruction runs from the most-derived model toward the ancestors: the nitrate field first, then the water field and the hydraulic objects, then the root list and geometry. `RootGeometrySource` is an optional link of the 1-D water model to a 2-D model; it is cleared when that model is freed. Dynamic field arrays are managed by their containing objects. Framework parameters/options referenced by the raster remain registered with the model.
 
 Two additional allocation/reference relationships need different treatment:
 
@@ -111,14 +115,12 @@ These findings are based on declarations, allocation/destruction code and reposi
 | Candidate | Evidence | Assessment / next step |
 |----|----|----|
 | `TSubmodRoot2DH2ONO3` | Adds no fields, `Init`, `CalcRates`, or `Integrate`; its only override sets the declaration class. Repository construction sites found in two regression programs. | Strongest redundant-behavior candidate. Check external configurations and class-name compatibility before removing it or deliberately retaining it as a compatibility wrapper. Its name must not imply implemented water/nitrate coupling. |
-| `TVoronoi` / `voro.pas` | Explicit package entry, but no construction site found outside its own implementation. | Candidate for removal from this package after checking external consumers. This is an apparently unused helper, not a duplicate raster class. |
+| `TVoronoi` / `voro.pas` | Explicit package entry, but no construction site found outside its own implementation. `SubmodRootStructureNew.pas` lists the unit in its `uses` clause without using the class. The root neighbourhoods are calculated by `URootVoronoi`. | Candidate for removal from this package after checking external consumers and removing that `uses` entry. This is an apparently unused helper, not a duplicate raster class. |
 | `TSubmodRootBaseNitrate.CreateAll` | Registers nitrate parameters, states, variables and the uptake option. | Required by the 1-D nitrate hierarchy; these objects no longer belong to the common root base. |
-| `TSubmodRoot2DWithWater` | Allocates, initializes and frees shared water storage used by both transport models. | Not redundant: removing it requires another ownership design and risks restoring circular unit dependencies. |
+| `U2DSoilBaseClassNitrate` / `USubmodRootBaseNitrate` | The two units are identical except for the unit name, so `TSubmodRootBaseNitrate` is defined twice. The package lists `USubmodRootBaseNitrate`, but the 1-D models and the regression test use `U2DSoilBaseClassNitrate`. | Keep one unit and let the package and all callers use it. Until then, changes must be made in both files. |
 | `TRasterData`, `TRasterDataH2O`, `TRasterDataNO3` | Geometry, water and nitrate are distinct owned objects with explicit borrowed links. | Not duplicate definitions; preserve the separation unless intentionally redesigning storage. |
 
 The current forward declaration `TSubmodRoot2DNO3 = class;` is required to connect the nitrate field to its owner; it is not a second class definition. Similarly named `TSubmodRootBaseNitrate` (1-D initialization) and `TSubmodRoot2DNO3` (2-D transport) are separate parts of the hierarchy.
-
-The new graph section was rendered successfully as standalone HTML with Quarto in a temporary directory. The generated website under `docs/` was not rebuilt. No Delphi build was run for this documentation-only update.
 
 ## Ownership
 
@@ -128,10 +130,10 @@ The new graph section was rendered successfully as standalone HTML with Quarto i
 | `TRasterDataH2O` | `Theta_xy`, water diffusion, uptake/balance diagnostics, mean `CellWaterAmount` | Shared geometry |
 | `TRasterDataNO3` | `C_xy`, extrema, diffusion, sources/sinks and uptake accounting | Shared geometry, water field, coordinating submodel and model-registered options |
 | `TSubmodRoot2D` | Geometry, root objects, root-input metadata and observation counts | Existing chart/grid/structural-model connections |
-| `TSubmodRoot2DWithWater` | Water field | Inherited geometry |
+| `TSubmodRoot2DH2O` | Water field, hydraulic soil and MFP table | Inherited geometry |
 | `TSubmodRoot2DNO3` | Nitrate field | Inherited geometry and water |
 
-Both fields reference the same geometry instance. They do not free their borrowed references. The submodel frees the fields before geometry and owns the objects in its `RootList`.
+Both fields reference the same geometry instance. They do not free their borrowed references. The submodels free the fields before geometry; `TSubmodRoot2D` owns the objects in its `RootList`.
 
 The computational grid uses `NCols` and `NRows`. Field storage includes helper slots 0 and N+1 required by the existing solver, whose active indices are 1..N. The legacy coordinate expressions are retained pending the indexing review.
 
@@ -145,9 +147,9 @@ The nitrate sweep now belongs to `TRasterDataNO3`. Its inputs are the internal t
 
 ## Remaining work
 
-- Nitrate-specific fields and registrations now reside in TSubmodRootBaseNitrate and TSubmodRoot2DNO3. The separate 2-D branch retains its geometry/water ancestry; the common base and water models contain no nitrate fields. Registration names, defaults and initialization units are preserved. The former UsesNitrate switch is removed.
-- Complete nitrate amount storage, changing-water-volume coupling, hydraulic laws, root water uptake and statistical/lognormal root representations.
-- Review indexing, time units, boundary equations, multiple-root cell sinks, uptake accounting and the radial Michaelis-Menten expression before using numerical results. The legacy formulas remain unchanged in this pass.
+- Nitrate-specific fields and registrations reside in `TSubmodRootBaseNitrate` (1-D) and `TSubmodRoot2DNO3` (2-D). The common base and water models contain no nitrate fields. Registration names, defaults and initialization units are preserved. The former UsesNitrate switch is removed.
+- Complete nitrate amount storage and the coupling to changing water volume and water fluxes. Water hydraulics and root water uptake are available in the inherited water model but are not used by the nitrate calculation.
+- For nitrate, review indexing, time units, boundary equations, multiple-root cell sinks, uptake accounting and the radial Michaelis-Menten expression before using numerical results. The legacy formulas remain unchanged in this pass.
 - Connect visualization consumers to `TRasterDataNO3.OnConcentrationChanged`. The nitrate field does not own a chart or MathImage control. Legacy consumers of the removed class must migrate to the field API.
 
 ## Nitrate method ownership
@@ -160,13 +162,11 @@ Nitrate options are stored on the field and registered by the coordinator under 
 
 ## Verification of this step
 
-The complete `U2DSoilBaseClasses.pas` compiled with the Win32 Delphi compiler, using temporary DCU output and no changes to project/package settings. This replaces the previous check of only the prefix before the orphaned methods.
+The unit and its descendants compile with the Win32 Delphi compiler, using temporary DCU output and no changes to project/package settings.
 
-`../Tests/NitrateRasterOwnershipTest.dpr` exercises shared geometry/water, concentration initialization, empty and occupied cell sinks, a stale legacy root count, and separate water/nitrate storage. Building its executable currently stops in the pre-existing `UFormOpt.pas` dependency because `StatusbarOpt` is undeclared; the test has not run. Compilation of the unit is not a validation of transport accuracy, water coupling or a full package build.
+`../Tests/NitrateRasterOwnershipTest.dpr` exercises shared geometry/water, concentration initialization, empty and occupied cell sinks, a stale legacy root count, and separate water/nitrate storage. It compiles and passes. This is not a validation of transport accuracy, water coupling or a full package build.
 
-Encoding and CRLF line endings were preserved. No generated site output was rebuilt. The user's package removal and unrelated source/generated-file changes were not modified by this migration.
-
-## Horizontal water transport
+## Two-dimensional water transport
 
 `TRasterDataH2O.SolveWaterDiffusionADI` advances
 
@@ -178,30 +178,30 @@ $$
 
 Here theta is volumetric water content \[cm3/cm3\], time is in days, cell widths are in cm, diffusivity D is in cm2/day, and nonnegative uptake S is in cm3/cm3/day. By default this is a horizontal cross-section without gravity; TransportPlane=vertical enables gravity toward increasing Y.
 
-The required diffusivity and optional uptake callbacks have signature `function(X, Y: integer; ATheta: double): double of object`. Both receive the old cell water content and active indices 1..N. They are evaluated once per cell and must not modify the fields. Pass `nil` for uptake when testing redistribution alone. For example, inside a model providing these methods:
+The required diffusivity and the optional uptake and conductivity callbacks have signature `function(X, Y: integer; ATheta: double): double of object`. They receive the old cell water content and active indices 1..N. They are evaluated once per cell and must not modify the fields. Pass `nil` for uptake when testing redistribution alone. For example, inside a model providing these methods:
 
 ``` pascal
 getWaterRasterData.SolveWaterDiffusionADI(
   0.01, WaterDiffusivity, WaterUptake, 0.05, 0.45);
 ```
 
-The final arguments are caller-selected lower and upper water-content limits; defaults are 0 and 1. They must match the hydraulic law's domain. Do not use the nitrate diffusion coefficient as a water diffusivity. Existing `Diffko` functions that return diffusivity per second need a checked unit conversion before use with this days-based interface.
+The last two arguments shown are caller-selected lower and upper water-content limits; defaults are 0 and 1. They must match the hydraulic law's domain. Optional conductivity and free-drainage arguments follow them; they are described under [gravity](#water-gravity) and [free drainage](#water-drainage). Do not use the nitrate diffusion coefficient as a water diffusivity. Existing `Diffko` functions that return diffusivity per second need a checked unit conversion before use with this days-based interface.
 
-Peaceman-Rachford ADI uses separate old, intermediate and new arrays. Shared faces use harmonic diffusivity; a zero diffusivity blocks exchange through its faces. Coefficients and uptake are frozen during the step. Constant-coefficient diffusion has second-order time discretization; nonlinear D(theta) is lagged without Picard iteration. The x and y sweeps use their respective cell widths and dimensions. Outer faces are impermeable; helper slots are preserved and excluded from transport and balance sums.
+Peaceman-Rachford ADI uses separate old, intermediate and new arrays. Shared faces use harmonic diffusivity; a zero diffusivity blocks exchange through its faces. Coefficients and uptake are frozen during the step. Constant-coefficient diffusion has second-order time discretization; nonlinear D(theta) is lagged without Picard iteration. The x and y sweeps use their respective cell widths and dimensions. Outer faces are impermeable except for optional bottom free drainage; helper slots are preserved and excluded from transport and balance sums.
 
-Invalid inputs, nonfinite values, out-of-bound intermediate/final water contents or a failed balance check raise an exception before committing the field or diagnostics. ADI does not ensure positivity for every timestep: reduce the timestep after a bounds rejection. Values are not clipped. A zero timestep is a no-op. `LastWaterUptake` and `WaterBalanceError` report the last accepted step in cm3 for the full-depth domain; the latter is storage change plus removed water. `CellWaterAmount` is updated to the mean cell water volume.
+Invalid inputs, nonfinite values, out-of-bound intermediate/final water contents or a failed balance check raise an exception before committing the field or diagnostics. ADI does not ensure positivity for every timestep: reduce the timestep after a bounds rejection. Values are not clipped. A zero timestep is a no-op. After a direct solver call, `LastWaterUptake`, `LastDrainage`, `StorageChange` and `WaterBalanceError` report the last accepted step in cm3 for the full-depth domain; the balance error is storage change plus uptake plus drainage. When `TSubmodRoot2DH2O` runs the solver, they cover the complete outer interval. `CellWaterAmount` is updated to the mean cell water volume.
 
-The supplied `UChatGPT.pas` was used as an algorithmic reference. Its theta solver mixed old nitrate identifiers with water variables and overwrote values still needed by later sweeps. The new method has explicit water inputs and separate buffers. The incomplete pressure-head/Picard section was not adopted for the selected horizontal model.
+The supplied `UChatGPT.pas` was used as an algorithmic reference. Its theta solver mixed old nitrate identifiers with water variables and overwrote values still needed by later sweeps. The new method has explicit water inputs and separate buffers. The incomplete pressure-head/Picard section was not adopted for the selected water-content model.
 
-This method is not automatically invoked by `TSubmodRootBase2D.CalcRates`. The caller must provide the hydraulic law and aggregate root water removal per cell. Circular container boundaries are not implemented in this water method. The legacy nitrate solver still uses a scalar water volume; its use with spatially varying theta requires local nitrate storage and transport coupling, including water-driven nitrate fluxes, before coupled simulation.
+`TSubmodRoot2DH2O.CalcRates` calls this method with its own hydraulic law and the aggregated root water removal per cell. Other callers of the raster method must provide both. Circular container boundaries are not implemented in this water method. The legacy nitrate solver still uses a scalar water volume; its use with spatially varying theta requires local nitrate storage and transport coupling, including water-driven nitrate fluxes, before coupled simulation.
 
 ### Water regression checks
 
-`../Tests/WaterRasterDiffusionTest.dpr` compiled and ran successfully using the Win32 Delphi compiler and the actual full unit. It checks a uniform field, discrete cosine decay on a 4-by-3 grid with unequal spacings, two-cell harmonic-face exchange, zero diffusion, uptake conservation, single-cell geometry, callback counts, and unchanged state/diagnostics after rejected steps. Outputs were placed under the temporary directory; local `ADV_STRGRD` resources were supplied on the command line for linking. This is a numerical regression check, not calibration or a full package build. The updated unit also compiled separately. Quarto output was not regenerated.
+`../Tests/WaterRasterDiffusionTest.dpr` checks a uniform field, discrete cosine decay on a 4-by-3 grid with unequal spacings, two-cell harmonic-face exchange, zero diffusion, uptake conservation, single-cell geometry, callback counts, and unchanged state/diagnostics after rejected steps. This is a numerical regression check, not calibration or a full package build.
 
 ## Single-root water uptake using matrix flux potential
 
-`TSubmodRoot2DH2O` now supplies its water solver with an MFP-limited uptake sink. This applies to the water-only class; the combined water/nitrate class still requires separate coupling work.
+`TSubmodRoot2DH2O` supplies its water solver with an MFP-limited uptake sink. The nitrate descendants inherit the settings below but do not run the water step.
 
 Configure these model quantities before initialization:
 
@@ -224,7 +224,7 @@ The cell sink is the sum of its root influxes times `86400/A`, in cm3/cm3/day. L
 
 The existing MFP table spans positive tensions 0.1 to 10\^4.2 cm. Wet values use its first endpoint; values at or beyond its dry endpoint have zero capacity. This retains the table's implicit zero root-surface MFP assumption; a separate minimum root water potential is not introduced. Radial geometry must satisfy `0.56 * xl > RootRadius`. Invalid geometry and out-of-grid roots raise exceptions rather than silently dropping root demand. When uptake would violate water-content bounds, reduce the timestep after rejection; the implementation does not clip removal to available storage.
 
-Horizontal diffusion uses `TGenucht.Dw_f(ATheta)` from the configured texture law, in cm2/day. `WaterDiffusionCoefficient` remains registered for compatibility but is unused by this default law. The callback uses the solver-supplied water content rather than reading the public field. No seconds/day conversion is needed because the hydraulic conductivity is already in cm/day.
+Diffusion uses `TGenucht.Dw_f(ATheta)` from the configured texture law, in cm2/day. `WaterDiffusionCoefficient` remains registered for compatibility but is unused by this default law. The callback uses the solver-supplied water content rather than reading the public field. No seconds/day conversion is needed because the hydraulic conductivity is already in cm/day.
 
 The ADI solver already supports a separate diffusivity in each cell and uses one harmonic-mean coefficient at each shared face. It recomputes coefficients at the start of each step and freezes them through both sweeps. This remains a conservative, lagged approximation for nonlinear D(theta); its temporal accuracy is generally first order, unlike the constant-coefficient case. Check timestep convergence when water content changes substantially. A fully implicit nonlinear treatment would require iteration and is not implemented. `Dw_f` retains its existing endpoint regularization at residual water content and saturation; this change does not introduce a saturated pressure-head model.
 
@@ -232,36 +232,35 @@ The hydraulic-law regression uses the actual RR/Sl3 diffusivity on two cells, ch
 
 ### MFP uptake verification
 
-`../Tests/RootWaterMFPTest.dpr` passes with the Win32 Delphi compiler and `NONVISUAL`, using temporary compiler output. It checks equal demand and seconds/day conversion, multiple roots using full cell area, transport limitation, dry and saturated endpoints, conservation, rejected-step root and field rollback, zero and invalid demand, invalid root geometry, and RR/KA texture initialization. Existing `WaterRasterDiffusionTest`, `RootTransportClassesTest`, and `NitrateRasterOwnershipTest` also pass. This verifies the implementation against the existing MFP functions, not independent experimental validation of those functions. No full package build or Quarto regeneration was performed for this uptake change.
+`../Tests/RootWaterMFPTest.dpr` checks equal demand and seconds/day conversion, multiple roots using full cell area, transport limitation, dry and saturated endpoints, conservation, rejected-step root and field rollback, zero and invalid demand, invalid root geometry, and RR/KA texture initialization. This verifies the implementation against the existing MFP functions, not independent experimental validation of those functions.
 
 ## Simulation initialization
 
 `TSubmodRoot2D`, `TSubmodRoot2DH2O`, and `TSubmodRoot2DNO3` expose explicit `Init(var GlobMod: TMod)` overrides, dispatched by `TMod.InitAllSubMods`. Each override calls `inherited Init(GlobMod)` first. The framework loads states, parameters, variables and options before derived calculations run. `CreateAll` continues to construct owned objects and register model quantities.
 
 - `TSubmodRoot2D.Init` initializes shared geometry, root positions and cell indices, margins, root counts and domain quantities.
-- `TSubmodRoot2DWithWater.Init` then initializes the water field from initial water content before either transport subclass finishes its initialization.
-- `TSubmodRoot2DH2O.Init` then rebuilds texture hydraulics and the MFP table, resets root uptake diagnostics, and initializes the timestep and water totals.
-- `TSubmodRoot2DNO3.Init` then allocates the nitrate field, applies its margin root option and finalizes root counts. The field `InitializeModel` helper initializes concentrations and output bookkeeping; nitrate model quantities and uptake conversions are calculated in `TSubmodRoot2DNO3.Init`.
+- `TSubmodRoot2DH2O.Init` then initializes the water field from the initial water content, rebuilds texture hydraulics and the MFP table, resets root uptake, drainage and influx-output diagnostics, and initializes the timestep and water totals.
+- `TSubmodRoot2DNO3.Init` runs this water initialization first, then allocates the nitrate field, applies its margin root option and finalizes root counts. The field `InitializeModel` helper initializes concentrations and output bookkeeping; nitrate model quantities and uptake conversions are calculated in `TSubmodRoot2DNO3.Init`.
 
 The former `InitializeTransport` hook is removed: the shared base no longer calls a virtual transport initializer from inside its own initialization. `TSubmodRoot2DH2ONO3` inherits the nitrate `Init` and retains its existing fixed-water behavior. Existing calculations and units are preserved. Initialization runs again for each simulation, including repeated runs with changed inputs; it is not restricted to construction.
 
-The extended `RootTransportClassesTest` checks initialization via `TSubmodel` references, shared-grid resizing, water reset and nitrate reset with changed inputs. This test and the three water/MFP/nitrate regression programs passed with the Win32 Delphi compiler (`NONVISUAL`) and temporary outputs. No full package build or Quarto regeneration was performed for this lifecycle change.
+The extended `RootTransportClassesTest` checks initialization via `TSubmodel` references, shared-grid resizing, water reset and nitrate reset with changed inputs.
 
 ### Transport-specific initialization ownership
 
-`TSubmodRootBase.Init` now performs only framework initialization, resets the common output flag, sets the existing initial timestep, and calculates shared root-length quantities. It no longer initializes water or nitrate states.
+`TSubmodRootBase.Init` performs only framework initialization, resets the common output flag, sets the existing initial timestep, and calculates shared root-length quantities. It no longer initializes water or nitrate states.
 
-`TSubmodRoot2DWithWater.Init` sets theta from `IniTheta`, calculates initial water depth as theta times layer depth, and initializes the water raster. Both `TSubmodRoot2DH2O` and the fixed-water nitrate model inherit this setup. The water model then initializes its hydraulics and water-uptake diagnostics.
+`TSubmodRoot2DH2O.Init` sets theta from `IniTheta`, calculates initial water depth as theta times layer depth, and initializes the water raster, the hydraulics and the water-uptake diagnostics. The fixed-water nitrate model inherits this setup.
 
 `TSubmodRoot2DNO3.Init` initializes nitrate diffusivity and initial N amount, then calculates concentration totals, the nitrate timestep, mineralization and potential influx after root geometry and field concentrations are ready. Its concentration-change notification runs after all these quantities are initialized. The intermediate base-class concentration calculation formerly overwritten by the raster initialization has been removed.
 
-The existing 1-D models retain their own initial water/nitrate calculations in `TSubmodRootBaseNitrate.Init` in `U2DSoilBaseClassNitrate.pas`. Their legacy concentration, mineralization and influx units are preserved. An unused `SubmodRootStructureNew` dependency was removed from this ancestor so its initialization regression can build without that unit's unrelated form code.
+The 1-D nitrate models retain their own initial water/nitrate calculations in `TSubmodRootBaseNitrate.Init` in `U2DSoilBaseClassNitrate.pas`. Their legacy concentration, mineralization and influx units are preserved.
 
-The initialization regression verifies the common base with zero initial water, the preserved 1-D conventions, and the 2-D nitrate conversions and reinitialization. All four regression programs passed with Win32 Delphi `NONVISUAL` and temporary outputs. No full package build or Quarto rendering was performed for this move.
+The initialization regression verifies the common base with zero initial water, the preserved 1-D conventions, and the 2-D nitrate conversions and reinitialization.
 
 ## Initialization comparison with the legacy root model
 
-The reference is `Kohl_original/Kohl/BarleySubmodPackage/SubmodRootDiff.pas`. Its initialization work is spread across `AddDataValueToDataSeries`, the empty `init_`, `init_eingelesen`, `calcNumberConsRoots` and distribution helpers. The current classes perform setup in `Init`, after HUME loads parameters and options, rather than reinitializing during output collection.
+The reference is the legacy unit `SubmodRootDiff.pas` of the Kohl project, which is not part of this repository. Its initialization work is spread across `AddDataValueToDataSeries`, the empty `init_`, `init_eingelesen`, `calcNumberConsRoots` and distribution helpers. The current classes perform setup in `Init`, after HUME loads parameters and options, rather than reinitializing during output collection.
 
 | Legacy behavior | Current implementation |
 |----|----|
@@ -273,7 +272,7 @@ The reference is `Kohl_original/Kohl/BarleySubmodPackage/SubmodRootDiff.pas`. It
 | Margins | `verticMargin` trims X; `horizMargin` trims Y, as in legacy `calcNumberConsRoots`. Margin roots remain available for transport unless removal is selected. `WithMargins=withMargin` (or legacy `true`) removes them; nitrate also retains `DelMarginRoots=yes`. |
 | Root cell indices | Shared initialization maps physical positions to active indices `1..N`, with upper-domain-edge roots in the last cell. |
 | Reinitialization | File/parameter roots and counts are rebuilt; empty runs reset diagnostics. `SubmodStruct` preserves externally supplied root objects and forces `FromSource`; no structural-model provider is created automatically. |
-| Volume, mineralization, initial nitrate and diffusivity | Domain geometry remains shared; water and nitrate quantities remain in their respective subclasses, retaining their current unit conventions. |
+| Volume, mineralization, initial nitrate and diffusivity | Domain geometry remains shared; water and nitrate quantities remain in the classes that introduce them, retaining their current unit conventions. |
 | GUI output | Chart/grid updates are optional; root initialization works without attached visual controls. |
 
 This restores initialization responsibilities, not bit-for-bit equivalence with legacy transport. In particular, current water diffusivity/MFP uptake and nitrate time units are retained. Invalid XY input now raises an exception rather than opening a dialog and silently continuing with incomplete data. Root indices no longer require a correction in the Soil2D test form.
@@ -368,7 +367,7 @@ Existing input values in cm3/day require division by domain area. The comparison
 
 The TVar arrays ClassRLD, ClassTheta and ClassInflux are registered with the standard model output system as ClassRLD_1..10 \[cm/cm3\], ClassTheta_1..10 \[cm3/cm3\] and ClassInflux_1..10 \[cm3/cm root/s\]. Select these names in the component's variable output controls. Values are copied from FCylinders after initialization and each accepted outer integration interval. Influx is the mean over that interval. Single-cylinder mode uses class 1 and zeros classes 2..10, including after reinitializing from lognormal mode. Existing Theta and Influx output names are retained.
 
-### Optional gravity in the 2-D water model
+### Optional gravity in the 2-D water model {#water-gravity}
 
 Set `TransportPlane=horizontal` (default) or `TransportPlane=vertical` on TSubmodRoot2DH2O. In vertical mode **Y increases downward**; the existing plots continue to show their numerical Y coordinates. The layer Depth remains the extrusion thickness used to calculate cell volume; dimensionY is the vertical extent of the simulated plane.
 
@@ -378,7 +377,7 @@ By default all outer faces retain zero **total** flux. BottomBoundary=freeDraina
 
 WaterGravityTest checks the default horizontal case, downward transport, closed-domain conservation, zero-conductivity barriers, a constant-coefficient zero-flux equilibrium, bounds rejection/rollback, a singleton grid and the texture-driven model option.
 
-### Optional bottom free drainage
+### Optional bottom free drainage {#water-drainage}
 
 Use `TransportPlane=vertical` and `BottomBoundary=freeDrainage` for a unit-gradient lower boundary. The default `BottomBoundary=closed` preserves earlier behavior. Horizontal planes require a closed bottom. At the bottom face (largest Y), matric gradient is zero and outward flux is the bottom cell's Ku \[cm/day\]. The upper and lateral faces remain closed. Conductivity is frozen for each internal trial, just as for interior gravitational flux; adaptive bounds/change checks can reject and shorten the trial.
 
@@ -396,7 +395,7 @@ The construction uses half-plane clipping, handles collinear roots and regular l
 
 The 1-D `ParCV` specifies **RLD** variation in percent, whereas `VoronoiRadiusCV` measures **radius** variation. They should not be equated directly. Local RLD corresponding to a cell is `1/area` when each root spans the same extrusion depth. The ten 1-D classes are equal-volume classes, while these statistics weight each root equally. Matching those models requires matching both the transformed quantity and its weighting. No conversion to `ParCV` is performed automatically.
 
-`Tests/RootVoronoiTest.dpr` checks singleton, unequal bisector, collinear, duplicate and symmetric corner cases, random area conservation and invalid coordinates. Generated documentation was not rebuilt.
+`Tests/RootVoronoiTest.dpr` checks singleton, unequal bisector, collinear, duplicate and symmetric corner cases, random area conservation and invalid coordinates.
 
 `VoronoiRLDCV` additionally reports population SD/mean of local RLD `1/area = 1/(pi*EquivalentRadius^2)`, with the same equal-per-root weighting and central-root selection as the radius statistics. The Roots panel displays it in percent. It is calculated by transforming each cell, rather than converting radius CV alone, which does not uniquely determine RLD CV. A nonpositive selected cell area raises an exception because its local RLD is undefined. Empty windows and singleton populations return zero CV. The 1-D equal-volume class weighting still differs from this equal-per-root diagnostic.
 
@@ -453,4 +452,4 @@ A consistent future writer can share reporting windows, start/end times, stable 
 
 With file initialization, RootDistribution=Regular now retains the input root count and the domain fitted from the file. TSubmodRoot2D places the imported roots in centered regular rows within the observation area (excluding the configured margin strips). Row populations differ by at most one root; arbitrary counts therefore remain possible without dropping roots at the boundary. Root IDs remain unchanged. Repeated initialization reloads the file and reproduces the arrangement. FromSource continues to retain the imported positions.
 
-After file initialization, ParMRLD is updated in memory to RLD_mean: the number of observation-window roots divided by the observation area, in cm of root per cubic cm of soil. This is equivalent to root length divided by volume for the model's equal-depth roots. The source file still determines root count on subsequent initialization. The shared base implementation applies to water and nitrate descendants. Parameter-only initialization retains its existing distribution behavior. RootInputDomainTest covers count preservation, regular spacing, margins, IDs, repeatability and the density update. Generated documentation is not rebuilt.
+After file initialization, ParMRLD is updated in memory to RLD_mean: the number of observation-window roots divided by the observation area, in cm of root per cubic cm of soil. This is equivalent to root length divided by volume for the model's equal-depth roots. The source file still determines root count on subsequent initialization. The shared base implementation applies to water and nitrate descendants. Parameter-only initialization retains its existing distribution behavior. RootInputDomainTest covers count preservation, regular spacing, margins, IDs, repeatability and the density update.
