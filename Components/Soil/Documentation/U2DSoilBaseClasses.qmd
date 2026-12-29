@@ -115,7 +115,6 @@ These findings are based on declarations, allocation/destruction code and reposi
 | `TSubmodRootBaseNitrate.CreateAll` | Registers nitrate parameters, states, variables and the uptake option. | Required by the 1-D nitrate hierarchy; these objects no longer belong to the common root base. |
 | `TSubmodRoot2DWithWater` | Allocates, initializes and frees shared water storage used by both transport models. | Not redundant: removing it requires another ownership design and risks restoring circular unit dependencies. |
 | `TRasterData`, `TRasterDataH2O`, `TRasterDataNO3` | Geometry, water and nitrate are distinct owned objects with explicit borrowed links. | Not duplicate definitions; preserve the separation unless intentionally redesigning storage. |
-| Historical `USubmodRoot2DDiffNitrate.pas` and `USubmodDiff2DRootsNitrate.pas` | Not in the current `contains` list or used by the listed units. They still name the old ancestors `TSubmodRootBase2D` and `TBaseSubmodRootDiff`, respectively. Old support-file paths remain as `.dproj` `None` items. | Candidates for a separate legacy-source audit. Their presence on disk does not mean their classes are included in this package. |
 
 The current forward declaration `TSubmodRoot2DNO3 = class;` is required to connect the nitrate field to its owner; it is not a second class definition. Similarly named `TSubmodRootBaseNitrate` (1-D initialization) and `TSubmodRoot2DNO3` (2-D transport) are separate parts of the hierarchy.
 
