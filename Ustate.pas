@@ -10,6 +10,10 @@
 ///      <info>Type or class for state variables (e.g., leaf area, biomass) updated during simulation.</info>
 ///    </item>
 ///    <item>
+///      <desc>TFlow</desc>
+///      <info>Flow between two state variables, or between a state variable and the environment of the model.</info>
+///    </item>
+///    <item>
 ///      <desc>TPar / TPAR</desc>
 ///      <info>Types or classes for model parameters (constants or tunable values).</info>
 ///    </item>
@@ -295,12 +299,36 @@ type
   /// <summary>TState is a class representing a state variable in the model, which has an initial value and a rate of change.</summary>
   /// <remarks>Extends TVar and provides a constructor for creating state variables with initial value, change rate, and comment.</remarks>
   TState = class(TVar)
-
+  private
+    /// <summary>Net rate of all flows connected to the state in the actual time step.</summary>
+    FFlowRate: real;
+    /// <summary>Rate c as set by the submodel, before the flows were added.</summary>
+    FOwnRate: real;
+    /// <summary>Rate c after the flows were added.</summary>
+    FTotalRate: real;
+    /// <summary>True while c contains the flows of a time step.</summary>
+    FFlowsApplied: boolean;
+    /// <summary>Requested outflow by flows without limitation.</summary>
+    FFixedOutflow: real;
+    /// <summary>Requested outflow by flows limited to the available amount.</summary>
+    FLimitedOutflow: real;
+    /// <summary>Submodel in which the state is registered.</summary>
+    FOwner: TObject;
   public
     /// <summary>Initial value.</summary>
     iv : real;
     /// <summary>Change rate of state variable.</summary>
     c { hange }: real;
+
+    /// <summary>Restores the rate set by the submodel. Called before a new rate calculation.</summary>
+    /// <remarks>A rate changed since the flows were added is kept.</remarks>
+    procedure RemoveFlows;
+    /// <summary>Forgets the flows of the last time step without changing c. Called at initialization.</summary>
+    procedure ResetFlows;
+    /// <summary>Net rate of all flows connected to the state, part of c after TMod.ApplyAllFlows.</summary>
+    property FlowRate: real read FFlowRate;
+    /// <summary>Submodel in which the state is registered, nil for the time variable of TMod.</summary>
+    property Owner: TObject read FOwner write FOwner;
 
 
     /// <summary>Creates a state variable with name, units, initial value, change rate and comment.</summary>
@@ -311,6 +339,55 @@ type
     /// <param name="comm">Comment or description.</param>
     constructor create(na, un: string; va, cr: real; comm  : string);
 
+  end;
+
+  /// <summary>TFlow is a flow between two state variables, following Forrester's concept of levels and rates.</summary>
+  /// <remarks>
+  /// The value v [units of the source per unit of time] is calculated by the submodel in CalcRates.
+  /// TMod.ApplyAllFlows then subtracts v from the rate of the source and adds v * TransferFactor
+  /// to the rate of the sink, in addition to the rates set by the submodels.
+  /// A missing source or sink (nil) stands for the environment of the model.
+  /// A flow is also registered as a variable, so that it is available for output and as external value.
+  /// </remarks>
+  TFlow = class(TVar)
+  private
+    FSource: TState;
+    FSink: TState;
+    FTransferFactor: real;
+    FLimitToSource: boolean;
+    FDemand: real;
+    /// <summary>State losing mass: the source, or the sink if v is negative.</summary>
+    function Donor: TState;
+    /// <summary>Raises an exception if the flow is not defined correctly.</summary>
+    procedure Check;
+  public
+    /// <summary>Creates a flow with name, units, source, sink, transfer factor and comment.</summary>
+    /// <param name="na">Name of the flow.</param>
+    /// <param name="un">Units of the flow.</param>
+    /// <param name="ASource">State variable losing v, nil for a flow from the environment.</param>
+    /// <param name="ASink">State variable gaining v * AFactor, nil for a flow to the environment.</param>
+    /// <param name="AFactor">Transfer factor.</param>
+    /// <param name="comm">Comment or description.</param>
+    constructor create(na, un: string; ASource, ASink: TState; AFactor: real;
+      comm: string);
+    /// <summary>Adds the flows to the rates of the connected state variables.</summary>
+    /// <param name="Flows">List of TFlow objects of the whole model.</param>
+    /// <param name="dt">Time step, needed for flows with LimitToSource.</param>
+    class procedure ApplyFlows(Flows: TList; dt: real);
+    /// <summary>State variable losing v; nil: flow from the environment of the model.</summary>
+    /// <remarks>States of other submodels have to be connected in InitAfterBinding.</remarks>
+    property Source: TState read FSource write FSource;
+    /// <summary>State variable gaining v * TransferFactor; nil: flow to the environment of the model.</summary>
+    property Sink: TState read FSink write FSink;
+    /// <summary>Part of the flow reaching the sink, e.g. below 1 for respiration losses, or a unit conversion.</summary>
+    /// <remarks>Default is 1. A negative flow requires a factor of 1.</remarks>
+    property TransferFactor: real read FTransferFactor write FTransferFactor;
+    /// <summary>Reduces the flow if the source would become negative within the time step.</summary>
+    /// <remarks>Default is false. All limited flows leaving a state are reduced by the same factor.
+    /// Inflows by other flows in the same time step are not counted as available.</remarks>
+    property LimitToSource: boolean read FLimitToSource write FLimitToSource;
+    /// <summary>Flow calculated by the submodel, before a reduction by LimitToSource.</summary>
+    property Demand: real read FDemand;
   end;
 
   /// <summary>TExternV is a class representing an external variable in the model. Values of model elements outside a submodel are called "external variables" and can be accessed via pointers.</summary>
@@ -619,6 +696,123 @@ begin
   inherited create(na, un, va, comm); // call TVar.create
   c := cr;
   ReadFromIniFile := true; // read from Ini file
+end;
+
+procedure TState.RemoveFlows;
+begin
+  if FFlowsApplied and (c = FTotalRate) then
+    c := FOwnRate;
+  ResetFlows;
+end;
+
+procedure TState.ResetFlows;
+begin
+  FFlowsApplied := false;
+  FFlowRate := 0;
+  FFixedOutflow := 0;
+  FLimitedOutflow := 0;
+end;
+
+/// <summary>Instantiates a flow object.</summary>
+constructor TFlow.create(na, un: string; ASource, ASink: TState; AFactor: real;
+  comm: string);
+begin
+  inherited create(na, un, 0, comm); // call TVar.create
+  FSource := ASource;
+  FSink := ASink;
+  FTransferFactor := AFactor;
+  FLimitToSource := false;
+end;
+
+function TFlow.Donor: TState;
+begin
+  if v >= 0 then
+    result := FSource
+  else
+    result := FSink;
+end;
+
+procedure TFlow.Check;
+begin
+  if (FSource = nil) and (FSink = nil) then
+    raise EInvalidOperation.CreateFmt
+      ('Flow "%s" has neither a source nor a sink', [Name]);
+  if FSource = FSink then
+    raise EInvalidOperation.CreateFmt
+      ('Source and sink of flow "%s" are identical', [Name]);
+  if FTransferFactor < 0 then
+    raise EInvalidOperation.CreateFmt
+      ('The transfer factor of flow "%s" is negative', [Name]);
+  if (v < 0) and (FTransferFactor <> 1) then
+    raise EInvalidOperation.CreateFmt
+      ('Flow "%s" is negative, this requires a transfer factor of 1', [Name]);
+end;
+
+class procedure TFlow.ApplyFlows(Flows: TList; dt: real);
+var
+  i: integer;
+  Flow: TFlow;
+  State: TState;
+  Available: real;
+
+  procedure AddToRate(AState: TState);
+  begin
+    if (AState = nil) or AState.FFlowsApplied then
+      exit;
+    AState.FOwnRate := AState.c;
+    AState.c := AState.c + AState.FFlowRate;
+    AState.FTotalRate := AState.c;
+    AState.FFlowsApplied := true;
+  end;
+
+begin
+  // check all flows first, so that an invalid flow leaves all rates unchanged
+  for i := 0 to Flows.Count - 1 do
+    TFlow(Flows[i]).Check;
+  for i := 0 to Flows.Count - 1 do
+  begin
+    Flow := TFlow(Flows[i]);
+    if Flow.FSource <> nil then
+      Flow.FSource.RemoveFlows;
+    if Flow.FSink <> nil then
+      Flow.FSink.RemoveFlows;
+  end;
+  // sum up the requested outflows of each state
+  for i := 0 to Flows.Count - 1 do
+  begin
+    Flow := TFlow(Flows[i]);
+    Flow.FDemand := Flow.v;
+    State := Flow.Donor;
+    if State <> nil then
+      if Flow.FLimitToSource then
+        State.FLimitedOutflow := State.FLimitedOutflow + abs(Flow.v)
+      else
+        State.FFixedOutflow := State.FFixedOutflow + abs(Flow.v);
+  end;
+  // reduce the limited flows and add all flows to the balance of the states
+  for i := 0 to Flows.Count - 1 do
+  begin
+    Flow := TFlow(Flows[i]);
+    State := Flow.Donor;
+    if Flow.FLimitToSource and (State <> nil) and (dt > 0) then
+    begin
+      Available := State.v / dt + State.c - State.FFixedOutflow;
+      if Available <= 0 then
+        Flow.v := 0
+      else if State.FLimitedOutflow > Available then
+        Flow.v := Flow.v * (Available / State.FLimitedOutflow);
+    end;
+    if Flow.FSource <> nil then
+      Flow.FSource.FFlowRate := Flow.FSource.FFlowRate - Flow.v;
+    if Flow.FSink <> nil then
+      Flow.FSink.FFlowRate := Flow.FSink.FFlowRate +
+        Flow.v * Flow.FTransferFactor;
+  end;
+  for i := 0 to Flows.Count - 1 do
+  begin
+    AddToRate(TFlow(Flows[i]).FSource);
+    AddToRate(TFlow(Flows[i]).FSink);
+  end;
 end;
 
 /// <summary>Instantiates an external variable object.</summary>

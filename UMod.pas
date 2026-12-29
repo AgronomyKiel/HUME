@@ -600,6 +600,10 @@ type
     procedure integrateAllSubModels; virtual;
     /// call rate calculations of all sum-models
     procedure CalcAllRates;
+    /// <summary>Adds the flows (TFlow) of all active submodels to the rates of the connected state variables.</summary>
+    /// <remarks>Called after CalcAllRates and before the integration. A flow connected to a state
+    /// variable of an inactive submodel is set to zero.</remarks>
+    procedure ApplyAllFlows;
     /// call variable calculations of all sub-models
     procedure CalcAllVars;
     /// call update procedure for all sub-models if applicable
@@ -827,6 +831,8 @@ type
     procedure RegistrateVariable(Variable: TVar); virtual;
     /// Registrate a state variable
     procedure RegistrateStateVar(State: TState); virtual;
+    /// <summary>Registers a flow in the flow list and in the variable list.</summary>
+    procedure RegistrateFlow(Flow: TFlow); virtual;
     /// Registrate a constant
     procedure RegistrateConstant(Constant: TVar); virtual;
     /// Registrate a submodel
@@ -883,6 +889,8 @@ type
     ParStrList: TStringList;
     /// List of variables
     VarStrList: TStringList;
+    /// <summary>List of flows between state variables. The objects are also part of VarStrList, which is used to free them.</summary>
+    FlowStrList: TStringList;
     /// List of constants
     ConstStrList: TStringList;
     /// List of Options (saved as strings)
@@ -996,6 +1004,21 @@ type
       DefaultValue: real; ReadFromFile: boolean; var State: TState;
       comm: string = ''); virtual;
     /// method for creating and initialising a TState variable
+
+    /// <summary> Method for creating a flow between two state variables </summary>
+    /// <param name="FlowName"> Name of flow </param>
+    /// <param name="FlowUnits"> Units of flow, i.e. units of the source per unit of time </param>
+    /// <param name="Source"> State variable losing the flow, nil for a flow from the environment </param>
+    /// <param name="Sink"> State variable gaining the flow, nil for a flow to the environment </param>
+    /// <param name="Flow"> Flow to be created </param>
+    /// <param name="comm"> Comment/explanation </param>
+    /// <param name="TransferFactor"> Part of the flow reaching the sink </param>
+    /// <param name="LimitToSource"> Reduce the flow if the source would become negative </param>
+    /// <remarks> Source and sink have to be created before. The value of the flow is set in CalcRates;
+    /// do not add it to the rates of the state variables there, this is done by TMod.ApplyAllFlows. </remarks>
+    procedure FlowCreate(FlowName: string; FlowUnits: string;
+      Source, Sink: TState; var Flow: TFlow; comm: string = '';
+      TransferFactor: real = 1; LimitToSource: boolean = false); virtual;
 
     /// <summary> Method for creating and and initialising a TExternV variable </summary>
     /// <param name="Name"> Name of external variable </param>
@@ -1129,6 +1152,9 @@ type
     /// <summary> property to access the stringlist with variables of the submodel </summary>
     property SM_VarStrList: TStringList read VarStrList
     { write  Set_VarStrList };
+
+    /// <summary> property to access the stringlist with flows of the submodel </summary>
+    property SM_FlowStrList: TStringList read FlowStrList;
 
     /// <summary> property to access the stringlist with constants of the submodel </summary>
     property SM_ConstStrList: TStringList read ConstStrList
@@ -2013,6 +2039,8 @@ begin
       CalcAllVars;
       // rate calculation for all submodels
       CalcAllRates;
+      // add flows between state variables to the rates
+      ApplyAllFlows;
       // update values from measured data for all submodels if applicable
       UpdateAll;
       // integration for all submodels
@@ -2162,13 +2190,49 @@ begin
   end;
 end;
 
+procedure TMod.ApplyAllFlows;
+
+  function IsConnected(State: TState): boolean;
+  begin
+    Result := (State = nil) or not(State.Owner is TSubmodel) or
+      TSubmodel(State.Owner).IsActive;
+  end;
+
+var
+  i, j: Integer;
+  Flow: TFlow;
+  Flows: TList;
+begin
+  Flows := TList.Create;
+  try
+    for i := 0 to SubModStrList.Count - 1 do
+      if SubModel[i].IsActive then
+        for j := 0 to SubModel[i].FlowStrList.Count - 1 do
+        begin
+          Flow := TFlow(SubModel[i].FlowStrList.Objects[j]);
+          if IsConnected(Flow.Source) and IsConnected(Flow.Sink) then
+            Flows.Add(Flow)
+          else
+            Flow.v := 0;
+        end;
+    TFlow.ApplyFlows(Flows, Time.c);
+  finally
+    Flows.Free;
+  end;
+end;
+
 /// <summary> For each submodel calculate rates </summary>
 
 procedure TMod.CalcAllRates;
 var
-  i: Integer;
+  i, j: Integer;
   SW: TStopwatch;
 begin
+  // remove the flows of the last time step from the rates
+  for i := 0 to SubModStrList.Count - 1 do
+    for j := 0 to SubModel[i].StateStrList.Count - 1 do
+      TState(SubModel[i].StateStrList.Objects[j]).RemoveFlows;
+
   for i := 0 to SubModStrList.Count - 1 do
   begin
     if SubModel[i].IsActive then
@@ -4487,6 +4551,9 @@ begin
   fModelElementLists[Vars] := VarStrList;
   VarStrList.Sorted := true;
   VarStrList.Duplicates := dupignore;
+  FlowStrList := TStringList.create; // the flows are owned by VarStrList
+  FlowStrList.Sorted := true;
+  FlowStrList.Duplicates := dupignore;
   ConstStrList := TStringList.create;
   // ConstStrList.OwnsObjects := true;
   fModelElementLists[Consts] := ConstStrList;
@@ -4842,6 +4909,15 @@ begin
   RegistrateStateVar(State);
 end;
 
+procedure TSubmodel.FlowCreate(FlowName: string; FlowUnits: string;
+  Source, Sink: TState; var Flow: TFlow; comm: string = '';
+  TransferFactor: real = 1; LimitToSource: boolean = false);
+begin
+  Flow := TFlow.create(FlowName, FlowUnits, Source, Sink, TransferFactor, comm);
+  Flow.LimitToSource := LimitToSource;
+  RegistrateFlow(Flow);
+end;
+
 /// <summary>Sets the static class whose CreateAll method declares subsequent entities.</summary>
 procedure TSubmodel.SetEntityDeclarationClass(AClass: TClass);
 begin
@@ -4965,6 +5041,7 @@ procedure TSubmodel.RegistrateStateVar(State: TState);
 var
   idx: Integer;
 begin
+  State.Owner := self;
   RecordEntityProvenance(State);
   with StateStrList do
   begin
@@ -4975,6 +5052,19 @@ begin
     else
       AddObject(State.Name, State);
   end;
+end;
+
+procedure TSubmodel.RegistrateFlow(Flow: TFlow);
+var
+  idx: Integer;
+begin
+  // as a variable the flow is available for output and as external value
+  RegistrateVariable(Flow);
+  idx := FlowStrList.indexof(Flow.Name);
+  if idx >= 0 then
+    FlowStrList.Objects[idx] := Flow
+  else
+    FlowStrList.AddObject(Flow.Name, Flow);
 end;
 
 procedure TSubmodel.CreateAll();
@@ -6096,6 +6186,7 @@ begin
     OptionStrList.Free; }
   fAssimilatedSubmodList.free;
   DataList.free;
+  FreeAndNil(FlowStrList); // the flows themselves are part of VarStrList
 
   if self.SM_GlobMod <> nil then
   begin
@@ -6545,6 +6636,7 @@ begin
     StateVar[i].submodname := self.Name;
     StateStrList.Strings[i] := State.Name;
     State.c := 0;
+    State.ResetFlows;
     // At the beginning the rate of change equals 0 for all state variables
     State.v := State.DefaultValue;
     if State.ReadFromIniFile and (State.Name <> '') then
