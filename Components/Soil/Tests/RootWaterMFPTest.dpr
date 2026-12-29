@@ -2,7 +2,7 @@ program RootWaterMFPTest;
 
 {$APPTYPE CONSOLE}
 
-uses System.SysUtils, System.Math, UMod, U2DSoilBaseClasses, USubModRootH2O,
+uses System.SysUtils, System.Math, UMod, U2DSoilBaseClasses, USubmodRoot2DH2O,
   URootObject, UGenucht, USoilTexture, WFlowFunctions;
 
 type

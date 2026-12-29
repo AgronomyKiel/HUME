@@ -4,7 +4,7 @@ program NitrateRasterOwnershipTest;
 
 uses
   System.SysUtils,
-  U2DSoilBaseClasses, USubModRootH2O, USubModRootNO3,
+  U2DSoilBaseClasses, USubmodRoot2DH2O, USubModRootNO3,
   URootObject;
 
 procedure CheckNear(const Name: string; Actual, Expected: double);

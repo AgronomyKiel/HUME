@@ -1,6 +1,6 @@
 ﻿program RootInfluxOutputTest;
 {$APPTYPE CONSOLE}
-uses System.SysUtils, System.Classes, System.IOUtils, UMod, USubModRootH2O, URootObject;
+uses System.SysUtils, System.Classes, System.IOUtils, UMod, USubmodRoot2DH2O, URootObject;
 type TWater=class(TSubmodRoot2DH2O)
   public FailInterval:Boolean;
   protected
@@ -23,7 +23,7 @@ begin
     C.GM_OutPutPath:=Dir;C.EndTime:=2.5/24;
     M.dim_x.v:=2;M.dim_y.v:=1;M.dimensionX.v:=4;M.dimensionY.v:=2;
     M.gridWidth.v:=2;M.gridHeight.v:=2;M.IniTheta.v:=0.3;M.ParMRLD.v:=0;
-    M.RootRadius.v:=0.02;M.Depth.v:=10;M.PotentialWaterUptake.v:=0.3;
+    M.RootRadius.v:=0.02;M.Depth.v:=10;M.PotentialWaterUptake.v:=0.3/(4*2); // 0.3 cm3/d in the domain of 8 cm2
     M.WriteRootWaterInflux.Option:='yes';M.RootWaterInfluxFile.Option:='hourly.csv';
     M.AdaptiveWaterTimeStep.Option:='no';
     M.Init(C);
