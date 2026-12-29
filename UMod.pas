@@ -1075,6 +1075,8 @@ type
     procedure AddSimValueToDataSeries; virtual;
     /// adding sim values to corresponding measured data
     procedure write_1_1_files; virtual;
+    /// <summary> True if write_1_1_files writes a file for the data series SeriesName </summary>
+    function Has_1_1_File(const SeriesName: string): Boolean;
     /// output of sim./meas. data pairs
     procedure CalcLinearRegressions;
     /// calculation of linear regression
@@ -3182,8 +3184,7 @@ begin
   begin
     // subMod := TSubmodel(SubModStrList.objects[i]);
     // Output of simulated/measured data pairs to _1_1.csv files
-    if SubModel[i].SomethingMeasured then
-      SubModel[i].write_1_1_files;
+    SubModel[i].write_1_1_files;
   end;
 end;
 
@@ -5930,11 +5931,23 @@ begin
   end;
 end;
 
-/// <summary> Output of simulated/measured data pairs to _1_1.csv files </summary>
+function TSubmodel.Has_1_1_File(const SeriesName: string): Boolean;
+var
+  Index: Integer;
+begin
+  Index := DataList.IndexOf(SeriesName);
+  // SomethingMeasured only describes the last scenario, the series can contain
+  // values of earlier ones
+  Result := (Index >= 0) and
+    (SomethingMeasured or (TMeasList(DataList.Objects[Index]).count > 0));
+end;
+
+/// <summary> Output of simulated/measured data pairs to _1_1.csv files. The file name starts
+/// with the submodel name if another submodel writes a data series of the same name. </summary>
 
 procedure TSubmodel.write_1_1_files;
 var
-  i: Integer;
+  i, j: Integer;
   dir, fn: string;
   ActSeries: TMeasList;
 begin
@@ -5942,7 +5955,16 @@ begin
   for i := 0 to DataList.count - 1 do
   begin
     ActSeries := TMeasList(DataList.Objects[i]);
+    if not Has_1_1_File(ActSeries.Name) then
+      Continue;
     fn := ActSeries.Name + '_1_1.csv';
+    for j := 0 to GlobMod.SubModStrList.count - 1 do
+      if (GlobMod.SubModel[j] <> self) and
+        GlobMod.SubModel[j].Has_1_1_File(ActSeries.Name) then
+      begin
+        fn := Name + '_' + fn;
+        Break;
+      end;
 {$IFDEF LINUX}
     dir := GlobMod.FOutputPath + '/1_1/';
 {$ELSE}
