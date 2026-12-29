@@ -2,7 +2,7 @@
 
 {$APPTYPE CONSOLE}
 
-uses System.SysUtils, UMod, U2DSoilBaseClasses, USubModRootH2O, USubModRootNO3, U2DSoilBaseClassNitrate;
+uses System.SysUtils, UMod, U2DSoilBaseClasses, USubmodRoot2DH2O, USubModRootNO3, U2DSoilBaseClassNitrate;
 
 type
   TWaterWithUptake = class(TSubmodRoot2DH2O)
@@ -50,7 +50,7 @@ end;
 procedure Run;
 var
   Clock: TMod;
-  Shared: TSubmodRoot2DWithWater;
+  Shared: TSubmodRoot2DH2O;
   Legacy: TSubmodRootBaseNitrate;
   Base: TSubmodRootBase;
   Water: TWaterWithUptake;
@@ -63,7 +63,7 @@ begin
   FormatSettings.ShortDateFormat := 'dd.mm.yyyy';
   FormatSettings.DateSeparator := '.';
   Clock := TMod.Create;
-  Shared := TSubmodRoot2DWithWater.Create;
+  Shared := TSubmodRoot2DH2O.Create;
   Legacy := TSubmodRootBaseNitrate.Create;
   Base := TSubmodRootBase.Create;
   Water := TWaterWithUptake.Create;
@@ -118,7 +118,7 @@ begin
       raise Exception.Create('Water transport did not redistribute the peak');
     Near('Days-based uptake and redistribution', Water.theta.v, 0.308);
     Near('Water-depth accounting', Water.WAmount.v, 3.08);
-    Near('Removed water per unit depth', Water.getWaterRasterData.LastWaterUptake, 0.144);
+    Near('Removed water', Water.getWaterRasterData.LastWaterUptake, 0.144 * Water.Depth.v);
     Near('Water balance', Water.getWaterRasterData.WaterBalanceError, 0);
     Water.Integrate;
     Near('No double water integration', Water.WAmount.v, 3.08);

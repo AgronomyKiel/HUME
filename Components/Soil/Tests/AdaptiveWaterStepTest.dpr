@@ -1,6 +1,6 @@
 ﻿program AdaptiveWaterStepTest;
 {$APPTYPE CONSOLE}
-uses System.SysUtils, UMod, USubModRootH2O;
+uses System.SysUtils, UMod, USubmodRoot2DH2O;
 type
   TWater = class(TSubmodRoot2DH2O)
   protected
@@ -24,8 +24,8 @@ begin
     M.Init(C);C.Time.c:=1;
     M.CalcRates;
     Near(M.getWaterRasterData.Theta_xy[1,1],0.2,'Integrated interval');
-    Near(M.getWaterRasterData.LastWaterUptake,0.4,'Aggregated uptake');
-    Near(M.getWaterRasterData.StorageChange,-0.4,'Aggregated storage');
+    Near(M.getWaterRasterData.LastWaterUptake,0.4*M.Depth.v,'Aggregated uptake');
+    Near(M.getWaterRasterData.StorageChange,-0.4*M.Depth.v,'Aggregated storage');
     Near(M.getWaterRasterData.WaterBalanceError,0,'Balance');
     Near(C.Time.c,1,'Outer step unchanged');
     if (M.WaterInternalSteps.v<4) or (M.WaterRejectedSteps.v<1) then

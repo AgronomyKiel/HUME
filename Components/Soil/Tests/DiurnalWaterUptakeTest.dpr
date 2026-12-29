@@ -1,6 +1,6 @@
 ﻿program DiurnalWaterUptakeTest;
 {$APPTYPE CONSOLE}
-uses System.SysUtils, UMod, USubModRootH2O, URootObject;
+uses System.SysUtils, UMod, USubmodRoot2DH2O, URootObject;
 type TWater=class(TSubmodRoot2DH2O)
   protected function WaterDiffusivity(X,Y:Integer; ATheta:Double):Double;override;
   end;
@@ -17,13 +17,13 @@ begin
   M.RootList.AddObject('1',R);
 end;
 procedure Step(Days:Double);
-begin C.Time.c:=Days;M.CalcRates;Total:=Total+M.getWaterRasterData.LastWaterUptake*M.Depth.v;C.Time.v:=C.Time.v+Days;end;
+begin C.Time.c:=Days;M.CalcRates;Total:=Total+M.getWaterRasterData.LastWaterUptake;C.Time.v:=C.Time.v+Days;end;
 begin
   M:=TWater.Create;C:=TMod.Create;
   try
     M.dimensionX.v:=2;M.dimensionY.v:=2;M.dim_x.v:=1;M.dim_y.v:=1;
     M.gridWidth.v:=2;M.gridHeight.v:=2;M.RootRadius.v:=0.02;M.Depth.v:=10;
-    M.IniTheta.v:=0.3;M.ParMRLD.v:=0;M.PotentialWaterUptake.v:=0.01;
+    M.IniTheta.v:=0.3;M.ParMRLD.v:=0;M.PotentialWaterUptake.v:=0.01/(2*2); // 0.01 cm3/d in the domain of 4 cm2
     M.WaterUptakePattern.Option:='diurnal16h';M.AdaptiveWaterTimeStep.Option:='no';
     Reset(0);Total:=0;Step(1);Near(Total,0.01,'Daily demand preserved in daily outer step');
     Near(R.SumWInflux*10,0.01,'Root cumulative uptake');

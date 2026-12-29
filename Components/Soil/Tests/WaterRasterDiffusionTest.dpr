@@ -2,7 +2,7 @@
 {$APPTYPE CONSOLE}
 {$R+}
 {$Q+}
-uses System.SysUtils, System.Math, U2DSoilBaseClasses, USubModRootH2O, UGenucht, USoilTexture;
+uses System.SysUtils, System.Math, U2DSoilBaseClasses, USubmodRoot2DH2O, UGenucht, USoilTexture;
 type
   THydraulicModel = class(TSubmodRoot2DH2O)
   public
