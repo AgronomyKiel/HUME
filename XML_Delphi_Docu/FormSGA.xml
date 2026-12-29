@@ -88,28 +88,29 @@
     <members>
       <field name="FOptimizer" type="TGeneticOptimizer" visibility="private" size="4" offset="4" file="FormSGA.pas" line="19" />
       <field name="FParNames" type="TArray&lt;System.string&gt;" visibility="private" size="4" offset="8" file="FormSGA.pas" line="20" />
-      <field name="FReport" type="TStringList" visibility="private" size="4" offset="12" file="FormSGA.pas" line="21" />
-      <field name="FNData" type="Integer" visibility="private" size="4" offset="16" file="FormSGA.pas" line="22" />
-      <field name="FReferenceSum" type="Double" visibility="private" size="8" offset="24" file="FormSGA.pas" line="23" />
-      <field name="FOnGeneration" type="TProc&lt;System.Integer&gt;" visibility="private" size="4" offset="32" file="FormSGA.pas" line="24" />
-      <function name="RunModel" visibility="private" file="FormSGA.pas" line="25">
+      <field name="FValues" type="TArray&lt;System.Double&gt;" visibility="private" size="4" offset="12" file="FormSGA.pas" line="21" />
+      <field name="FReport" type="TStringList" visibility="private" size="4" offset="16" file="FormSGA.pas" line="22" />
+      <field name="FNData" type="Integer" visibility="private" size="4" offset="20" file="FormSGA.pas" line="23" />
+      <field name="FReferenceSum" type="Double" visibility="private" size="8" offset="24" file="FormSGA.pas" line="24" />
+      <field name="FOnGeneration" type="TProc&lt;System.Integer&gt;" visibility="private" size="4" offset="32" file="FormSGA.pas" line="25" />
+      <function name="RunModel" visibility="private" file="FormSGA.pas" line="26">
         <parameters>
           <parameter name="Values" type="TArray&lt;System.Double&gt;" paramflags="const" />
           <retval type="Double" />
         </parameters>
       </function>
-      <function name="SumOfSquares" visibility="private" file="FormSGA.pas" line="26">
+      <function name="SumOfSquares" visibility="private" file="FormSGA.pas" line="27">
         <parameters>
           <retval type="Double" />
         </parameters>
       </function>
-      <function name="Weight" visibility="private" file="FormSGA.pas" line="27">
+      <function name="Weight" visibility="private" file="FormSGA.pas" line="28">
         <parameters>
           <parameter name="MeasValue" type="TMeasValue" />
           <retval type="Double" />
         </parameters>
       </function>
-      <function name="FindParameter" visibility="private" file="FormSGA.pas" line="28">
+      <function name="FindParameter" visibility="private" file="FormSGA.pas" line="29">
         <parameters>
           <parameter name="FullName" type="string" paramflags="const" />
           <retval type="TPar">
@@ -120,30 +121,32 @@
           </retval>
         </parameters>
       </function>
-      <procedure name="ReportGeneration" visibility="private" file="FormSGA.pas" line="29">
+      <procedure name="SetParameterValues" visibility="private" file="FormSGA.pas" line="30">
+      </procedure>
+      <procedure name="ReportGeneration" visibility="private" file="FormSGA.pas" line="31">
         <parameters>
           <parameter name="Generation" type="Integer" />
         </parameters>
       </procedure>
-      <field name="Model" type="TMod" visibility="public" size="4" offset="36" file="FormSGA.pas" line="32">
+      <field name="Model" type="TMod" visibility="public" size="4" offset="36" file="FormSGA.pas" line="34">
         <devnotes>
            <summary> Model to be optimized </summary>
         </devnotes>
       </field>
-      <constructor name="Create" visibility="public" file="FormSGA.pas" line="34">
+      <constructor name="Create" visibility="public" file="FormSGA.pas" line="36">
         <parameters>
         </parameters>
       </constructor>
-      <destructor name="Destroy" visibility="public" file="FormSGA.pas" line="35">
+      <destructor name="Destroy" visibility="public" file="FormSGA.pas" line="37">
         <parameters>
         </parameters>
       </destructor>
-      <procedure name="Clear" visibility="public" file="FormSGA.pas" line="38">
+      <procedure name="Clear" visibility="public" file="FormSGA.pas" line="40">
         <devnotes>
            <summary> Removes all parameters and results. </summary>
         </devnotes>
       </procedure>
-      <procedure name="AddParameter" visibility="public" file="FormSGA.pas" line="41">
+      <procedure name="AddParameter" visibility="public" file="FormSGA.pas" line="43">
         <devnotes>
            <summary> Adds a parameter, named SubModel.Parameter, with its permitted range. </summary>
         </devnotes>
@@ -153,13 +156,13 @@
           <parameter name="AMax" type="Double" paramflags="const" />
         </parameters>
       </procedure>
-      <procedure name="Optimize" visibility="public" file="FormSGA.pas" line="45">
+      <procedure name="Optimize" visibility="public" file="FormSGA.pas" line="47">
         <devnotes>
            <summary> Runs the optimization and one final simulation with the best values, which
            writes the usual output files. Afterwards the parameters have their previous values. </summary>
         </devnotes>
       </procedure>
-      <function name="Efficiency" visibility="public" file="FormSGA.pas" line="49">
+      <function name="Efficiency" visibility="public" file="FormSGA.pas" line="51">
         <devnotes>
            <summary> Modelling efficiency (Nash and Sutcliffe) for a sum of squares: 1 is a perfect
            agreement, 0 is as good as the mean of each data series. </summary>
@@ -169,29 +172,29 @@
           <retval type="Double" />
         </parameters>
       </function>
-      <property name="Optimizer" visibility="public" read="FOptimizer" type="TGeneticOptimizer" file="FormSGA.pas" line="52">
+      <property name="Optimizer" visibility="public" read="FOptimizer" type="TGeneticOptimizer" file="FormSGA.pas" line="54">
         <devnotes>
            <summary> Settings and results of the genetic algorithm </summary>
         </devnotes>
       </property>
-      <property name="Report" visibility="public" read="FReport" type="TStringList" file="FormSGA.pas" line="54">
+      <property name="Report" visibility="public" read="FReport" type="TStringList" file="FormSGA.pas" line="56">
         <devnotes>
            <summary> Text report of the last optimization </summary>
         </devnotes>
       </property>
-      <property name="NData" visibility="public" read="FNData" type="Integer" file="FormSGA.pas" line="56">
+      <property name="NData" visibility="public" read="FNData" type="Integer" file="FormSGA.pas" line="58">
         <devnotes>
            <summary> Number of measured values used </summary>
         </devnotes>
       </property>
-      <property name="OnGeneration" visibility="public" read="FOnGeneration" write="FOnGeneration" type="TProc&lt;System.Integer&gt;" file="FormSGA.pas" line="58">
+      <property name="OnGeneration" visibility="public" read="FOnGeneration" write="FOnGeneration" type="TProc&lt;System.Integer&gt;" file="FormSGA.pas" line="60">
         <devnotes>
            <summary> Called after each generation </summary>
         </devnotes>
       </property>
     </members>
   </class>
-  <class name="TFormGAOpt" file="FormSGA.pas" line="61">
+  <class name="TFormGAOpt" file="FormSGA.pas" line="63">
     <ancestor name="TForm" namespace="Vcl.Forms">
       <methodref name="Create@" visibility="class private" procflags="class constructor noself">
       </methodref>
@@ -2787,151 +2790,151 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="Button1" type="TButton" visibility="published" size="4" offset="1080" file="FormSGA.pas" line="62" />
-      <field name="PageControl1" type="TPageControl" visibility="published" size="4" offset="1084" file="FormSGA.pas" line="63" />
-      <field name="TabSheetTextOutput" type="TTabSheet" visibility="published" size="4" offset="1088" file="FormSGA.pas" line="64" />
-      <field name="Memo1" type="TMemo" visibility="published" size="4" offset="1092" file="FormSGA.pas" line="65" />
-      <field name="TabSheetOptparams" type="TTabSheet" visibility="published" size="4" offset="1096" file="FormSGA.pas" line="66" />
-      <field name="Labelpopulationsize" type="TLabel" visibility="published" size="4" offset="1100" file="FormSGA.pas" line="67" />
-      <field name="Labelmaxgenerations" type="TLabel" visibility="published" size="4" offset="1104" file="FormSGA.pas" line="68" />
-      <field name="Labelcrossoverprobability" type="TLabel" visibility="published" size="4" offset="1108" file="FormSGA.pas" line="69" />
-      <field name="Labelmutationprobability" type="TLabel" visibility="published" size="4" offset="1112" file="FormSGA.pas" line="70" />
-      <field name="IntEditPopSize" type="TIntEdit" visibility="published" size="4" offset="1116" file="FormSGA.pas" line="71" />
-      <field name="IntEditMaxGen" type="TIntEdit" visibility="published" size="4" offset="1120" file="FormSGA.pas" line="72" />
-      <field name="FloatEditCrossProb" type="TFloatEdit" visibility="published" size="4" offset="1124" file="FormSGA.pas" line="73" />
-      <field name="FloatEditMutProb" type="TFloatEdit" visibility="published" size="4" offset="1128" file="FormSGA.pas" line="74" />
-      <field name="TabsheetFitness" type="TTabSheet" visibility="published" size="4" offset="1132" file="FormSGA.pas" line="75" />
-      <field name="Chart1" type="TChart" visibility="published" size="4" offset="1136" file="FormSGA.pas" line="76" />
-      <field name="TabSheetParameter" type="TTabSheet" visibility="published" size="4" offset="1140" file="FormSGA.pas" line="77" />
-      <field name="ChartParms" type="TChart" visibility="published" size="4" offset="1144" file="FormSGA.pas" line="78" />
-      <field name="TabSheet3DOut" type="TTabSheet" visibility="published" size="4" offset="1148" file="FormSGA.pas" line="79" />
-      <field name="AdvStringGridParams" type="TAdvStringGrid" visibility="published" size="4" offset="1152" file="FormSGA.pas" line="80" />
-      <field name="TabSheet3" type="TTabSheet" visibility="published" size="4" offset="1156" file="FormSGA.pas" line="81" />
-      <field name="SrcLabel" type="TLabel" visibility="published" size="4" offset="1160" file="FormSGA.pas" line="82" />
-      <field name="DstLabel" type="TLabel" visibility="published" size="4" offset="1164" file="FormSGA.pas" line="83" />
-      <field name="IncludeBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1168" file="FormSGA.pas" line="84" />
-      <field name="IncAllBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1172" file="FormSGA.pas" line="85" />
-      <field name="ExcludeBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1176" file="FormSGA.pas" line="86" />
-      <field name="ExAllBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1180" file="FormSGA.pas" line="87" />
-      <field name="Label1" type="TLabel" visibility="published" size="4" offset="1184" file="FormSGA.pas" line="88" />
-      <field name="Label2" type="TLabel" visibility="published" size="4" offset="1188" file="FormSGA.pas" line="89" />
-      <field name="IncludeBtnData" type="TSpeedButton" visibility="published" size="4" offset="1192" file="FormSGA.pas" line="90" />
-      <field name="IncAllBtnData" type="TSpeedButton" visibility="published" size="4" offset="1196" file="FormSGA.pas" line="91" />
-      <field name="ExcludeBtnData" type="TSpeedButton" visibility="published" size="4" offset="1200" file="FormSGA.pas" line="92" />
-      <field name="ExAllBtnData" type="TSpeedButton" visibility="published" size="4" offset="1204" file="FormSGA.pas" line="93" />
-      <field name="Label3" type="TLabel" visibility="published" size="4" offset="1208" file="FormSGA.pas" line="94" />
-      <field name="Label4" type="TLabel" visibility="published" size="4" offset="1212" file="FormSGA.pas" line="95" />
-      <field name="SrcListPar" type="TListBox" visibility="published" size="4" offset="1216" file="FormSGA.pas" line="96" />
-      <field name="DstListPar" type="TListBox" visibility="published" size="4" offset="1220" file="FormSGA.pas" line="97" />
-      <field name="SrcListData" type="TListBox" visibility="published" size="4" offset="1224" file="FormSGA.pas" line="98" />
-      <field name="DstListData" type="TListBox" visibility="published" size="4" offset="1228" file="FormSGA.pas" line="99" />
-      <field name="LabelWeightOption" type="TLabel" visibility="published" size="4" offset="1232" file="FormSGA.pas" line="100" />
-      <field name="Label5" type="TLabel" visibility="published" size="4" offset="1236" file="FormSGA.pas" line="101" />
-      <field name="ComboBoxWeightOption" type="TComboBox" visibility="published" size="4" offset="1240" file="FormSGA.pas" line="102" />
-      <field name="StatusBar1" type="TStatusBar" visibility="published" size="4" offset="1244" file="FormSGA.pas" line="103" />
-      <field name="MathImage1" type="TMathImage" visibility="published" size="4" offset="1248" file="FormSGA.pas" line="104" />
-      <procedure name="Button1Click" visibility="published" file="FormSGA.pas" line="106">
+      <field name="Button1" type="TButton" visibility="published" size="4" offset="1080" file="FormSGA.pas" line="64" />
+      <field name="PageControl1" type="TPageControl" visibility="published" size="4" offset="1084" file="FormSGA.pas" line="65" />
+      <field name="TabSheetTextOutput" type="TTabSheet" visibility="published" size="4" offset="1088" file="FormSGA.pas" line="66" />
+      <field name="Memo1" type="TMemo" visibility="published" size="4" offset="1092" file="FormSGA.pas" line="67" />
+      <field name="TabSheetOptparams" type="TTabSheet" visibility="published" size="4" offset="1096" file="FormSGA.pas" line="68" />
+      <field name="Labelpopulationsize" type="TLabel" visibility="published" size="4" offset="1100" file="FormSGA.pas" line="69" />
+      <field name="Labelmaxgenerations" type="TLabel" visibility="published" size="4" offset="1104" file="FormSGA.pas" line="70" />
+      <field name="Labelcrossoverprobability" type="TLabel" visibility="published" size="4" offset="1108" file="FormSGA.pas" line="71" />
+      <field name="Labelmutationprobability" type="TLabel" visibility="published" size="4" offset="1112" file="FormSGA.pas" line="72" />
+      <field name="IntEditPopSize" type="TIntEdit" visibility="published" size="4" offset="1116" file="FormSGA.pas" line="73" />
+      <field name="IntEditMaxGen" type="TIntEdit" visibility="published" size="4" offset="1120" file="FormSGA.pas" line="74" />
+      <field name="FloatEditCrossProb" type="TFloatEdit" visibility="published" size="4" offset="1124" file="FormSGA.pas" line="75" />
+      <field name="FloatEditMutProb" type="TFloatEdit" visibility="published" size="4" offset="1128" file="FormSGA.pas" line="76" />
+      <field name="TabsheetFitness" type="TTabSheet" visibility="published" size="4" offset="1132" file="FormSGA.pas" line="77" />
+      <field name="Chart1" type="TChart" visibility="published" size="4" offset="1136" file="FormSGA.pas" line="78" />
+      <field name="TabSheetParameter" type="TTabSheet" visibility="published" size="4" offset="1140" file="FormSGA.pas" line="79" />
+      <field name="ChartParms" type="TChart" visibility="published" size="4" offset="1144" file="FormSGA.pas" line="80" />
+      <field name="TabSheet3DOut" type="TTabSheet" visibility="published" size="4" offset="1148" file="FormSGA.pas" line="81" />
+      <field name="AdvStringGridParams" type="TAdvStringGrid" visibility="published" size="4" offset="1152" file="FormSGA.pas" line="82" />
+      <field name="TabSheet3" type="TTabSheet" visibility="published" size="4" offset="1156" file="FormSGA.pas" line="83" />
+      <field name="SrcLabel" type="TLabel" visibility="published" size="4" offset="1160" file="FormSGA.pas" line="84" />
+      <field name="DstLabel" type="TLabel" visibility="published" size="4" offset="1164" file="FormSGA.pas" line="85" />
+      <field name="IncludeBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1168" file="FormSGA.pas" line="86" />
+      <field name="IncAllBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1172" file="FormSGA.pas" line="87" />
+      <field name="ExcludeBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1176" file="FormSGA.pas" line="88" />
+      <field name="ExAllBtnPar" type="TSpeedButton" visibility="published" size="4" offset="1180" file="FormSGA.pas" line="89" />
+      <field name="Label1" type="TLabel" visibility="published" size="4" offset="1184" file="FormSGA.pas" line="90" />
+      <field name="Label2" type="TLabel" visibility="published" size="4" offset="1188" file="FormSGA.pas" line="91" />
+      <field name="IncludeBtnData" type="TSpeedButton" visibility="published" size="4" offset="1192" file="FormSGA.pas" line="92" />
+      <field name="IncAllBtnData" type="TSpeedButton" visibility="published" size="4" offset="1196" file="FormSGA.pas" line="93" />
+      <field name="ExcludeBtnData" type="TSpeedButton" visibility="published" size="4" offset="1200" file="FormSGA.pas" line="94" />
+      <field name="ExAllBtnData" type="TSpeedButton" visibility="published" size="4" offset="1204" file="FormSGA.pas" line="95" />
+      <field name="Label3" type="TLabel" visibility="published" size="4" offset="1208" file="FormSGA.pas" line="96" />
+      <field name="Label4" type="TLabel" visibility="published" size="4" offset="1212" file="FormSGA.pas" line="97" />
+      <field name="SrcListPar" type="TListBox" visibility="published" size="4" offset="1216" file="FormSGA.pas" line="98" />
+      <field name="DstListPar" type="TListBox" visibility="published" size="4" offset="1220" file="FormSGA.pas" line="99" />
+      <field name="SrcListData" type="TListBox" visibility="published" size="4" offset="1224" file="FormSGA.pas" line="100" />
+      <field name="DstListData" type="TListBox" visibility="published" size="4" offset="1228" file="FormSGA.pas" line="101" />
+      <field name="LabelWeightOption" type="TLabel" visibility="published" size="4" offset="1232" file="FormSGA.pas" line="102" />
+      <field name="Label5" type="TLabel" visibility="published" size="4" offset="1236" file="FormSGA.pas" line="103" />
+      <field name="ComboBoxWeightOption" type="TComboBox" visibility="published" size="4" offset="1240" file="FormSGA.pas" line="104" />
+      <field name="StatusBar1" type="TStatusBar" visibility="published" size="4" offset="1244" file="FormSGA.pas" line="105" />
+      <field name="MathImage1" type="TMathImage" visibility="published" size="4" offset="1248" file="FormSGA.pas" line="106" />
+      <procedure name="Button1Click" visibility="published" file="FormSGA.pas" line="108">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="FormCreate" visibility="published" file="FormSGA.pas" line="107">
+      <procedure name="FormCreate" visibility="published" file="FormSGA.pas" line="109">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="FormDestroy" visibility="published" file="FormSGA.pas" line="108">
+      <procedure name="FormDestroy" visibility="published" file="FormSGA.pas" line="110">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="IncludeBtnParClick" visibility="published" file="FormSGA.pas" line="109">
+      <procedure name="IncludeBtnParClick" visibility="published" file="FormSGA.pas" line="111">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="IncAllBtnParClick" visibility="published" file="FormSGA.pas" line="110">
+      <procedure name="IncAllBtnParClick" visibility="published" file="FormSGA.pas" line="112">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="ExcludeBtnParClick" visibility="published" file="FormSGA.pas" line="111">
+      <procedure name="ExcludeBtnParClick" visibility="published" file="FormSGA.pas" line="113">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="ExAllBtnParClick" visibility="published" file="FormSGA.pas" line="112">
+      <procedure name="ExAllBtnParClick" visibility="published" file="FormSGA.pas" line="114">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="IncludeBtnDataClick" visibility="published" file="FormSGA.pas" line="113">
+      <procedure name="IncludeBtnDataClick" visibility="published" file="FormSGA.pas" line="115">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="IncAllBtnDataClick" visibility="published" file="FormSGA.pas" line="114">
+      <procedure name="IncAllBtnDataClick" visibility="published" file="FormSGA.pas" line="116">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="ExcludeBtnDataClick" visibility="published" file="FormSGA.pas" line="115">
+      <procedure name="ExcludeBtnDataClick" visibility="published" file="FormSGA.pas" line="117">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="ExAllBtnDataClick" visibility="published" file="FormSGA.pas" line="116">
+      <procedure name="ExAllBtnDataClick" visibility="published" file="FormSGA.pas" line="118">
         <parameters>
           <parameter name="Sender" type="TObject" />
         </parameters>
       </procedure>
-      <procedure name="SetItem" visibility="published" file="FormSGA.pas" line="117">
+      <procedure name="SetItem" visibility="published" file="FormSGA.pas" line="119">
         <parameters>
           <parameter name="List" type="TListBox" />
           <parameter name="Index" type="Integer" />
         </parameters>
       </procedure>
-      <function name="GetFirstSelection" visibility="published" file="FormSGA.pas" line="118">
+      <function name="GetFirstSelection" visibility="published" file="FormSGA.pas" line="120">
         <parameters>
           <parameter name="List" type="TCustomListBox" />
           <retval type="Integer" />
         </parameters>
       </function>
-      <procedure name="MoveSelected" visibility="published" file="FormSGA.pas" line="119">
+      <procedure name="MoveSelected" visibility="published" file="FormSGA.pas" line="121">
         <parameters>
           <parameter name="List" type="TCustomListBox" />
           <parameter name="Items" type="TStrings" />
         </parameters>
       </procedure>
-      <procedure name="SetButtons" visibility="published" file="FormSGA.pas" line="120">
+      <procedure name="SetButtons" visibility="published" file="FormSGA.pas" line="122">
       </procedure>
-      <procedure name="UpdateParaValueListBox" visibility="published" file="FormSGA.pas" line="122">
+      <procedure name="UpdateParaValueListBox" visibility="published" file="FormSGA.pas" line="124">
       </procedure>
-      <procedure name="FormGAActivate" visibility="published" file="FormSGA.pas" line="123">
+      <procedure name="FormGAActivate" visibility="published" file="FormSGA.pas" line="125">
       </procedure>
-      <field name="BestSeries" type="TFastLineSeries" visibility="private" size="4" offset="1252" file="FormSGA.pas" line="126" />
-      <field name="MedianSeries" type="TFastLineSeries" visibility="private" size="4" offset="1256" file="FormSGA.pas" line="126" />
-      <field name="ParSeries" type="TArray&lt;VCLTee.Series.TFastLineSeries&gt;" visibility="private" size="4" offset="1260" file="FormSGA.pas" line="127" />
-      <function name="GridNumber" visibility="private" file="FormSGA.pas" line="128">
+      <field name="BestSeries" type="TFastLineSeries" visibility="private" size="4" offset="1252" file="FormSGA.pas" line="128" />
+      <field name="MedianSeries" type="TFastLineSeries" visibility="private" size="4" offset="1256" file="FormSGA.pas" line="128" />
+      <field name="ParSeries" type="TArray&lt;VCLTee.Series.TFastLineSeries&gt;" visibility="private" size="4" offset="1260" file="FormSGA.pas" line="129" />
+      <function name="GridNumber" visibility="private" file="FormSGA.pas" line="130">
         <parameters>
           <parameter name="Column" type="Integer" />
           <parameter name="Row" type="Integer" />
           <retval type="Double" />
         </parameters>
       </function>
-      <procedure name="WriteGridHeader" visibility="private" file="FormSGA.pas" line="129">
+      <procedure name="WriteGridHeader" visibility="private" file="FormSGA.pas" line="131">
       </procedure>
-      <procedure name="SelectDataSeries" visibility="private" file="FormSGA.pas" line="130">
+      <procedure name="SelectDataSeries" visibility="private" file="FormSGA.pas" line="132">
       </procedure>
-      <procedure name="PrepareCharts" visibility="private" file="FormSGA.pas" line="131">
+      <procedure name="PrepareCharts" visibility="private" file="FormSGA.pas" line="133">
       </procedure>
-      <procedure name="ShowGeneration" visibility="private" file="FormSGA.pas" line="132">
+      <procedure name="ShowGeneration" visibility="private" file="FormSGA.pas" line="134">
         <parameters>
           <parameter name="Generation" type="Integer" />
         </parameters>
       </procedure>
-      <field name="SGA" type="TModelOptimizer" visibility="public" size="4" offset="1264" file="FormSGA.pas" line="135" />
+      <field name="SGA" type="TModelOptimizer" visibility="public" size="4" offset="1264" file="FormSGA.pas" line="137" />
     </members>
   </class>
-  <variable name="FormGAOpt" type="TFormGAOpt" file="FormSGA.pas" line="141" />
+  <variable name="FormGAOpt" type="TFormGAOpt" file="FormSGA.pas" line="143" />
 </namespace>
