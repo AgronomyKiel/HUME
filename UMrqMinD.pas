@@ -87,6 +87,15 @@ var
   MrqminOchisq: real;
   MrqminBeta: RealArrayMA;
 
+/// <summary> The arrays of this unit have a fixed size. Stops with a message instead of
+/// writing beyond their end if there are more measured values. </summary>
+procedure CheckDataCount(Model: TMod);
+begin
+  if Model.AllMeasVal.Count > MaxNDataP then
+    raise ERangeError.CreateFmt('The Marquardt optimization can use up to %d measured ' +
+      'values, but %d are selected', [MaxNDataP, Model.AllMeasVal.Count]);
+end;
+
 {------------ Anfang von PROCEDURE covsrt ---------------------------}
 
 procedure covsrt(var covar: RealArrayMAbyMA;
@@ -235,6 +244,7 @@ var
     new(dyda);
     teiler := model.LMOptions.Divisor;
     model.CalcChiSq;
+    CheckDataCount(model);
     nfit := model.selParlist.count; {Zahl der Parameter bestimmen}
     ndata := model.AllMeasVal.count; {Zahl der Datenpunkte bestimmen}
 
@@ -257,6 +267,7 @@ var
 
 
                                  { Umsetzen der Ergebnisse }
+    CheckDataCount(model);
     for I := 1 to model.AllMeasVal.Count do begin
       yalt[i] := TMeasValue(Model.AllMeasVal.Items[i - 1]).sim;
         { Ausgabe der optimierten Modellergebnisse }
@@ -323,6 +334,7 @@ var
          model.runActINI;
 
 
+      CheckDataCount(model);
       for I := 1 to model.AllMeasVal.Count do
         ymod[i] := TMeasValue(Model.AllMeasVal.Items[i - 1]).sim;
           { Ausgabe der mit neuem Parameter
@@ -746,6 +758,7 @@ var
   //Par_Save : array[1..100] of real;
 
 begin
+  CheckDataCount(model);
   Nfit := model.SelParList.Count;
   ndata := model.AllMeasVal.Count;
 

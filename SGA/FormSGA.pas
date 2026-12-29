@@ -18,6 +18,7 @@ type
   private
     FOptimizer: TGeneticOptimizer;
     FParNames: TArray<string>;
+    FValues: TArray<Double>;
     FReport: TStringList;
     FNData: Integer;
     FReferenceSum: Double;
@@ -26,6 +27,7 @@ type
     function SumOfSquares: Double;
     function Weight(MeasValue: TMeasValue): Double;
     function FindParameter(const FullName: string): TPar;
+    procedure SetParameterValues;
     procedure ReportGeneration(Generation: Integer);
   public
     /// <summary> Model to be optimized </summary>
@@ -261,6 +263,14 @@ begin
   end;
 end;
 
+procedure TModelOptimizer.SetParameterValues;
+var
+  i: Integer;
+begin
+  for i := 0 to High(FParNames) do
+    FindParameter(FParNames[i]).v := FValues[i];
+end;
+
 function TModelOptimizer.RunModel(const Values: TArray<Double>): Double;
 var
   i: Integer;
@@ -272,10 +282,14 @@ begin
     Pars[i] := FindParameter(FParNames[i]);
     // SelForOpt keeps the model from reading the value from the parameter file
     Pars[i].SelForOpt := True;
-    Pars[i].v := Values[i];
   end;
+  FValues := Values;
+  SetParameterValues;
 
   Model.f_GlobalOutput := nil;
+  // some submodels read parameters from an Ini-file themselves, therefore the values are
+  // set again after the initialization of each scenario
+  Model.AfterInitAllSubMods := SetParameterValues;
   try
     Model.run;
     // a completed run has already freed this object
@@ -284,14 +298,18 @@ begin
   except
     on E: Exception do
     begin
-      // the interrupted run left this file open, which would stop the next run
+      // the interrupted run left these files open, which would stop the next run
       FreeAndNil(Model.f_GlobalOutput);
+      for i := 0 to Model.SubModStrList.Count - 1 do
+        Model.SubModel[i].closeOutputfiles;
       // a combination of parameter values for which the model cannot be calculated
       if E is EMathError then
         Exit(TGeneticOptimizer.FailedCost);
       raise;
     end;
   end;
+  if IsNan(Result) or IsInfinite(Result) then
+    Result := TGeneticOptimizer.FailedCost;
 
   for i := 0 to High(FParNames) do
     if FindParameter(FParNames[i]) <> Pars[i] then
@@ -372,8 +390,16 @@ begin
     // final run with the best values and the output selected by the user
     Model.SuppressContOutput := SavedSuppress;
     Model.WriteResIni := SavedWriteRes;
-    RunModel(FOptimizer.BestValues);
+    if RunModel(FOptimizer.BestValues) >= TGeneticOptimizer.FailedCost then
+    begin
+      Line := '';
+      for i := 0 to High(FParNames) do
+        Line := Line + Format(' %s = %g', [FParNames[i], FOptimizer.BestValues[i]]);
+      raise EInvalidOperation.Create('The final simulation with the best values failed, ' +
+        'its output is incomplete. Best values:' + Line);
+    end;
   finally
+    Model.AfterInitAllSubMods := nil;
     Model.SuppressContOutput := SavedSuppress;
     Model.WriteResIni := SavedWriteRes;
     Model.OptContOutput := SavedOutput;

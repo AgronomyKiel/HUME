@@ -427,6 +427,7 @@ begin
       model.MarquardOptimization(fn);
     finally
       model.StatusBarOpt := PreviousStatusBarOpt;
+      Screen.Cursor := CrDefault;
     end;
     // update_StringGrid('reg.dat');
     EndTime := Time;
