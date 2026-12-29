@@ -24,7 +24,7 @@ The Soil2D and Soil2DWater test applications mentioned below are not part of thi
 
 ## Class ancestry and ownership {#class-graphs}
 
-This inventory follows the current [`Diffusion1D2D.dpk`](../Diffusion1D2D.dpk) `contains` list, not every historical unit in the Soil directory. The package explicitly lists eight units: `SubmodRootDiff1DSolo`, `voro`, `U2DSoilBaseClasses`, `USubModRootNO3`, `USubModRoot1DH2O`, `URootObject`, `USubmodRootBaseNitrate`, and `USubmodRoot2DH2O`. `U2DSoilBaseClassNitrate` and `URootVoronoi` are additional source dependencies that are not listed in `contains`: the 1-D nitrate model uses the former, the shared base unit the latter. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.
+This inventory follows the current [`Diffusion1D2D.dpk`](../Diffusion1D2D.dpk) `contains` list, not every historical unit in the Soil directory. The package explicitly lists eight units: `SubmodRootDiff1DSolo`, `voro`, `U2DSoilBaseClasses`, `USubModRootNO3`, `USubModRoot1DH2O`, `URootObject`, `USubmodRootBaseNitrate`, and `USubmodRoot2DH2O`. `URootVoronoi` is an additional source dependency of the shared base unit that is not listed in `contains`. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.
 
 ### Inheritance
 
@@ -63,7 +63,7 @@ classDiagram
 | Class | Defining unit | Current role / registration |
 |----|----|----|
 | `TSubmodRootBase` | `U2DSoilBaseClasses` | Common quantities, framework initialization and root-length calculations; not registered |
-| `TSubmodRootBaseNitrate` | `U2DSoilBaseClassNitrate`, duplicated in `USubmodRootBaseNitrate` | Owns and registers nitrate quantities and preserves the 1-D initialization conventions; not registered |
+| `TSubmodRootBaseNitrate` | `USubmodRootBaseNitrate` | Owns and registers nitrate quantities and preserves the 1-D initialization conventions; not registered |
 | `TSubmodRootDiff1DSolo` | `SubmodRootDiff1DSolo` | 1-D statistical root-uptake model; registered under `Soil2D` |
 | `TSubmodRoot2D` | `U2DSoilBaseClasses` | Grid geometry, root placement and root ownership; not registered |
 | `TSubmodRoot1DH2O` | `USubModRoot1DH2O` | 1-D cylinder water-uptake model; registered under `Simulation` |
@@ -117,7 +117,6 @@ These findings are based on declarations, allocation/destruction code and reposi
 | `TSubmodRoot2DH2ONO3` | Adds no fields, `Init`, `CalcRates`, or `Integrate`; its only override sets the declaration class. Repository construction sites found in two regression programs. | Strongest redundant-behavior candidate. Check external configurations and class-name compatibility before removing it or deliberately retaining it as a compatibility wrapper. Its name must not imply implemented water/nitrate coupling. |
 | `TVoronoi` / `voro.pas` | Explicit package entry, but no construction site found outside its own implementation. `SubmodRootStructureNew.pas` lists the unit in its `uses` clause without using the class. The root neighbourhoods are calculated by `URootVoronoi`. | Candidate for removal from this package after checking external consumers and removing that `uses` entry. This is an apparently unused helper, not a duplicate raster class. |
 | `TSubmodRootBaseNitrate.CreateAll` | Registers nitrate parameters, states, variables and the uptake option. | Required by the 1-D nitrate hierarchy; these objects no longer belong to the common root base. |
-| `U2DSoilBaseClassNitrate` / `USubmodRootBaseNitrate` | The two units are identical except for the unit name, so `TSubmodRootBaseNitrate` is defined twice. The package lists `USubmodRootBaseNitrate`, but the 1-D models and the regression test use `U2DSoilBaseClassNitrate`. | Keep one unit and let the package and all callers use it. Until then, changes must be made in both files. |
 | `TRasterData`, `TRasterDataH2O`, `TRasterDataNO3` | Geometry, water and nitrate are distinct owned objects with explicit borrowed links. | Not duplicate definitions; preserve the separation unless intentionally redesigning storage. |
 
 The current forward declaration `TSubmodRoot2DNO3 = class;` is required to connect the nitrate field to its owner; it is not a second class definition. Similarly named `TSubmodRootBaseNitrate` (1-D initialization) and `TSubmodRoot2DNO3` (2-D transport) are separate parts of the hierarchy.
@@ -254,7 +253,7 @@ The extended `RootTransportClassesTest` checks initialization via `TSubmodel` re
 
 `TSubmodRoot2DNO3.Init` initializes nitrate diffusivity and initial N amount, then calculates concentration totals, the nitrate timestep, mineralization and potential influx after root geometry and field concentrations are ready. Its concentration-change notification runs after all these quantities are initialized. The intermediate base-class concentration calculation formerly overwritten by the raster initialization has been removed.
 
-The 1-D nitrate models retain their own initial water/nitrate calculations in `TSubmodRootBaseNitrate.Init` in `U2DSoilBaseClassNitrate.pas`. Their legacy concentration, mineralization and influx units are preserved.
+The 1-D nitrate models retain their own initial water/nitrate calculations in `TSubmodRootBaseNitrate.Init` in `USubmodRootBaseNitrate.pas`. Their legacy concentration, mineralization and influx units are preserved.
 
 The initialization regression verifies the common base with zero initial water, the preserved 1-D conventions, and the 2-D nitrate conversions and reinitialization.
 

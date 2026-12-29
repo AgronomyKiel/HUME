@@ -6838,7 +6838,7 @@ window.Quarto = {
 </section>
 <section id="class-graphs" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="class-graphs"><span class="header-section-number">2</span> Class ancestry and ownership</h2>
-<p>This inventory follows the current <a href="../Diffusion1D2D.dpk"><code>Diffusion1D2D.dpk</code></a> <code>contains</code> list, not every historical unit in the Soil directory. The package explicitly lists eight units: <code>SubmodRootDiff1DSolo</code>, <code>voro</code>, <code>U2DSoilBaseClasses</code>, <code>USubModRootNO3</code>, <code>USubModRoot1DH2O</code>, <code>URootObject</code>, <code>USubmodRootBaseNitrate</code>, and <code>USubmodRoot2DH2O</code>. <code>U2DSoilBaseClassNitrate</code> and <code>URootVoronoi</code> are additional source dependencies that are not listed in <code>contains</code>: the 1-D nitrate model uses the former, the shared base unit the latter. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.</p>
+<p>This inventory follows the current <a href="../Diffusion1D2D.dpk"><code>Diffusion1D2D.dpk</code></a> <code>contains</code> list, not every historical unit in the Soil directory. The package explicitly lists eight units: <code>SubmodRootDiff1DSolo</code>, <code>voro</code>, <code>U2DSoilBaseClasses</code>, <code>USubModRootNO3</code>, <code>USubModRoot1DH2O</code>, <code>URootObject</code>, <code>USubmodRootBaseNitrate</code>, and <code>USubmodRoot2DH2O</code>. <code>URootVoronoi</code> is an additional source dependency of the shared base unit that is not listed in <code>contains</code>. Framework/VCL ancestors and hydraulic helper classes belong to other units/packages.</p>
 <section id="inheritance" class="level3" data-number="2.1">
 <h3 data-number="2.1" class="anchored" data-anchor-id="inheritance"><span class="header-section-number">2.1</span> Inheritance</h3>
 <p>An arrow with a hollow triangle points to the ancestor. Inheritance does not mean that one object owns another. The <code>TSubmodRoot2DH2O</code> part of a nitrate model, for example, belongs to that model instance; it is not a separately allocated water model.</p>
@@ -6908,7 +6908,7 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td><code>TSubmodRootBaseNitrate</code></td>
-<td><code>U2DSoilBaseClassNitrate</code>, duplicated in <code>USubmodRootBaseNitrate</code></td>
+<td><code>USubmodRootBaseNitrate</code></td>
 <td>Owns and registers nitrate quantities and preserves the 1-D initialization conventions; not registered</td>
 </tr>
 <tr class="odd">
@@ -7045,11 +7045,6 @@ window.Quarto = {
 <td>Required by the 1-D nitrate hierarchy; these objects no longer belong to the common root base.</td>
 </tr>
 <tr class="even">
-<td><code>U2DSoilBaseClassNitrate</code> / <code>USubmodRootBaseNitrate</code></td>
-<td>The two units are identical except for the unit name, so <code>TSubmodRootBaseNitrate</code> is defined twice. The package lists <code>USubmodRootBaseNitrate</code>, but the 1-D models and the regression test use <code>U2DSoilBaseClassNitrate</code>.</td>
-<td>Keep one unit and let the package and all callers use it. Until then, changes must be made in both files.</td>
-</tr>
-<tr class="odd">
 <td><code>TRasterData</code>, <code>TRasterDataH2O</code>, <code>TRasterDataNO3</code></td>
 <td>Geometry, water and nitrate are distinct owned objects with explicit borrowed links.</td>
 <td>Not duplicate definitions; preserve the separation unless intentionally redesigning storage.</td>
@@ -7236,7 +7231,7 @@ window.Quarto = {
 <p><code>TSubmodRootBase.Init</code> performs only framework initialization, resets the common output flag, sets the existing initial timestep, and calculates shared root-length quantities. It no longer initializes water or nitrate states.</p>
 <p><code>TSubmodRoot2DH2O.Init</code> sets theta from <code>IniTheta</code>, calculates initial water depth as theta times layer depth, and initializes the water raster, the hydraulics and the water-uptake diagnostics. The fixed-water nitrate model inherits this setup.</p>
 <p><code>TSubmodRoot2DNO3.Init</code> initializes nitrate diffusivity and initial N amount, then calculates concentration totals, the nitrate timestep, mineralization and potential influx after root geometry and field concentrations are ready. Its concentration-change notification runs after all these quantities are initialized. The intermediate base-class concentration calculation formerly overwritten by the raster initialization has been removed.</p>
-<p>The 1-D nitrate models retain their own initial water/nitrate calculations in <code>TSubmodRootBaseNitrate.Init</code> in <code>U2DSoilBaseClassNitrate.pas</code>. Their legacy concentration, mineralization and influx units are preserved.</p>
+<p>The 1-D nitrate models retain their own initial water/nitrate calculations in <code>TSubmodRootBaseNitrate.Init</code> in <code>USubmodRootBaseNitrate.pas</code>. Their legacy concentration, mineralization and influx units are preserved.</p>
 <p>The initialization regression verifies the common base with zero initial water, the preserved 1-D conventions, and the 2-D nitrate conversions and reinitialization.</p>
 </section>
 </section>

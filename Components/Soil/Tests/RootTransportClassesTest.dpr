@@ -2,7 +2,7 @@
 
 {$APPTYPE CONSOLE}
 
-uses System.SysUtils, UMod, U2DSoilBaseClasses, USubmodRoot2DH2O, USubModRootNO3, U2DSoilBaseClassNitrate;
+uses System.SysUtils, UMod, U2DSoilBaseClasses, USubmodRoot2DH2O, USubModRootNO3, USubmodRootBaseNitrate;
 
 type
   TWaterWithUptake = class(TSubmodRoot2DH2O)

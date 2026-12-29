@@ -6,7 +6,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Vcl.Graphics, Vcl.Controls, Vcl.Forms,
   Vcl.Dialogs,
-  UMod, U2DSoilBaseClasses, U2DSoilBaseClassNitrate, URootObject, UState, AdvGrid;
+  UMod, U2DSoilBaseClasses, USubmodRootBaseNitrate, URootObject, UState, AdvGrid;
 
 type
 
