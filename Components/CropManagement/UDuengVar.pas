@@ -33,13 +33,10 @@ SoilNitrate : TExternV;
 
 SumFertN : TVar;
 
-constructor create(AOwner : Tcomponent); override;
-
 procedure Init(var GlobMod: TMod); Override;
 
 procedure CalcRates; override;
 
-procedure Set_GlobMod(value:TMod); override;
 procedure CreateAll; override;
 
 published
@@ -49,6 +46,7 @@ property Ex_Nmin2 : TExternV read Nmin2 write Nmin2;
 property Ex_Nmin3 : TExternV read Nmin3 write Nmin3;
 property Par_NTargetValue : TPar read NTargetValue write NTargetValue;
 
+/// <summary> Number of 30 cm soil layers (1 to 3) whose Nmin is subtracted from the target value </summary>
 property opt_ConsideredLayers : integer read fConsideredLayers write fconsideredLayers;
 
 property Ex_SoilNitrate   : TExternV read SoilNitrate write SoilNitrate;
@@ -72,8 +70,10 @@ var
 
 
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TDuengVar);
-//  FConsideredLayers := 1;
+  FConsideredLayers := 1;
   ExternVcreate('Nmin_1', '[kgN/ha]', STateField, SoilNitrate);
   ExternVcreate('Nmin0_30', '[kgN/ha]', STateField, Nmin1);
   ExternVcreate('Nmin30_60', '[kgN/ha]', STateField, Nmin2);
@@ -82,21 +82,6 @@ begin
   VarCreate('SumFertN', '[kgN.ha-1]',  0, false, SumFertN);
 
   DuengTermine := TStringlist.create;
-
-end;
-
-constructor TDuengVar.create(AOwner : TComponent);
-
-begin
-  inherited create(AOwner);
-  CreateAll;
-end;
-
-procedure TDuengVar.Set_GlobMod(value:TMod);
-
-begin
-  inherited Set_globMod(Value);
-  CreateAll;
 
 end;
 
@@ -110,6 +95,12 @@ var
   error  : boolean;
 
 begin
+  // otherwise the application rate would be undefined in CalcRates
+  if not (FConsideredLayers in [1..3]) then
+    raise EInvalidOperation.CreateFmt(
+      '%s: opt_ConsideredLayers is %d, but must be 1, 2 or 3',
+      [self.Name, FConsideredLayers]);
+
   ParIniF         := Globmod.ParamInifile;
   StateIniF       := Globmod.StateIniFile;
   GlobTime        := GlobMod.Time;
@@ -156,6 +147,7 @@ begin
 
 
   If Index <> -1 then begin
+    NApplication := 0;
     Case FConsideredLayers Of
       1 : NApplication := max(0, duengungen[index].v-Nmin1.v);
       2 : NApplication := max(0, duengungen[index].v-Nmin1.v-Nmin2.v);

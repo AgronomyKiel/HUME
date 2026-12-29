@@ -782,6 +782,7 @@ begin
         ActMeas := TMeasValue(ActSEries.items[ActSeries.ActPos]);
         if (d10.v <> 0) and (actMeas.sim = 0) then begin
           ActMeas.sim := d10.V;
+          ActMeas.Source := GlobMod.ActIniFile.FileName;
           if ActSeries.actPos < ActSeries.count then
             inc(ActSeries.actPos);
           //ActMeas.date := self.GlobTime.v;
@@ -798,6 +799,7 @@ begin
         ActMeas := TMeasValue(ActSEries.items[ActSeries.ActPos]);
         if (d29.v <> 0) and (actMeas.sim = 0) then begin
           ActMeas.sim := d29.V;
+          ActMeas.Source := GlobMod.ActIniFile.FileName;
           if ActSeries.actPos < ActSeries.count then
             inc(ActSeries.actPos);
           //ActMeas.date := self.GlobTime.v;

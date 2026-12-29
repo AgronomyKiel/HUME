@@ -23,13 +23,10 @@ type
 
     SoilNitrate: TExternV; // NMin1
 
-    constructor Create(AOwner: Tcomponent); override;
-
     procedure Init(var GlobMod: TMod); override;
 
     procedure CalcRates; override;
 
-    procedure Set_GlobMod(value: TMod); override;
     procedure CreateAll; override;
 
   published
@@ -46,22 +43,10 @@ uses
 
 procedure TFertilization.CreateAll;
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TFertilization);
   ExternVcreate('Nmin_1', '[kgN/ha]', STateField, SoilNitrate);
-end;
-
-constructor TFertilization.Create(AOwner: Tcomponent);
-
-begin
-  inherited Create(AOwner);
-  CreateAll;
-end;
-
-procedure TFertilization.Set_GlobMod(value: TMod);
-
-begin
-  inherited Set_GlobMod(value);
-  CreateAll;
 end;
 
 // [fertilization1]

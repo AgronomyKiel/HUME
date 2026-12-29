@@ -309,15 +309,14 @@ procedure TFormChiSqOpt.ButtonRunSensClick(Sender: TObject);
 
 var
   Name,
-    SubModName,
-    DataSeriesName: string;
+    SubModName: string;
   success: boolean;
   SubMod: TSubModel;
   Actpar: TPar;
   SaveParValue: real;
   ActState: TState;
   ActVar: Tvar;
-  i, j, index: integer;
+  i, j: integer;
   DataSeries: TMeasList;
 
 begin
@@ -357,20 +356,13 @@ begin
     ActPar.fv := SaveParValue;
   end;
 
-  for I := 0 to DstListData.Items.Count - 1 do begin
-    DataSeriesName := DstListData.items[i];
-    DataSeriesname := copy(DataSeriesname, pos('.', DataSeriesname) + 1,
-      length(DataSeriesname) - pos('.', DataSeriesname));
-      // Delete Submodelname from string
-    for j := 0 to model.SubModStrList.count - 1 do begin
-      SubMod := TsubModel(Model.subModStrList.objects[j]);
-      if SubMOd.SomethingMeasured then begin
-        index := subMod.DataList.IndexOf(DataSeriesName);
-        if index <> -1 then begin
-          DataSeries := TMeasList(SubMod.DataList.objects[index]);
-          DataSeries.SelForOpt := true;
-        end;
-      end;
+  // SomethingMeasured is not checked, because it only describes the last scenario
+  for j := 0 to model.SubModStrList.count - 1 do begin
+    SubMod := TsubModel(Model.subModStrList.objects[j]);
+    for i := 0 to SubMod.DataList.count - 1 do begin
+      DataSeries := TMeasList(SubMod.DataList.objects[i]);
+      DataSeries.SelForOpt :=
+        DstListData.Items.IndexOf(SubMod.Name + '.' + SubMod.DataList[i]) <> -1;
     end;
   end;
 

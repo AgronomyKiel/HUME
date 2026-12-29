@@ -363,11 +363,10 @@ begin
   // loop over all data series in the model and set the property SelForOpt to false for all data series
   for j := 0 to model.submodstrlist.Count - 1 do begin
     SubMod := TSubModel(model.submodstrlist.Objects[j]);
-    if SubMod.SomethingMeasured then begin
-      for k := 0 to SubMod.DataList.Count - 1 do begin
-        DataSeries := TMeasList(SubMod.DataList.Objects[k]);
-        DataSeries.SelForOpt := false;
-      end;
+    // SomethingMeasured is not checked, because it only describes the last scenario
+    for k := 0 to SubMod.DataList.Count - 1 do begin
+      DataSeries := TMeasList(SubMod.DataList.Objects[k]);
+      DataSeries.SelForOpt := false;
     end;
   end;
   for I := 0 to DstListData.Items.Count - 1 do begin
@@ -381,12 +380,10 @@ begin
 
     index := model.submodstrlist.indexof(SubModName);
     SubMod := TSubModel(model.submodstrlist.Objects[index]);
-    if SubMod.SomethingMeasured then begin
-      index := SubMod.DataList.indexof(DataSeriesName);
-      if index <> -1 then begin
-        DataSeries := TMeasList(SubMod.DataList.Objects[index]);
-        DataSeries.SelForOpt := True;
-      end;
+    index := SubMod.DataList.indexof(DataSeriesName);
+    if index <> -1 then begin
+      DataSeries := TMeasList(SubMod.DataList.Objects[index]);
+      DataSeries.SelForOpt := True;
     end;
   end;
 end;
@@ -430,6 +427,7 @@ begin
       model.MarquardOptimization(fn);
     finally
       model.StatusBarOpt := PreviousStatusBarOpt;
+      Screen.Cursor := CrDefault;
     end;
     // update_StringGrid('reg.dat');
     EndTime := Time;

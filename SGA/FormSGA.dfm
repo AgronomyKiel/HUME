@@ -11,6 +11,7 @@ object FormGAOpt: TFormGAOpt
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 13
   object LabelWeightOption: TLabel
     Left = 56
@@ -236,30 +237,23 @@ object FormGAOpt: TFormGAOpt
         Height = 13
         Caption = 'Population size'
       end
-      object Labelchromosomelength: TLabel
-        Left = 48
-        Top = 104
-        Width = 93
-        Height = 13
-        Caption = 'Chromosome length'
-      end
       object Labelmaxgenerations: TLabel
         Left = 48
-        Top = 136
+        Top = 104
         Width = 81
         Height = 13
         Caption = 'Max. generations'
       end
       object Labelcrossoverprobability: TLabel
         Left = 48
-        Top = 168
+        Top = 136
         Width = 97
         Height = 13
         Caption = 'Crossover probability'
       end
       object Labelmutationprobability: TLabel
         Left = 48
-        Top = 200
+        Top = 168
         Width = 91
         Height = 13
         Caption = 'Mutation probability'
@@ -278,45 +272,32 @@ object FormGAOpt: TFormGAOpt
         Height = 21
         TabOrder = 0
         Text = '0'
-        OnExit = IntEditPopSizeExit
-        Value = 0
-      end
-      object IntEditChromLength: TIntEdit
-        Left = 200
-        Top = 96
-        Width = 57
-        Height = 21
-        TabOrder = 1
-        Text = '0'
         Value = 0
       end
       object IntEditMaxGen: TIntEdit
         Left = 200
-        Top = 128
+        Top = 96
         Width = 57
         Height = 21
         TabOrder = 2
         Text = '0'
-        OnExit = IntEditMaxGenExit
         Value = 0
       end
       object FloatEditCrossProb: TFloatEdit
         Left = 200
-        Top = 160
+        Top = 128
         Width = 57
         Height = 21
         TabOrder = 3
         Text = '0.0'
-        OnExit = FloatEditCrossProbExit
       end
       object FloatEditMutProb: TFloatEdit
         Left = 200
-        Top = 192
+        Top = 160
         Width = 57
         Height = 21
         TabOrder = 4
         Text = '0.0'
-        OnExit = FloatEditMutProbExit
       end
       object AdvStringGridParams: TAdvStringGrid
         Left = 336
@@ -324,7 +305,7 @@ object FormGAOpt: TFormGAOpt
         Width = 481
         Height = 393
         Cursor = crDefault
-        ColCount = 7
+        ColCount = 6
         DefaultRowHeight = 21
         FixedCols = 2
         Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRangeSelect, goColSizing, goEditing]
@@ -413,7 +394,6 @@ object FormGAOpt: TFormGAOpt
           64
           64
           64
-          64
           64)
       end
       object ComboBoxWeightOption: TComboBox
@@ -439,9 +419,9 @@ object FormGAOpt: TFormGAOpt
         Height = 533
         BackWall.Brush.Style = bsClear
         Title.Text.Strings = (
-          'TChart')
+          'Modelling efficiency (1 = perfect, values below -1 shown as -1)')
         BottomAxis.Title.Caption = 'Generation'
-        LeftAxis.Title.Caption = 'Fitness'
+        LeftAxis.Title.Caption = 'Modelling efficiency'
         View3D = False
         Zoom.Animated = True
         Align = alClient

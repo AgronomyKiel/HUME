@@ -246,6 +246,10 @@ type
   private
     FInitializingRun: Boolean;
     FSuppressContOutput: Boolean;
+    /// <summary> Names of the _1_1.csv files written by the actual call of WriteAll_1_1_Files </summary>
+    FWritten_1_1_Files: TStringList;
+    /// <summary> File with the names of the result Ini-files, open during a run </summary>
+    FGlobRes: TStreamwriter;
     /// <PrivateField> True while a sensitivity analysis sets the selected parameter </PrivateField>
     FSensOverrideActive: Boolean;
     /// <PrivateField> Value of the selected parameter in the actual sensitivity step </PrivateField>
@@ -507,6 +511,9 @@ type
 
     /// <summary> Output file stream for global output </summary>
     f_GlobalOutput: TStreamwriter;
+    /// <summary> Called in each scenario after all submodels are initialized. Can set
+    /// parameters which a submodel has read from an Ini-file in its Init. </summary>
+    AfterInitAllSubMods: TProc;
     /// output stream/file for output of selected vars
 
     /// <summary> Output file stream for global output </summary>
@@ -1075,6 +1082,8 @@ type
     procedure AddSimValueToDataSeries; virtual;
     /// adding sim values to corresponding measured data
     procedure write_1_1_files; virtual;
+    /// <summary> True if write_1_1_files writes a file for the data series SeriesName </summary>
+    function Has_1_1_File(const SeriesName: string): Boolean;
     /// output of sim./meas. data pairs
     procedure CalcLinearRegressions;
     /// calculation of linear regression
@@ -1754,6 +1763,8 @@ begin
   // a submodel can have set the selected parameter from the Ini-file in its Init
   if FSensOverrideActive then
     SetSensOverride(FSensOverrideValue);
+  if Assigned(AfterInitAllSubMods) then
+    AfterInitAllSubMods();
 
   // InitOptions may add missing defaults to the shared in-memory options
   // file. Persist all such additions once, rather than once per submodel.
@@ -1889,6 +1900,7 @@ var
 begin
   FreeAndNil(FIniFiles);
   FreeAndNil(AllMeasVal);
+  FreeAndNil(FGlobRes);
   FreeAndNil(SelMeasVal);
   FreeAndNil(SelParList);
   FreeAndNil(self.Time);
@@ -2270,7 +2282,6 @@ var
   fn, dir: string;
   statFile: textFile; // temporary lists for weather data handling
   path, globResFN, iniResFN, SelectionStr: string; // Name for "result file"
-  globRes: TStreamwriter;
   // globRes: textfile;
   ActSubMod: TSubmodel;
   Selndx: Integer;
@@ -2391,9 +2402,9 @@ begin
     globResFN := EXE_DIR + '\' + stripextension(extractfilename(fControlFileFn))
       + '_res.hrl';
 {$ENDIF}
-  globRes := nil;
+  FreeAndNil(FGlobRes); // left open by an aborted run
   if WriteResIni then
-    globRes := TStreamwriter.create(globResFN, false, TEncoding.UTF8);
+    FGlobRes := TStreamwriter.create(globResFN, false, TEncoding.UTF8);
   // assignfile(globRes, globResFN);
   // rewrite(globRes);
 
@@ -2486,7 +2497,7 @@ begin
     begin
       writeRes(iniResFN);
       // write parameters and filenames of simulation run to result file
-      globRes.WriteLine(iniResFN);
+      FGlobRes.WriteLine(iniResFN);
       // writeln(globRes, iniResFN);
     end;
     CalcAndSaveLinearRegressionSimMeas(FReg_FN, i);
@@ -2516,9 +2527,9 @@ begin
   if (WriteResIni = true) then
   begin
     // CloseFile(globRes);
-    globRes.Flush;
-    globRes.Close;
-    globRes.free;
+    FGlobRes.Flush;
+    FGlobRes.Close;
+    FreeAndNil(FGlobRes);
   end;
 
   CalcAllLinearRegressions; // for all submodels calculate linear regression
@@ -3177,13 +3188,17 @@ var
   i: Integer;
   // subMod: TSubmodel;
 begin
-  // for all submodels do...
-  for i := 0 to SubModStrList.count - 1 do
-  begin
-    // subMod := TSubmodel(SubModStrList.objects[i]);
-    // Output of simulated/measured data pairs to _1_1.csv files
-    if SubModel[i].SomethingMeasured then
+  FWritten_1_1_Files := TStringList.create;
+  try
+    // for all submodels do...
+    for i := 0 to SubModStrList.count - 1 do
+    begin
+      // subMod := TSubmodel(SubModStrList.objects[i]);
+      // Output of simulated/measured data pairs to _1_1.csv files
       SubModel[i].write_1_1_files;
+    end;
+  finally
+    FreeAndNil(FWritten_1_1_Files);
   end;
 end;
 
@@ -3245,28 +3260,28 @@ var
   MeasRec: TmeasValue;
 begin
   ChiSqr := 0;
+  // the list is filled again here, otherwise a second call would count all values twice
+  AllMeasVal.Clear;
   // for all submodels do...
   for i := 0 to SubModStrList.count - 1 do
   begin
     subMod := TSubmodel(SubModStrList.Objects[i]);
-    if subMod.SomethingMeasured then
+    // SomethingMeasured is not checked here, because it only describes the last scenario
+    for j := 0 to subMod.DataList.count - 1 do
     begin
-      for j := 0 to subMod.DataList.count - 1 do
+      DataSeries := TMeasList(subMod.DataList.Objects[j]);
+      // DataSeries.SelForOpt := true;
+      if DataSeries.SelForOpt then
       begin
-        DataSeries := TMeasList(subMod.DataList.Objects[j]);
-        // DataSeries.SelForOpt := true;
-        if DataSeries.SelForOpt then
+        for k := 0 to DataSeries.actPOs - 1 do
         begin
-          for k := 0 to DataSeries.actPOs - 1 do
+          MeasRec := TmeasValue(DataSeries.Items[k]);
+          if (Abs(MeasRec.meas) > MinLegalValue) and
+            (Abs(MeasRec.sim) > MinLegalValue) then
           begin
-            MeasRec := TmeasValue(DataSeries.Items[k]);
-            if (Abs(MeasRec.meas) > MinLegalValue) and
-              (Abs(MeasRec.sim) > MinLegalValue) then
-            begin
-              // add measurement data points
-              AllMeasVal.add(MeasRec);
-              ChiSqr := ChiSqr + Sqr(MeasRec.sim - MeasRec.meas);
-            end;
+            // add measurement data points
+            AllMeasVal.add(MeasRec);
+            ChiSqr := ChiSqr + Sqr(MeasRec.sim - MeasRec.meas);
           end;
         end;
       end;
@@ -5930,19 +5945,55 @@ begin
   end;
 end;
 
-/// <summary> Output of simulated/measured data pairs to _1_1.csv files </summary>
+function TSubmodel.Has_1_1_File(const SeriesName: string): Boolean;
+var
+  Index: Integer;
+begin
+  Index := DataList.IndexOf(SeriesName);
+  // SomethingMeasured only describes the last scenario, the series can contain
+  // values of earlier ones
+  Result := (Index >= 0) and
+    (SomethingMeasured or (TMeasList(DataList.Objects[Index]).count > 0));
+end;
+
+/// <summary> Output of simulated/measured data pairs to _1_1.csv files. The file name starts
+/// with the submodel name if another submodel writes a data series of the same name. </summary>
 
 procedure TSubmodel.write_1_1_files;
 var
-  i: Integer;
-  dir, fn: string;
+  i, j: Integer;
+  dir, fn, baseName: string;
   ActSeries: TMeasList;
 begin
   // for all data pairs do...
   for i := 0 to DataList.count - 1 do
   begin
     ActSeries := TMeasList(DataList.Objects[i]);
-    fn := ActSeries.Name + '_1_1.csv';
+    if not Has_1_1_File(ActSeries.Name) then
+      Continue;
+    baseName := ActSeries.Name;
+    for j := 0 to GlobMod.SubModStrList.count - 1 do
+      if (GlobMod.SubModel[j] <> self) and
+        GlobMod.SubModel[j].Has_1_1_File(ActSeries.Name) then
+      begin
+        baseName := Name + '_' + ActSeries.Name;
+        Break;
+      end;
+    if Assigned(GlobMod.FWritten_1_1_Files) then
+    begin
+      // A series can also be named like the submodel and the series of another file
+      if GlobMod.FWritten_1_1_Files.IndexOf(baseName) >= 0 then
+        baseName := Name + '_' + ActSeries.Name;
+      fn := baseName;
+      j := 2;
+      while GlobMod.FWritten_1_1_Files.IndexOf(baseName) >= 0 do
+      begin
+        baseName := fn + '_' + IntToStr(j);
+        inc(j);
+      end;
+      GlobMod.FWritten_1_1_Files.add(baseName);
+    end;
+    fn := baseName + '_1_1.csv';
 {$IFDEF LINUX}
     dir := GlobMod.FOutputPath + '/1_1/';
 {$ELSE}

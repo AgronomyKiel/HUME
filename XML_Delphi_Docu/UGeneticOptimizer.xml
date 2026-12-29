@@ -1,0 +1,263 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<namespace name="UGeneticOptimizer" platform="Win32">
+  <devnotes>
+     <summary> Real-coded genetic algorithm for the minimization of an objective function with
+     bounded parameters. The unit does not depend on the model or on the user interface. </summary>
+  </devnotes>
+  <anonMethod name="TObjectiveFunction" file="UGeneticOptimizer.pas" line="13">
+    <devnotes>
+       <summary> Function to be minimized. Receives one value for each parameter. </summary>
+    </devnotes>
+    <function name="Invoke" visibility="public" procflags="abstract virtual" file="UGeneticOptimizer.pas" line="13">
+      <parameters>
+        <parameter name="Values" type="TArray&lt;System.Double&gt;" paramflags="const" />
+        <retval type="Double" />
+      </parameters>
+    </function>
+  </anonMethod>
+  <struct name="TParameterRange" size="32" file="UGeneticOptimizer.pas" line="16">
+    <devnotes>
+       <summary> Name and permitted range of a parameter </summary>
+    </devnotes>
+    <field name="Name" type="string" visibility="public" size="4" offset="0" file="UGeneticOptimizer.pas" line="17" />
+    <field name="MinValue" type="Double" visibility="public" size="8" offset="8" file="UGeneticOptimizer.pas" line="18" />
+    <field name="MaxValue" type="Double" visibility="public" size="8" offset="16" file="UGeneticOptimizer.pas" line="19" />
+    <field name="StartValue" type="Double" visibility="public" size="8" offset="24" file="UGeneticOptimizer.pas" line="20" />
+  </struct>
+  <struct name="TCandidate" size="16" file="UGeneticOptimizer.pas" line="24">
+    <devnotes>
+       <summary> One candidate solution. Genes are parameter values scaled to the range 0 to 1. </summary>
+    </devnotes>
+    <field name="Genes" type="TArray&lt;System.Double&gt;" visibility="public" size="4" offset="0" file="UGeneticOptimizer.pas" line="25" />
+    <field name="Cost" type="Double" visibility="public" size="8" offset="8" file="UGeneticOptimizer.pas" line="26" />
+  </struct>
+  <class name="TGeneticOptimizer" file="UGeneticOptimizer.pas" line="34">
+    <devnotes>
+       <summary> Genetic algorithm working directly with real numbers instead of bit strings.
+       Parents are chosen in tournaments, so that only the order of the objective values matters
+       and no fitness scaling is needed. Children are created by blend crossover and normally
+       distributed mutations, which become smaller towards the last generation. The best
+       candidates always survive, so the best solution found is never lost. </summary>
+    </devnotes>
+    <ancestor name="TObject" namespace="System">
+      <methodref name="Create" visibility="public" procflags="constructor">
+      </methodref>
+      <methodref name="Free" visibility="public">
+      </methodref>
+      <methodref name="DisposeOf" visibility="public" procflags="inline" symflags="deprecated">
+      </methodref>
+      <methodref name="InitInstance" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="CleanupInstance" visibility="public">
+      </methodref>
+      <methodref name="ClassType" visibility="public" procflags="inline">
+      </methodref>
+      <methodref name="ClassName" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="ClassNameIs" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="ClassParent" visibility="public" procflags="class inline">
+      </methodref>
+      <methodref name="ClassInfo" visibility="public" procflags="class inline">
+      </methodref>
+      <methodref name="InstanceSize" visibility="public" procflags="class inline">
+      </methodref>
+      <methodref name="InheritsFrom" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="MethodAddress" visibility="public" procflags="class overload">
+      </methodref>
+      <methodref name="MethodAddress" visibility="public" procflags="class overload">
+      </methodref>
+      <methodref name="MethodName" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="QualifiedClassName" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="FieldAddress" visibility="public" procflags="overload">
+      </methodref>
+      <methodref name="FieldAddress" visibility="public" procflags="overload">
+      </methodref>
+      <methodref name="GetInterface" visibility="public">
+      </methodref>
+      <methodref name="GetInterfaceEntry" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="GetInterfaceTable" visibility="public" procflags="class inline">
+      </methodref>
+      <methodref name="UnitName" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="UnitScope" visibility="public" procflags="class">
+      </methodref>
+      <methodref name="Equals" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="GetHashCode" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="ToString" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="SafeCallException" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="AfterConstruction" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="BeforeDestruction" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="Dispatch" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="DefaultHandler" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="NewInstance" visibility="public" procflags="class virtual">
+      </methodref>
+      <methodref name="FreeInstance" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="Destroy" visibility="public" procflags="destructor virtual">
+      </methodref>
+      <methodref name="GetDisposed" visibility="protected" procflags="inline">
+      </methodref>
+      <methodref name="CheckDisposed" visibility="protected" procflags="inline">
+      </methodref>
+      <propertyref name="Disposed" visibility="protected">
+      </propertyref>
+    </ancestor>
+    <members>
+      <field name="FRanges" type="TArray&lt;UGeneticOptimizer.TParameterRange&gt;" visibility="private" size="4" offset="4" file="UGeneticOptimizer.pas" line="36" />
+      <field name="FPopulation" type="TArray&lt;UGeneticOptimizer.TCandidate&gt;" visibility="private" size="4" offset="8" file="UGeneticOptimizer.pas" line="37" />
+      <field name="FObjective" type="TObjectiveFunction" visibility="private" size="4" offset="12" file="UGeneticOptimizer.pas" line="38" />
+      <field name="FOnGeneration" type="TProc&lt;System.Integer&gt;" visibility="private" size="4" offset="16" file="UGeneticOptimizer.pas" line="39" />
+      <field name="FPopulationSize" type="Integer" visibility="private" size="4" offset="20" file="UGeneticOptimizer.pas" line="40" />
+      <field name="FGenerations" type="Integer" visibility="private" size="4" offset="24" file="UGeneticOptimizer.pas" line="41" />
+      <field name="FCrossoverRate" type="Double" visibility="private" size="8" offset="32" file="UGeneticOptimizer.pas" line="42" />
+      <field name="FMutationRate" type="Double" visibility="private" size="8" offset="40" file="UGeneticOptimizer.pas" line="43" />
+      <field name="FSeed" type="Integer" visibility="private" size="4" offset="48" file="UGeneticOptimizer.pas" line="44" />
+      <field name="FEvaluations" type="Integer" visibility="private" size="4" offset="52" file="UGeneticOptimizer.pas" line="45" />
+      <procedure name="CheckSettings" visibility="private" file="UGeneticOptimizer.pas" line="46">
+      </procedure>
+      <procedure name="Evaluate" visibility="private" file="UGeneticOptimizer.pas" line="47">
+        <parameters>
+          <parameter name="Candidate" type="TCandidate" paramflags="var" />
+        </parameters>
+      </procedure>
+      <procedure name="CreateFirstPopulation" visibility="private" file="UGeneticOptimizer.pas" line="48">
+      </procedure>
+      <procedure name="CreateNextPopulation" visibility="private" file="UGeneticOptimizer.pas" line="49">
+        <parameters>
+          <parameter name="Progress" type="Double" paramflags="const" />
+        </parameters>
+      </procedure>
+      <procedure name="SortPopulation" visibility="private" file="UGeneticOptimizer.pas" line="50">
+      </procedure>
+      <function name="SelectParent" visibility="private" file="UGeneticOptimizer.pas" line="51">
+        <parameters>
+          <retval type="Integer" />
+        </parameters>
+      </function>
+      <function name="ValuesOf" visibility="private" file="UGeneticOptimizer.pas" line="52">
+        <parameters>
+          <parameter name="Candidate" type="TCandidate" paramflags="const" />
+          <retval type="TArray&lt;System.Double&gt;" />
+        </parameters>
+      </function>
+      <function name="GetBestCost" visibility="private" file="UGeneticOptimizer.pas" line="53">
+        <parameters>
+          <retval type="Double" />
+        </parameters>
+      </function>
+      <function name="GetMedianCost" visibility="private" file="UGeneticOptimizer.pas" line="54">
+        <parameters>
+          <retval type="Double" />
+        </parameters>
+      </function>
+      <const name="FailedCost" visibility="public" type="Extended" file="UGeneticOptimizer.pas" line="57">
+        <devnotes>
+           <summary> Objective value of candidates for which no valid result was calculated </summary>
+        </devnotes>
+        <value>
+          1e+300
+        </value>
+      </const>
+      <const name="EliteCount" visibility="public" type="Integer" file="UGeneticOptimizer.pas" line="59">
+        <devnotes>
+           <summary> Number of best candidates taken over unchanged </summary>
+        </devnotes>
+        <value>
+          $2
+        </value>
+      </const>
+      <const name="TournamentSize" visibility="public" type="Integer" file="UGeneticOptimizer.pas" line="61">
+        <devnotes>
+           <summary> Number of candidates competing to become a parent </summary>
+        </devnotes>
+        <value>
+          $3
+        </value>
+      </const>
+      <constructor name="Create" visibility="public" file="UGeneticOptimizer.pas" line="63">
+        <parameters>
+          <parameter name="AObjective" type="TObjectiveFunction" paramflags="const" />
+        </parameters>
+      </constructor>
+      <procedure name="AddParameter" visibility="public" file="UGeneticOptimizer.pas" line="66">
+        <devnotes>
+           <summary> Adds a parameter. The start value becomes part of the first population. </summary>
+        </devnotes>
+        <parameters>
+          <parameter name="AName" type="string" paramflags="const" />
+          <parameter name="AMin" type="Double" paramflags="const" />
+          <parameter name="AMax" type="Double" paramflags="const" />
+          <parameter name="AStart" type="Double" paramflags="const" />
+        </parameters>
+      </procedure>
+      <procedure name="ClearParameters" visibility="public" file="UGeneticOptimizer.pas" line="69">
+        <devnotes>
+           <summary> Removes all parameters. </summary>
+        </devnotes>
+      </procedure>
+      <procedure name="Run" visibility="public" file="UGeneticOptimizer.pas" line="72">
+        <devnotes>
+           <summary> Searches the minimum of the objective function. </summary>
+        </devnotes>
+      </procedure>
+      <function name="BestValues" visibility="public" file="UGeneticOptimizer.pas" line="75">
+        <devnotes>
+           <summary> Parameter values of the best solution found so far </summary>
+        </devnotes>
+        <parameters>
+          <retval type="TArray&lt;System.Double&gt;" />
+        </parameters>
+      </function>
+      <property name="BestCost" visibility="public" read="GetBestCost" type="Double" default="0" file="UGeneticOptimizer.pas" line="78">
+        <devnotes>
+           <summary> Objective value of the best solution found so far </summary>
+        </devnotes>
+      </property>
+      <property name="MedianCost" visibility="public" read="GetMedianCost" type="Double" default="0" file="UGeneticOptimizer.pas" line="80">
+        <devnotes>
+           <summary> Median objective value of the actual population </summary>
+        </devnotes>
+      </property>
+      <property name="Evaluations" visibility="public" read="FEvaluations" type="Integer" file="UGeneticOptimizer.pas" line="82">
+        <devnotes>
+           <summary> Number of evaluations of the objective function </summary>
+        </devnotes>
+      </property>
+      <property name="PopulationSize" visibility="public" read="FPopulationSize" write="FPopulationSize" type="Integer" file="UGeneticOptimizer.pas" line="84" />
+      <property name="Generations" visibility="public" read="FGenerations" write="FGenerations" type="Integer" file="UGeneticOptimizer.pas" line="85" />
+      <property name="CrossoverRate" visibility="public" read="FCrossoverRate" write="FCrossoverRate" type="Double" default="0" file="UGeneticOptimizer.pas" line="87">
+        <devnotes>
+           <summary> Probability that two parents are combined (0 to 1) </summary>
+        </devnotes>
+      </property>
+      <property name="MutationRate" visibility="public" read="FMutationRate" write="FMutationRate" type="Double" default="0" file="UGeneticOptimizer.pas" line="89">
+        <devnotes>
+           <summary> Probability of a mutation for each parameter of a child (0 to 1) </summary>
+        </devnotes>
+      </property>
+      <property name="Seed" visibility="public" read="FSeed" write="FSeed" type="Integer" file="UGeneticOptimizer.pas" line="91">
+        <devnotes>
+           <summary> Start of the random number sequence. 0 gives a different sequence in each run. </summary>
+        </devnotes>
+      </property>
+      <property name="OnGeneration" visibility="public" read="FOnGeneration" write="FOnGeneration" type="TProc&lt;System.Integer&gt;" file="UGeneticOptimizer.pas" line="93">
+        <devnotes>
+           <summary> Called after each generation, with 0 for the first population </summary>
+        </devnotes>
+      </property>
+    </members>
+  </class>
+</namespace>

@@ -23,13 +23,10 @@ type
 
     SoilNitrate: TExternV;
 
-    constructor Create(AOwner: Tcomponent); override;
-
     procedure Init(var GlobMod: TMod); Override;
 
     procedure CalcRates; override;
 
-    procedure Set_GlobMod(value: TMod); override;
     procedure CreateAll; override;
 
   published
@@ -47,24 +44,11 @@ uses
 
 procedure TDueng_Par.CreateAll;
 begin
+  // creates the options ContOutput and FinalOutput needed by Init
+  inherited CreateAll;
   SetEntityDeclarationClass(TDueng_Par);
   ExternVcreate('Nmin_1', '[kgN/ha]', STateField, SoilNitrate);
   DuengTermine := TStringList.Create;
-
-end;
-
-constructor TDueng_Par.Create(AOwner: Tcomponent);
-
-begin
-  inherited Create(AOwner);
-  CreateAll;
-end;
-
-procedure TDueng_Par.Set_GlobMod(value: TMod);
-
-begin
-  inherited Set_GlobMod(value);
-  CreateAll;
 
 end;
 

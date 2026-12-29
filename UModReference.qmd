@@ -64,11 +64,15 @@ knitr::kable(data.frame(
 
 ## TMod
 
-`TMod` keeps the scenario INI list, simulation clock, and registered submodels. Use `LoadControlFile` to load a control file, `Run` to execute its scenarios, or `RunActIni` to execute the active INI. `SubModel` provides indexed access to submodels. `GetParameter`, `GetVariable`, and `GetStateVar` look up registered entities by name.
+`TMod` keeps the scenario INI list, simulation clock, and registered submodels. Use `LoadControlFile` to load a control file, `Run` to execute its scenarios, or `RunActIni` to execute the active INI. `SubModel` provides indexed access to submodels. `GetParameter`, `GetVariable`, and `GetStateVar` look up registered entities by name and return the first match in the submodel list. `GetParameter` also accepts `SubModel.Parameter` to select the parameter of a particular submodel.
 
-- **Initialize a scenario.** `InitializeRun` calls `Init` and `InitAllSubMods` to load model and submodel settings. It then uses `InitAllExternV` to bind external inputs, positions the weather input at the starting time, calls each submodel’s `InitAfterBinding`, and initializes the measurement series.
-- **Advance the simulation.** `EachTimeStepCalculations` calls `CalcAllVars`, `CalcAllRates`, `UpdateAll`, and `IntegrateAllSubModels` in that order. The run loop records simulated values, writes enabled time-series output, and checks when the run should end.
-- **Save and evaluate results.** `SaveStates`, `SaveRates`, `SaveFinalStates`, and `SaveGlobalOutput` write the different result tables. `CalcAllLinearRegressions` and `CalcChiSq` compare simulated and measured values. `MarquardOptimization` estimates parameters, and the `CalcSensitivity` methods evaluate how outputs or fit statistics respond to parameter changes.
+- **Initialize a scenario.** `InitializeRun` calls `Init` and `InitAllSubMods` to load model and submodel settings. It then uses `InitAllExternV` to bind external inputs, positions the weather input at the starting time, calls each submodel’s `InitAfterBinding`, and initializes the measurement series. An external input that cannot be bound stops the run with an error.
+- **Resolve scenario files.** Relative weather, state, parameter, and option file names are searched in the folder of the scenario INI and then in the application folder. State, parameter, and option files that exist only relative to the current folder are also accepted. If one of these three files is missing, it is reported and created, and default values are used. A missing weather file stops the run.
+- **Advance the simulation.** `EachTimeStepCalculations` calls `CalcAllVars`, `CalcAllRates`, `UpdateAll`, and `IntegrateAllSubModels` in that order. The run loop records simulated values, writes enabled time-series output, and checks when the run should end. Inactive submodels are skipped.
+- **Interpret an output row.** `IntegrateAllSubModels` advances the clock before the results are saved, and each row is labelled with `Time.v - Time.c`, the start of the completed step. The states in a row are the values after integration, while rates and values assigned in `CalcVars` were calculated before it. The first row holds the initial states and is labelled one time step before the start time. Measurements are compared with the simulated values of the first completed step whose time label is equal to or later than the measurement date.
+- **Save and evaluate results.** `SaveStates`, `SaveRates`, `SaveFinalStates`, and `SaveGlobalOutput` write the different result tables. `CalcAllLinearRegressions` and `CalcChiSq` compare simulated and measured values. `CalcChiSq` uses only the data series selected for optimization. `WriteCalcTimes` writes the time spent in `CalcRates` for each submodel to `CalcTimes.txt`; other methods are not included.
+- **Estimate parameters and analyse sensitivity.** `MarquardOptimization` estimates parameters. `CalcSensitivity` varies the selected parameter for the first scenario, and `CalcSensitivityMultRun` does so for all scenarios. `CalcChiSquareSensitivity` evaluates how the fit statistics respond. The sensitivity methods initialize every simulation with `InitializeRun`, change the parameter only in memory, and restore its value afterwards.
+- **Control continuous output.** `Run` reads the continuous-output mode from `properties.ini`, which replaces a value assigned to `OptContOutput` beforehand. Set `SuppressContOutput` to run without continuous output, for example during repeated runs. `RunActIni` uses `OptContOutput` directly.
 - **Export entity metadata.** `write_documentation` exports registered entities for documentation. Its overload accepts an INI index, a submodel index, and a filename to export one instance as UTF-8 CSV.
 
 See the file formats and settings for configuring a run and interpreting its results. [HUME input and output files](HumeInputOutput.qmd)
@@ -77,9 +81,9 @@ See the file formats and settings for configuring a run and interpreting its res
 
 `TSubmodel` supplies the common lifecycle for process components. Its descendant classes implement the process equations. The base class keeps the state, variable, parameter, constant, option, and external-value lists used for initialization, lookup, and output.
 
-- **Declare entities.** The constructor calls `CreateAll`. Override it to create entities using `StateCreate`, `ParCreate`, `VarCreate`, `ConstCreate`, `OptCreate`, and `ExternVCreate`. These helpers register the objects in the corresponding lists.
-- **Configure and connect.** `Init` loads initial states, parameters, variables, and options. `ExternVInit` resolves external inputs. Put setup that needs a bound input in `InitAfterBinding`.
-- **Implement the time step.** Override `CalcVars` and `CalcRates` for derived quantities and rates of change. The base `Integrate` uses forward Euler, updating each state as `v := v + c * dt`. `UpdateValues` can apply measured values before integration.
+- **Declare entities.** The constructor calls `CreateAll`. Override it to create entities using `StateCreate`, `ParCreate`, `VarCreate`, `ConstCreate`, `OptCreate`, and `ExternVCreate`. These helpers register the objects in the corresponding lists. Call `inherited CreateAll` in the override, because the base method creates the `ContOutput` and `FinalOutput` options that `Init` needs.
+- **Configure and connect.** `Init` loads initial states, parameters, variables, and options. `ExternVInit` resolves external inputs by name, using the weather file first and then the states, variables, parameters, and constants of the other submodels. If several submodels provide the name, a state takes precedence over the other entity types, and the last matching state in the submodel list is used. Avoid duplicate names for values that other submodels read. Inputs with `Search` set to false are not bound. Put setup that needs a bound input in `InitAfterBinding`.
+- **Implement the time step.** Override `CalcVars` and `CalcRates` for derived quantities and rates of change. The base `Integrate` uses forward Euler, updating each state as `v := v + c * dt`. `UpdateValues` is called before integration when an update file has values for the current time. The base method only reads these values and does not change the states; override it to apply them.
 - **Write component results.** `SaveState`, `SaveRate`, and `SaveFinalState` write model values to the configured streams. The corresponding header methods write entity names.
 
 ## TMarquardOptions and TSensitivityOptions
@@ -90,7 +94,7 @@ See the file formats and settings for configuring a run and interpreting its res
 
 # Declared member reference
 
-The tables list public and published members declared by each class in `XML_Delphi_Docu/UMod.xml`. They use the visual Win32 export, so some members are build-specific. Blank summaries indicate declarations without an XML summary.
+The tables list public and published members declared by each class in `XML_Delphi_Docu/UMod.xml`. They use the visual Win32 export, so some members are build-specific. Blank summaries indicate declarations without an XML summary. The tables reflect the latest XML export, so export the unit again after changing its declarations or comments.
 
 ```{r}
 #| echo: false
