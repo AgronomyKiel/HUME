@@ -230,8 +230,7 @@ begin
   for i := 0 to Model.SubModStrList.Count - 1 do
   begin
     SubMod := Model.SubModel[i];
-    if not SubMod.SomethingMeasured then
-      Continue;
+    // SomethingMeasured is not checked here, because it only describes the last scenario
     for j := 0 to SubMod.DataList.Count - 1 do
     begin
       Series := TMeasList(SubMod.DataList.Objects[j]);
@@ -297,8 +296,9 @@ begin
       raise EInvalidOperation.CreateFmt('Parameter %s cannot be optimized, ' +
         'because its submodel creates it again in each run', [FParNames[i]]);
   if FNData = 0 then
-    raise EInvalidOperation.Create('The selected data series have no measured values ' +
-      'within the simulated period');
+    raise EInvalidOperation.Create('None of the selected data series can be compared with ' +
+      'the simulation. They need measured values within the simulated period and the ' +
+      'same name as a state or variable of their submodel');
 end;
 
 function TModelOptimizer.Efficiency(const ASumOfSquares: Double): Double;

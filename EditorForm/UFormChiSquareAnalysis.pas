@@ -364,12 +364,11 @@ begin
       // Delete Submodelname from string
     for j := 0 to model.SubModStrList.count - 1 do begin
       SubMod := TsubModel(Model.subModStrList.objects[j]);
-      if SubMOd.SomethingMeasured then begin
-        index := subMod.DataList.IndexOf(DataSeriesName);
-        if index <> -1 then begin
-          DataSeries := TMeasList(SubMod.DataList.objects[index]);
-          DataSeries.SelForOpt := true;
-        end;
+      // SomethingMeasured is not checked, because it only describes the last scenario
+      index := subMod.DataList.IndexOf(DataSeriesName);
+      if index <> -1 then begin
+        DataSeries := TMeasList(SubMod.DataList.objects[index]);
+        DataSeries.SelForOpt := true;
       end;
     end;
   end;

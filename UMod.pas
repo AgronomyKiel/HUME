@@ -3245,28 +3245,28 @@ var
   MeasRec: TmeasValue;
 begin
   ChiSqr := 0;
+  // the list is filled again here, otherwise a second call would count all values twice
+  AllMeasVal.Clear;
   // for all submodels do...
   for i := 0 to SubModStrList.count - 1 do
   begin
     subMod := TSubmodel(SubModStrList.Objects[i]);
-    if subMod.SomethingMeasured then
+    // SomethingMeasured is not checked here, because it only describes the last scenario
+    for j := 0 to subMod.DataList.count - 1 do
     begin
-      for j := 0 to subMod.DataList.count - 1 do
+      DataSeries := TMeasList(subMod.DataList.Objects[j]);
+      // DataSeries.SelForOpt := true;
+      if DataSeries.SelForOpt then
       begin
-        DataSeries := TMeasList(subMod.DataList.Objects[j]);
-        // DataSeries.SelForOpt := true;
-        if DataSeries.SelForOpt then
+        for k := 0 to DataSeries.actPOs - 1 do
         begin
-          for k := 0 to DataSeries.actPOs - 1 do
+          MeasRec := TmeasValue(DataSeries.Items[k]);
+          if (Abs(MeasRec.meas) > MinLegalValue) and
+            (Abs(MeasRec.sim) > MinLegalValue) then
           begin
-            MeasRec := TmeasValue(DataSeries.Items[k]);
-            if (Abs(MeasRec.meas) > MinLegalValue) and
-              (Abs(MeasRec.sim) > MinLegalValue) then
-            begin
-              // add measurement data points
-              AllMeasVal.add(MeasRec);
-              ChiSqr := ChiSqr + Sqr(MeasRec.sim - MeasRec.meas);
-            end;
+            // add measurement data points
+            AllMeasVal.add(MeasRec);
+            ChiSqr := ChiSqr + Sqr(MeasRec.sim - MeasRec.meas);
           end;
         end;
       end;
