@@ -2605,6 +2605,8 @@ begin
         avg_Ku[i] := avg_Ku[i] * TempFactor;
         Ku_fact[i] := Ku_fact[i] * TempFactor;
         Dw_fact[i] := Dw_fact[i] * TempFactor;
+        /// <remarks>Find_flows of the diffusion method calculates the fluxes from avg_Dw.</remarks>
+        avg_Dw[i] := avg_Dw[i] * TempFactor;
         P[i] := P[i] * TempFactor;
         kf[i] := kf[i] * TempFactor;
       end;

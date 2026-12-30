@@ -1,7 +1,7 @@
 ﻿program SoilWaterSaturationTest;
 {$APPTYPE CONSOLE}
 uses System.SysUtils, System.Math, System.IOUtils, UMod, UState,
-  USoilWaterMod, URootedSoil;
+  USoilWaterMod, URootedSoil, UAbstractSoilHeat;
 type
   TWater = class(TSoilWaterMod)
   public
@@ -173,8 +173,39 @@ begin
     Writeln('PASS: Diffusion pond and balance, ',Boundary,' max pond=',MaxPond:0:2,' runoff=',Runoff:0:1);
   finally S.Free;C.Free;DeleteFile(F);end;
 end;
+/// <summary>Fluxes reported in frozen and partly frozen soil have to match the storage changes.</summary>
+procedure TestFrost(Temperature:Double);
+var S:TWater;C:TMod;H:TAbstractSoilHeat;F:string;i,Day:Integer;Theta:Double;
+  Before:array[1..20] of Double;
+begin
+  S:=TWater.Create;C:=TMod.Create;H:=TAbstractSoilHeat.Create;F:=TPath.GetTempFileName;
+  try
+    C.StateIniFile:=TMyIniFile.Create(F);
+    Configure(S,C,'Diffusion');S.OptLowerBoundary.Option:='FreeFlow';S.Init(C);
+    S.NetRain.v:=0;S.Pot_Evap.v:=0;S.SinkRate:=0;C.Time.c:=1;S.max_IterError.v:=1E-8;
+    for i:=0 to H.n_comp+1 do H.Temp[i].v:=Temperature;
+    S.SoilHeatModel:=H;
+    for i:=1 to S.n_comp+1 do begin
+      Theta:=S.WPar[i].b_sat-0.01-0.01*(i mod 4);
+      S.theta_arr[i].v:=Theta;S.theta_new[i]:=Theta;
+      S.WAmount[i].v:=Theta*S.Thick[i];
+      S.psi_arr[i].v:=S.WPar[i].psi_b_f(Theta);S.psi_new[i]:=S.psi_arr[i].v;
+    end;
+    for Day:=1 to 3 do begin
+      for i:=1 to S.n_comp do Before[i]:=S.WAmount[i].v;
+      S.CalcRates;
+      for i:=1 to S.n_comp do begin
+        Near(S.WAmount[i].v-Before[i],S.Wflow_arr[i].v-S.Wflow_arr[i+1].v,1E-5,
+          'Layer balance in frozen soil');
+        if Temperature<=-1 then Near(S.Wflow_arr[i+1].v,0,0,'No flux in frozen soil');
+      end;
+    end;
+    Writeln('PASS: Diffusion fluxes in frozen soil, temperature=',Temperature:0:1);
+  finally S.Free;C.Free;H.Free;DeleteFile(F);end;
+end;
 begin
   try
+    if (ParamCount=0) or (ParamStr(1)='frost') then begin TestFrost(-5);TestFrost(0);end;
     if (ParamCount=0) or (ParamStr(1)='pond') then begin
       TestDiffusionPond('FreeFlow',1500);TestDiffusionPond('NoFlux',30);
     end;

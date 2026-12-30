@@ -370,7 +370,7 @@ var
       Db_alt[i] := Dbf(theta_old[i]) * 86400.0;
       if theta_new[i] > 0.0 then
       begin
-        Dh_arr[i] := Dispersion_length.v * abs(Wflow_arr[i].v) / theta_new[i];
+        Dh_arr[i] := Dispersion_length.v * abs(WflowInt_arr[i].v) / theta_new[i];
         Dh_alt[i] := Dispersion_length.v * abs(Wflow_old[i]) / theta_old[i];
       end
       else
@@ -471,16 +471,16 @@ var
     outflow := Flow_f(avg_Dsalt[ncomp], ConcOld[ncomp], ConcOld[ncomp + 1],
       Dist[ncomp], Wflow_old[ncomp + 1]);
 
-    B_vektor[ncomp] := NitrateAmountOld[ncomp] / WAmount[ncomp].v + Imp_factor.v
+    B_vektor[ncomp] := NitrateAmountOld[ncomp] / WAmount[ncomp].v + (1 - Imp_factor.v)
       * (inflow - outflow) * dt.v / WAmount[ncomp].v +
       (Nsink[ncomp].v + NetMin[ncomp].v) * dt.v / WAmount[ncomp].v +
       ConcOld[ncomp + 1] * (Ds_fact[ncomp] - Flw_n_fact[ncomp + 1]) /
       WAmount[ncomp].v;
 
-    lower[ncomp] := (-Ds_fact[ncomp - 1] + Flw_n_fact[ncomp]) /
+    lower[ncomp] := (-Ds_fact[ncomp - 1] - Flw_n_fact[ncomp]) /
       WAmount[ncomp].v;
-    diag[ncomp] := (Ds_fact[ncomp] + Ds_fact[ncomp - 1] - Flw_n_fact[ncomp]) /
-      WAmount[ncomp].v + 1.0;
+    diag[ncomp] := (Ds_fact[ncomp] + Ds_fact[ncomp - 1] - Flw_n_fact[ncomp] +
+      Flw_n_fact[ncomp + 1]) / WAmount[ncomp].v + 1.0;
 
   end;
 
@@ -531,11 +531,12 @@ var
     for i := 2 to n_comp do
     begin
       diff_flow_old := avg_Dsalt[i - 1] * (ConcOld[i - 1] - ConcOld[i])
-        / Dist[i];
+        / Dist[i - 1];
 
       // mass_flow_alt := Wflow_old[i] * sqrt(ConcOld[i] * ConcOld[i - 1]);
       mass_flow_old := Wflow_old[i] * (ConcOld[i] + ConcOld[i - 1]) / 2;
-      diff_flow_new := avg_Ds[i - 1] * (NConc[i - 1].v - NConc[i].v) / Dist[i];
+      diff_flow_new := avg_Ds[i - 1] * (NConc[i - 1].v - NConc[i].v) /
+        Dist[i - 1];
 
       // mass_flow_new := WflowInt_arr[i].v * sqrt(NConc[i - 1].v * NConc[i].v);
       mass_flow_new := Wflowint_arr[i].v * (NConc[i - 1].v + NConc[i].v) / 2;
@@ -546,7 +547,13 @@ var
       / Dist[n_comp];
     mass_flow_old := Wflow_old[n_comp + 1] *
       (ConcOld[n_comp + 1] + ConcOld[n_comp]) / 2;
-    NFlowInt[n_comp + 1] := (diff_flow_old + mass_flow_old);
+    /// <remarks>As in Lower_boundary, the concentration below the profile is that of the old time level.</remarks>
+    diff_flow_new := avg_Ds[n_comp] * (NConc[n_comp].v - ConcOld[n_comp + 1])
+      / Dist[n_comp];
+    mass_flow_new := WflowInt_arr[n_comp + 1].v *
+      (ConcOld[n_comp + 1] + NConc[n_comp].v) / 2;
+    NFlowInt[n_comp + 1] := (diff_flow_old + mass_flow_old) *
+      (1 - Imp_factor.v) + (diff_flow_new + mass_flow_new) * Imp_factor.v;
   end;
 
   /// <summary>Updates nitrate amounts, accumulated fluxes, leaching, uptake, mineralization, and computational balances.</summary>
