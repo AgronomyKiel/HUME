@@ -525,12 +525,12 @@ begin
   else
     TSumEC30.c := 0.0;
 
-  if (EC30MeasDate > 0)  and (GlobMod.Time.v < EC30MeasDate) and (GlobMod.Time.v > Sowingdate.v) and (ec.v <= 30) then
+  if (EC30MeasDate > 0)  and (GlobMod.Time.v < EC30MeasDate) and (Dayssow.v > 0) and (ec.v <= 30) then
     TSum_until_EC_30.c := max(0, TMPM.v-tbase.v)
   else
     TSum_until_EC_30.c := 0.0;
 
-  if (EC37MeasDate > 0)  and (GlobMod.Time.v < EC37MeasDate) and (GlobMod.Time.v > Sowingdate.v) and (ec.v <= 37) then
+  if (EC37MeasDate > 0)  and (GlobMod.Time.v < EC37MeasDate) and (Dayssow.v > 0) and (ec.v <= 37) then
     TSum_until_EC_37.c := max(0, TMPM.v-tbase.v)
   else
     TSum_until_EC_37.c := 0.0;
@@ -549,7 +549,8 @@ begin
   Teff.V := max(0, TMPM.v-tbase.v);
 
   If fSowingByDayOfYear then
-    if (dayofyear.v<dayofyearsowingdate.V)and(tsums.v<=0)
+    // a crop sown before January 1 stays active, also without any temperature sum
+    if (dayofyear.v<dayofyearsowingdate.V)and(tsums.v<=0)and(Dayssow.v<=0)
       then Teff.V := 0;
 
   If not fSowingByDayOfYear then

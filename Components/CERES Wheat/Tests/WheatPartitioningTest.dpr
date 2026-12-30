@@ -110,6 +110,59 @@ begin
   Writeln('PASS: '+Name);
 end;
 
+/// <summary>Mobile N covers the leaf demand first; senescence does not increase the uptake.</summary>
+procedure TestLeafDemand;
+begin
+  Run(procedure(D: TWheat; C: TMod)
+  var i: Integer;
+  begin
+    D.maxNNI.v:=0;D.TTfRootN.v:=0;
+    EC:=15;for i:=1 to 10 do begin OneDay(D,C);D.Integrate;end;
+    EC:=30;Stage:=2;for i:=1 to 20 do begin OneDay(D,C);D.Integrate;end;
+    D.NStoragepool_pl.v:=0.05;SenRate:=0.02;
+    OneDay(D,C);
+    Check(D.NLeaf_pl.c+D.SENL.v*D.NcLeaf.v/100>0,'Leaf N demand');Check(D.SENL.v>0,'Senescence');
+    Near(NChange(D),0,1E-12,'No uptake with sufficient mobile N');
+  end);
+  Writeln('PASS: leaf N demand with senescence');
+end;
+
+/// <summary>Little mobile N and senescence at the beginning of grain filling.</summary>
+procedure TestFirstGrainFillingDay;
+begin
+  Run(procedure(D: TWheat; C: TMod)
+  begin
+    Vegetative(D,C);
+    Carbo:=0;Stage:=3;SenRate:=0.01;D.RNS.v:=0;D.TTfRootN.v:=0;
+    while EC<64 do begin OneDay(D,C);D.Integrate;EC:=EC+1;end;
+    D.NStoragepool_pl.v:=1E-5;SenRate:=0.1;OneDay(D,C);D.Integrate;
+    Check(D.GPSM.v<=0,'Before grain filling');
+    /// <summary>The mobile N does not cover the leaf N lost on the previous day.</summary>
+    EC:=65;Stage:=5;XStage:=5.5;SenRate:=0;
+    OneDay(D,C);Check(D.GPSM.v>0,'First day of grain filling');
+    Near(NChange(D),0,1E-12,'N balance on the first day of grain filling');
+  end);
+  Writeln('PASS: first day of grain filling');
+end;
+
+/// <summary>Leaf mass transferred at maturity is not lost again on the next day.</summary>
+procedure TestMaturityTransfer;
+begin
+  Run(procedure(D: TWheat; C: TMod)
+  var Remaining, Dead, DeadN: Double;
+  begin
+    Vegetative(D,C);Carbo:=0;EC:=91;Stage:=6;
+    OneDay(D,C);Remaining:=D.LFWT_pl.v;D.Integrate;
+    Check(Remaining>0,'Leaf mass before the transfer');Dead:=D.Senwt_pl.v;DeadN:=D.NSen_pl.v;
+    /// <summary>The leaf area model reports the emptied layers one step later.</summary>
+    D.CalcVars;D.SENL.v:=Remaining;D.CalcRates;D.Integrate;
+    Near(D.Senwt_pl.v,Dead,1E-12,'Senescent dry matter after the transfer');
+    Near(D.NSen_pl.v,DeadN,1E-12,'Senescent N after the transfer');
+    Near(D.STMWT_pl.v,0,1E-12,'No stem mass after the transfer');Near(D.SENL.v,0,0,'No senescence without leaf mass');
+  end);
+  Writeln('PASS: transfer at maturity');
+end;
+
 /// <summary>Q45 contains the last 45 days before BBCH 60.</summary>
 procedure TestQ45;
 begin
@@ -129,6 +182,9 @@ begin
   try
     if (ParamCount=0) or (ParamStr(1)='balance') then TestBalance('nitrogen and dry matter balance',0);
     if (ParamCount=0) or (ParamStr(1)='drought') then TestBalance('balance with drought induced senescence',0.5);
+    if (ParamCount=0) or (ParamStr(1)='demand') then TestLeafDemand;
+    if (ParamCount=0) or (ParamStr(1)='first') then TestFirstGrainFillingDay;
+    if (ParamCount=0) or (ParamStr(1)='maturity') then TestMaturityTransfer;
     if (ParamCount=0) or (ParamStr(1)='q45') then TestQ45;
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.

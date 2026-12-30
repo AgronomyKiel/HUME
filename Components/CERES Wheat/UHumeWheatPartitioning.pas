@@ -1760,7 +1760,8 @@ end;
 procedure THumeWheatPartitioning.CalcAssimilateSupply;
 begin
   /// <summary> Calculate today's remobilization before it enters today's assimilate flow. </summary>
-  DMTrans_pl.v := 0;
+  // Leaf mass that has already been transferred (maturity) cannot be lost again.
+  SENL.v := max(0, min(SENL.v, LFWT_pl.v));
   DMTrans_pl.v := SENL.v * pDMTrans.v / 100;
   Assiflow.v := CARBO.v + DMTrans_pl.v; // daily assimilation + translocation  seed reserves are added later
   CalcSeedReserveChange;
@@ -2002,6 +2003,7 @@ var
   LeafNRelease, // non structural N of senescent tissue of one layer, g/plant
   LayerNdsen, // part of LeafNRelease lost by drought induced senescence, g/plant
   LeafNDemand, // N demand of the green leaves, g/(plant*d)
+  fPhot, // ratio of current to previous photosynthetic leaf N
   GrainNFromStem: real; // initial grain N taken from the stem, g/(plant*d)
 begin
   // calculating nitrogen nutrition index (NNI)
@@ -2070,11 +2072,9 @@ begin
     if NStem_pl.c < 0 then // should normally not occure
       NTrans_pl.v := NTrans_pl.v - NStem_pl.c;
     // negative changes of N in stem is stored .... then Nleaf
-    LeafNDemand := NLeaf_pl.c;
-    // After the end of leaf growth the N of the senescent leaves is considered
-    // separately. A negative demand is N released by the green leaves.
-    if EC.v >= EC_LGend.v then
-      LeafNDemand := NLeaf_pl.c + SENL.v * NcLeaf.v / 100;
+    // The N of the senescent leaves is considered separately. A negative demand
+    // is N released by the green leaves, used after the end of leaf growth.
+    LeafNDemand := NLeaf_pl.c + SENL.v * NcLeaf.v / 100;
     if ((LeafNDemand > 0) and (NTrans_pl.v + NStoragepool_pl.v > 0)) or
       ((LeafNDemand < 0) and (EC.v >= EC_LGend.v)) then
       NTrans_pl.v := NTrans_pl.v - LeafNDemand;
@@ -2129,9 +2129,20 @@ begin
   begin
     if GN_NRate.v = 0 then
     begin
-      // first day: include the N changes of the previous step in the mobile pool
-      NSP_l.v := max(0, NStoragepool_pl.v - NSP_S.v +
-        (NLeaf_pl.v - NLphot_pl.v - NLStrucOld));
+      // first day: the pools were distributed before the N changes of the
+      // previous step and are adapted to the current storage and leaf N
+      if NLeaf_pl.v > 0 then
+        NSP_l.v := NStoragepool_pl.v * (NLeaf_pl.v / (NStem_pl.v + NLeaf_pl.v))
+      else
+        NSP_l.v := 0;
+      NSP_S.v := NStoragepool_pl.v - NSP_l.v;
+      if NLphot_pl.v > 0 then
+      begin
+        fPhot := max(0, NLeaf_pl.v - NLStrucOld) / NLphot_pl.v;
+        for i := 1 to 4 do
+          NphLeaf[i].v := NphLeaf[i].v * fPhot;
+        NLphot_pl.v := NLphot_pl.v * fPhot;
+      end;
       // intermediate value: relative N accumulation during linear phase (per 10^6 grains and �Cd)
       GN_NRate.v := pINIGN.v * power(1 + rgr_GrainN.v, dECDP.v) * rgr_GrainN.v;
     end;
@@ -2139,7 +2150,13 @@ begin
     NSP_S.v := NSP_S.v + max(0, -NRoot_pl.c);
     // Structural N that is neither in the green leaves nor in the senescent
     // tissue has been released by the falling structural N concentration.
-    NSP_l.v := max(0, NSP_l.v + NLStrucOld - NLStruc_pl.v - SENL.v * NcStruc.v / 100);
+    NSP_l.v := NSP_l.v + NLStrucOld - NLStruc_pl.v - SENL.v * NcStruc.v / 100;
+    // The stem pool covers a deficit of the mobile leaf N.
+    if NSP_l.v < 0 then
+    begin
+      NSP_S.v := max(0, NSP_S.v + NSP_l.v);
+      NSP_l.v := 0;
+    end;
     // adjustment of the leaf N for each layer by subtracting senescent leaf N
     for i := 1 to 4 do
     begin

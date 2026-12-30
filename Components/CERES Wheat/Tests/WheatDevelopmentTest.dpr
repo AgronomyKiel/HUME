@@ -6,6 +6,8 @@ type
   TProc = reference to procedure(D: TDevelopment);
 
 var DOY, Temp, DayLen: Double;
+  /// <summary>Temperature below the base temperature until this date.</summary>
+  ColdUntil: Double = 0;
 
 procedure Near(A, B, Tolerance: Double; const Msg: string);
 begin
@@ -45,6 +47,7 @@ begin
     while t<EndDate do begin
       C.Time.v:=t;DOY:=DayOfTheYear(t);
       Temp:=9-8.5*Cos(2*Pi*(DOY-20)/365);DayLen:=13-4.7*Cos(2*Pi*(DOY+10)/365);
+      if t<ColdUntil then Temp:=-2;
       D.CalcRates;D.Integrate;
       if Assigned(Daily) then Daily(D);
       t:=t+dt;
@@ -82,6 +85,42 @@ begin
     Near(D.DOY_BegFlower.v,Flower,0,'Flowering with date of another year');
   end);
   Writeln('PASS: sowing date and day of the year');
+end;
+
+/// <summary>A crop sown before a cold autumn develops in spring, also without any temperature sum in the old year.</summary>
+procedure TestColdAutumn;
+var Stage: array[Boolean] of Double; DayOfYear: Boolean; Sowing: Double;
+begin
+  ColdUntil:=EncodeDate(2011,2,1);
+  try
+    for DayOfYear:=False to True do begin
+      if DayOfYear then Sowing:=314 else Sowing:=EncodeDate(2010,11,10);
+      Run(Sowing,'',EncodeDate(2010,9,1),EncodeDate(2011,7,1),1,nil,procedure(D:TDevelopment) begin
+        if D.GlobTime.v<ColdUntil then Near(D.tsums.v,0,0,'No temperature sum in the cold period');
+      end,procedure(D:TDevelopment) begin Stage[DayOfYear]:=D.ec.v;end);
+    end;
+  finally ColdUntil:=0;end;
+  Check(Stage[False]>30,'Development in spring');
+  Near(Stage[True],Stage[False],1E-9,'BBCH after a cold autumn');
+  Writeln('PASS: sowing before a cold autumn');
+end;
+
+/// <summary>The temperature sum until the measured BBCH 30 starts at sowing in both modes.</summary>
+procedure TestSumsUntilMeasurement;
+var S30: array[Boolean] of Double; DayOfYear: Boolean; Sowing: Double;
+begin
+  for DayOfYear:=False to True do begin
+    if DayOfYear then Sowing:=263 else Sowing:=EncodeDate(2010,9,20);
+    Run(Sowing,'',EncodeDate(2010,8,1),EncodeDate(2011,7,1),1,procedure(D:TDevelopment)
+    var L: TMeasList;
+    begin
+      L:=TMeasList.Create('ec','');L.Add(TMeasValue.Create(EncodeDate(2011,4,10),30,-99,'B.ini'));
+      D.DataList.AddObject('ec',L);
+    end,nil,procedure(D:TDevelopment) begin S30[DayOfYear]:=D.TSum_until_EC_30.v;end);
+  end;
+  Check(S30[False]>0,'Temperature sum');
+  Near(S30[True],S30[False],1E-9,'Temperature sum until BBCH 30');
+  Writeln('PASS: temperature sum until the measured BBCH 30');
 end;
 
 /// <summary>Days since sowing do not depend on the time step.</summary>
@@ -131,6 +170,8 @@ end;
 begin
   try
     if (ParamCount=0) or (ParamStr(1)='sowing') then TestSowingDate;
+    if (ParamCount=0) or (ParamStr(1)='cold') then TestColdAutumn;
+    if (ParamCount=0) or (ParamStr(1)='sums') then TestSumsUntilMeasurement;
     if (ParamCount=0) or (ParamStr(1)='step') then TestTimeStep;
     if (ParamCount=0) or (ParamStr(1)='ec30') then TestMeasuredEC30;
     if (ParamCount=0) or (ParamStr(1)='stages') then TestStages;
