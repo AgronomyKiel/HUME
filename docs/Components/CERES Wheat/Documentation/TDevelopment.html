@@ -4329,9 +4329,14 @@ window.Quarto = {
 </section>
 <section id="scientific-background" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Scientific Background</h1>
-<p>The phenological model module of HumeWheat is based on phenological Ceres Wheat (CW) model for winter wheat. It has been published originally in <span class="citation" data-cites="johnen2012">(<a href="#ref-johnen2012" role="doc-biblioref">Johnen et al., 2012a</a>)</span>. The phenological process in CW is divided into nine developmental or growth stages (GS) according to <span class="citation" data-cites="ritchie2015">(<a href="#ref-ritchie2015" role="doc-biblioref">RITCHIE, 2015</a>)</span> (<strong>?@tbl-CWDevStages</strong>), the common approach in Europe, however is the BBCH stage <span class="citation" data-cites="lancashire1991a">(<a href="#ref-lancashire1991a" role="doc-biblioref">LANCASHIRE et al., 1991</a>)</span>. Zadoks stages or equivalent BBCH values, however, are not calculated in the original phenology model of CERES-Wheat up to Version 3.0.</p>
+<p>The phenological model module of HumeWheat is based on phenological Ceres Wheat (CW) model for winter wheat. It has been published originally in <span class="citation" data-cites="johnen2012">(<a href="#ref-johnen2012" role="doc-biblioref">Johnen et al., 2012a</a>)</span>. The phenological process in CW is divided into nine developmental or growth stages (GS) according to <span class="citation" data-cites="ritchie2015">(<a href="#ref-ritchie2015" role="doc-biblioref">RITCHIE, 2015</a>)</span> (<a href="#tbl-CWDevStages" class="quarto-xref">Table 1</a>), the common approach in Europe, however is the BBCH stage <span class="citation" data-cites="lancashire1991a">(<a href="#ref-lancashire1991a" role="doc-biblioref">LANCASHIRE et al., 1991</a>)</span>. Zadoks stages or equivalent BBCH values, however, are not calculated in the original phenology model of CERES-Wheat up to Version 3.0.</p>
+<div id="tbl-CWDevStages" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-CWDevStages-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 1: Development stages of the CW model (GS) and corresponding BBCH stages
+</figcaption>
+<div aria-describedby="tbl-CWDevStages-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
-<caption>Development stages of the CW model (GS) and corresponding BBCH stages</caption>
 <colgroup>
 <col style="width: 33%">
 <col style="width: 33%">
@@ -4392,6 +4397,9 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+</div>
+</figure>
+</div>
 <p>The CW model mainly describes phenological development through the change of GS over time. In CWm we added an explicit simulation of three additional state variables, the leaf number on the main stem (nLMS), the number of initiated leaves on the main stem (inLMS) and the BBCH stage. At emergence nLMS is zero and inLMS is set to the parameter <code>Ini_inLMS</code> (default 4) <span class="citation" data-cites="brooking2002a">(<a href="#ref-brooking2002a" role="doc-biblioref">Brooking and Jamieson, 2002</a>)</span>. This is because the embryo at the time of sowing has already three leaf primordia <span class="citation" data-cites="kirby1985">(<a href="#ref-kirby1985" role="doc-biblioref">KIRBY et al., 1985</a>)</span> and that an additional primordium is assumed to be produced until emergence. The rate of change of number of initiated leaves is calculated according to <a href="#eq-dinLMS" class="quarto-xref">Eq. 1</a> from emergence until the last leaf primordium is formed:</p>
 <p><span id="eq-dinLMS"><span class="math display">
 \frac{d\,in{{L}_{MS}}}{dt}=\frac{\max
@@ -4568,7 +4576,7 @@ TSumInternode = Ph39 = Phyll - fdl \cdot \max (0, P-12)
 <div id="tbl-TDevelopmentStates" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentStates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 1: State variables of TDevelopment
+Table 2: State variables of TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentStates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4675,7 +4683,7 @@ Table 1: State variables of TDevelopment
 <div id="tbl-TDevelopmentParameters" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentParameters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 2: Parameters of TDevelopment
+Table 3: Parameters of TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentParameters-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -4898,7 +4906,7 @@ Table 2: Parameters of TDevelopment
 <div id="tbl-TDevelopmentVariables" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 3: Variables of TDevelopment
+Table 4: Variables of TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5236,7 +5244,7 @@ Table 3: Variables of TDevelopment
 <div id="tbl-TDevelopmentExternalVariables" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentExternalVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 4: External variables of TDevelopment
+Table 5: External variables of TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentExternalVariables-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5291,7 +5299,7 @@ Table 4: External variables of TDevelopment
 <div id="tbl-TDevelopmentOptions" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentOptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 5: Options of TDevelopment
+Table 6: Options of TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentOptions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5338,7 +5346,7 @@ Table 5: Options of TDevelopment
 <div id="tbl-TDevelopmentEnumerations" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentEnumerations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 6: Enumerations documented for TDevelopment
+Table 7: Enumerations documented for TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentEnumerations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5384,7 +5392,7 @@ Table 6: Enumerations documented for TDevelopment
 <div id="tbl-TDevelopmentConstants" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentConstants-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 7: Constants documented for TDevelopment
+Table 8: Constants documented for TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentConstants-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5401,7 +5409,7 @@ Table 7: Constants documented for TDevelopment
 <div id="tbl-TDevelopmentFunctions" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentFunctions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 8: Functions documented for TDevelopment
+Table 9: Functions documented for TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentFunctions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -5418,7 +5426,7 @@ Table 8: Functions documented for TDevelopment
 <div id="tbl-TDevelopmentProcedures" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-TDevelopmentProcedures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 9: Procedures documented for TDevelopment
+Table 10: Procedures documented for TDevelopment
 </figcaption>
 <div aria-describedby="tbl-TDevelopmentProcedures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
