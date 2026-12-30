@@ -197,6 +197,8 @@
       </methodref>
       <methodref name="Init" visibility="public" procflags="virtual">
       </methodref>
+      <methodref name="InitAfterBinding" visibility="public" procflags="virtual">
+      </methodref>
       <methodref name="CalcRates" visibility="public" procflags="virtual">
       </methodref>
       <methodref name="Integrate" visibility="public" procflags="virtual">
@@ -228,6 +230,8 @@
       <methodref name="AddSimValueToDataSeries" visibility="public" procflags="virtual">
       </methodref>
       <methodref name="write_1_1_files" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="Has_1_1_File" visibility="public">
       </methodref>
       <methodref name="CalcLinearRegressions" visibility="public">
       </methodref>
@@ -1324,11 +1328,19 @@
           <parameter name="GlobMod" type="TMod" paramflags="var" />
         </parameters>
       </procedure>
-      <property name="Ex_SoilNitrate" visibility="published" read="SoilNitrate" write="SoilNitrate" type="TExternV" file="UDueng.pas" line="42" />
-      <property name="Ex_f_ExtFertSens" visibility="published" read="f_ExtFertSens" write="f_ExtFertSens" type="TExternV" file="UDueng.pas" line="43" />
-      <property name="St_CumDueng" visibility="published" read="CumDueng" write="CumDueng" type="TState" file="UDueng.pas" line="44" />
+      <procedure name="InitAfterBinding" visibility="public" procflags="override" file="UDueng.pas" line="41">
+        <devnotes>
+           <summary> Apply the bound sensitivity factor to freshly loaded fertilizer amounts. </summary>
+        </devnotes>
+        <parameters>
+          <parameter name="GlobMod" type="TMod" paramflags="var" />
+        </parameters>
+      </procedure>
+      <property name="Ex_SoilNitrate" visibility="published" read="SoilNitrate" write="SoilNitrate" type="TExternV" file="UDueng.pas" line="44" />
+      <property name="Ex_f_ExtFertSens" visibility="published" read="f_ExtFertSens" write="f_ExtFertSens" type="TExternV" file="UDueng.pas" line="45" />
+      <property name="St_CumDueng" visibility="published" read="CumDueng" write="CumDueng" type="TState" file="UDueng.pas" line="46" />
     </members>
   </class>
-  <procedure name="Register" visibility="public" file="UDueng.pas" line="211">
+  <procedure name="Register" visibility="public" file="UDueng.pas" line="230">
   </procedure>
 </namespace>

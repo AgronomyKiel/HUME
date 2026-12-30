@@ -105,6 +105,8 @@
       </methodref>
       <methodref name="Init" visibility="public" procflags="virtual">
       </methodref>
+      <methodref name="InitAfterBinding" visibility="public" procflags="virtual">
+      </methodref>
       <methodref name="CalcRates" visibility="public" procflags="virtual">
       </methodref>
       <methodref name="Integrate" visibility="public" procflags="virtual">
@@ -136,6 +138,8 @@
       <methodref name="AddSimValueToDataSeries" visibility="public" procflags="virtual">
       </methodref>
       <methodref name="write_1_1_files" visibility="public" procflags="virtual">
+      </methodref>
+      <methodref name="Has_1_1_File" visibility="public">
       </methodref>
       <methodref name="CalcLinearRegressions" visibility="public">
       </methodref>
@@ -1222,33 +1226,57 @@
       <field name="fLAIName" type="string" visibility="private" size="4" offset="672" file="PlantIntegrator.pas" line="21" />
       <field name="fPlantHeightName" type="string" visibility="private" size="4" offset="676" file="PlantIntegrator.pas" line="21" />
       <field name="fNuptake" type="string" visibility="private" size="4" offset="680" file="PlantIntegrator.pas" line="21" />
-      <field name="LAI" type="TVar" visibility="public" size="4" offset="684" file="PlantIntegrator.pas" line="25" />
-      <field name="PlantHeight" type="TVar" visibility="public" size="4" offset="688" file="PlantIntegrator.pas" line="25" />
-      <field name="NUptake" type="TVar" visibility="public" size="4" offset="692" file="PlantIntegrator.pas" line="25" />
-      <field name="WLD_arr" type="TSoilVarArray" visibility="public" size="212" offset="696" file="PlantIntegrator.pas" line="26" />
-      <field name="effWLD_arr" type="TSoilVarArray" visibility="public" size="212" offset="908" file="PlantIntegrator.pas" line="26" />
-      <field name="WL_arr" type="TSoilVarArray" visibility="public" size="212" offset="1120" file="PlantIntegrator.pas" line="26" />
-      <field name="effWL_arr" type="TSoilVarArray" visibility="public" size="212" offset="1332" file="PlantIntegrator.pas" line="26" />
-      <field name="exLAI" type="TExPlantArr" visibility="public" size="24" offset="1544" file="PlantIntegrator.pas" line="28" />
-      <field name="exNUptake" type="TExPlantArr" visibility="public" size="24" offset="1568" file="PlantIntegrator.pas" line="28" />
-      <field name="exPlantHeight" type="TExPlantArr" visibility="public" size="24" offset="1592" file="PlantIntegrator.pas" line="28" />
-      <field name="exWLD" type="TexPlantMatr" visibility="public" size="1200" offset="1616" file="PlantIntegrator.pas" line="29" />
-      <field name="exWL" type="TexPlantMatr" visibility="public" size="1200" offset="2816" file="PlantIntegrator.pas" line="29" />
-      <field name="exeffWLD" type="TexPlantMatr" visibility="public" size="1200" offset="4016" file="PlantIntegrator.pas" line="29" />
-      <field name="exeffWL" type="TexPlantMatr" visibility="public" size="1200" offset="5216" file="PlantIntegrator.pas" line="29" />
-      <procedure name="CreateAll" visibility="public" procflags="override" file="PlantIntegrator.pas" line="31">
+      <procedure name="CreatePlantEntities" visibility="private" file="PlantIntegrator.pas" line="24">
+        <devnotes>
+           <summary> Creates missing inputs and variables for the actual number of plants and layers.
+           Inputs of plants and layers not used are excluded from the search. </summary>
+        </devnotes>
       </procedure>
-      <constructor name="Create" visibility="public" file="PlantIntegrator.pas" line="33">
+      <procedure name="SetNPlants" visibility="private" file="PlantIntegrator.pas" line="25">
+        <parameters>
+          <parameter name="Value" type="Integer" paramflags="const" />
+        </parameters>
+      </procedure>
+      <procedure name="SetNLayers" visibility="private" file="PlantIntegrator.pas" line="26">
+        <parameters>
+          <parameter name="Value" type="Integer" paramflags="const" />
+        </parameters>
+      </procedure>
+      <field name="LAI" type="TVar" visibility="public" size="4" offset="684" file="PlantIntegrator.pas" line="30" />
+      <field name="PlantHeight" type="TVar" visibility="public" size="4" offset="688" file="PlantIntegrator.pas" line="30" />
+      <field name="NUptake" type="TVar" visibility="public" size="4" offset="692" file="PlantIntegrator.pas" line="30" />
+      <field name="WLD_arr" type="TSoilVarArray" visibility="public" size="212" offset="696" file="PlantIntegrator.pas" line="31" />
+      <field name="effWLD_arr" type="TSoilVarArray" visibility="public" size="212" offset="908" file="PlantIntegrator.pas" line="31" />
+      <field name="WL_arr" type="TSoilVarArray" visibility="public" size="212" offset="1120" file="PlantIntegrator.pas" line="31" />
+      <field name="effWL_arr" type="TSoilVarArray" visibility="public" size="212" offset="1332" file="PlantIntegrator.pas" line="31" />
+      <field name="exLAI" type="TExPlantArr" visibility="public" size="24" offset="1544" file="PlantIntegrator.pas" line="33" />
+      <field name="exNUptake" type="TExPlantArr" visibility="public" size="24" offset="1568" file="PlantIntegrator.pas" line="33" />
+      <field name="exPlantHeight" type="TExPlantArr" visibility="public" size="24" offset="1592" file="PlantIntegrator.pas" line="33" />
+      <field name="exWLD" type="TexPlantMatr" visibility="public" size="1200" offset="1616" file="PlantIntegrator.pas" line="34" />
+      <field name="exWL" type="TexPlantMatr" visibility="public" size="1200" offset="2816" file="PlantIntegrator.pas" line="34" />
+      <field name="exeffWLD" type="TexPlantMatr" visibility="public" size="1200" offset="4016" file="PlantIntegrator.pas" line="34" />
+      <field name="exeffWL" type="TexPlantMatr" visibility="public" size="1200" offset="5216" file="PlantIntegrator.pas" line="34" />
+      <procedure name="CreateAll" visibility="public" procflags="override" file="PlantIntegrator.pas" line="36">
+      </procedure>
+      <constructor name="Create" visibility="public" file="PlantIntegrator.pas" line="38">
         <parameters>
           <parameter name="AOwner" type="TComponent" />
         </parameters>
       </constructor>
-      <procedure name="CalcRates" visibility="public" procflags="override" file="PlantIntegrator.pas" line="39">
+      <procedure name="CalcRates" visibility="public" procflags="override" file="PlantIntegrator.pas" line="44">
       </procedure>
-      <property name="NPlants" visibility="published" read="fNPlants" write="fNPlants" type="Integer" file="PlantIntegrator.pas" line="44" />
-      <property name="NLayers" visibility="published" read="fNLayers" write="fNLayers" type="Integer" file="PlantIntegrator.pas" line="45" />
+      <property name="NPlants" visibility="published" read="fNPlants" write="SetNPlants" type="Integer" file="PlantIntegrator.pas" line="50">
+        <devnotes>
+           <summary> Number of plants to be summed up (1 to Maxplants) </summary>
+        </devnotes>
+      </property>
+      <property name="NLayers" visibility="published" read="fNLayers" write="SetNLayers" type="Integer" file="PlantIntegrator.pas" line="52">
+        <devnotes>
+           <summary> Number of soil layers (1 to Max_comp) </summary>
+        </devnotes>
+      </property>
     </members>
   </class>
-  <procedure name="Register" visibility="public" file="PlantIntegrator.pas" line="143">
+  <procedure name="Register" visibility="public" file="PlantIntegrator.pas" line="200">
   </procedure>
 </namespace>

@@ -166,6 +166,8 @@
       <methodref name="CalcRates" visibility="public" procflags="override" />
       <methodref name="CreateAll" visibility="public" procflags="override" />
       <methodref name="Init" visibility="public" procflags="override" />
+      <methodref name="InitAfterBinding" visibility="public" procflags="override">
+      </methodref>
       <propertyref name="Ex_SoilNitrate" visibility="published" />
       <propertyref name="Ex_f_ExtFertSens" visibility="published" />
       <propertyref name="St_CumDueng" visibility="published" />
@@ -260,6 +262,8 @@
         </methodref>
         <methodref name="Init" visibility="public" procflags="virtual">
         </methodref>
+        <methodref name="InitAfterBinding" visibility="public" procflags="virtual">
+        </methodref>
         <methodref name="CalcRates" visibility="public" procflags="virtual">
         </methodref>
         <methodref name="Integrate" visibility="public" procflags="virtual">
@@ -291,6 +295,8 @@
         <methodref name="AddSimValueToDataSeries" visibility="public" procflags="virtual">
         </methodref>
         <methodref name="write_1_1_files" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="Has_1_1_File" visibility="public">
         </methodref>
         <methodref name="CalcLinearRegressions" visibility="public">
         </methodref>
@@ -1377,15 +1383,23 @@
       <field name="FSoilAmmonium" type="TExternV" visibility="private" size="4" offset="692" file="UDuengMixed.pas" line="41" />
       <field name="FSoilUrea" type="TExternV" visibility="private" size="4" offset="696" file="UDuengMixed.pas" line="42" />
       <field name="FUreaHandling" type="TUreaHandling" visibility="private" size="1" offset="700" file="UDuengMixed.pas" line="43" />
-      <procedure name="ApplyAmount" visibility="private" file="UDuengMixed.pas" line="45">
+      <procedure name="InitApplications" visibility="private" file="UDuengMixed.pas" line="46">
+        <devnotes>
+           <summary> Build mixed-fertilizer events after sensitivity inputs have been resolved. </summary>
+        </devnotes>
+        <parameters>
+          <parameter name="GlobMod" type="TMod" paramflags="var" />
+        </parameters>
+      </procedure>
+      <procedure name="ApplyAmount" visibility="private" file="UDuengMixed.pas" line="47">
         <parameters>
           <parameter name="Target" type="TExternV" />
           <parameter name="Amount" type="Double" />
         </parameters>
       </procedure>
-      <procedure name="ClearApplications" visibility="private" file="UDuengMixed.pas" line="46">
+      <procedure name="ClearApplications" visibility="private" file="UDuengMixed.pas" line="48">
       </procedure>
-      <function name="FindApplication" visibility="private" file="UDuengMixed.pas" line="47">
+      <function name="FindApplication" visibility="private" file="UDuengMixed.pas" line="49">
         <parameters>
           <parameter name="ADateString" type="string" paramflags="const" />
           <retval type="TMixedFertilizerEvent">
@@ -1395,12 +1409,12 @@
           </retval>
         </parameters>
       </function>
-      <function name="GetTodayString" visibility="private" file="UDuengMixed.pas" line="48">
+      <function name="GetTodayString" visibility="private" file="UDuengMixed.pas" line="50">
         <parameters>
           <retval type="string" />
         </parameters>
       </function>
-      <function name="ParseFertilizerKey" visibility="private" file="UDuengMixed.pas" line="49">
+      <function name="ParseFertilizerKey" visibility="private" file="UDuengMixed.pas" line="51">
         <parameters>
           <parameter name="Key" type="string" paramflags="const" />
           <parameter name="ADateString" type="string" paramflags="out" />
@@ -1408,58 +1422,63 @@
           <retval type="Boolean" />
         </parameters>
       </function>
-      <procedure name="UpdateUreaHandling" visibility="private" file="UDuengMixed.pas" line="51">
+      <procedure name="UpdateUreaHandling" visibility="private" file="UDuengMixed.pas" line="53">
       </procedure>
-      <field name="CumDuengNO3" type="TState" visibility="public" size="4" offset="704" file="UDuengMixed.pas" line="55">
+      <field name="CumDuengNO3" type="TState" visibility="public" size="4" offset="704" file="UDuengMixed.pas" line="57">
         <devnotes>
            <summary>Nitrate fertilizer applied on the current simulation day [kg N/ha].</summary>
         </devnotes>
       </field>
-      <field name="CumDuengNH4" type="TState" visibility="public" size="4" offset="708" file="UDuengMixed.pas" line="57">
+      <field name="CumDuengNH4" type="TState" visibility="public" size="4" offset="708" file="UDuengMixed.pas" line="59">
         <devnotes>
            <summary>Ammonium fertilizer applied on the current simulation day [kg N/ha].</summary>
         </devnotes>
       </field>
-      <field name="CumDuengUrea" type="TState" visibility="public" size="4" offset="712" file="UDuengMixed.pas" line="59">
+      <field name="CumDuengUrea" type="TState" visibility="public" size="4" offset="712" file="UDuengMixed.pas" line="61">
         <devnotes>
            <summary>Urea fertilizer applied on the current simulation day [kg N/ha].</summary>
         </devnotes>
       </field>
-      <field name="UreaHandlingOption" type="TOption" visibility="public" size="4" offset="716" file="UDuengMixed.pas" line="61">
+      <field name="UreaHandlingOption" type="TOption" visibility="public" size="4" offset="716" file="UDuengMixed.pas" line="63">
         <devnotes>
            <summary>Option defining whether urea is routed to ammonium or to a separate urea pool.</summary>
         </devnotes>
       </field>
-      <constructor name="Create" visibility="public" file="UDuengMixed.pas" line="63">
+      <constructor name="Create" visibility="public" file="UDuengMixed.pas" line="66">
         <parameters>
           <parameter name="AOwner" type="TComponent" />
         </parameters>
       </constructor>
-      <destructor name="Destroy" visibility="public" file="UDuengMixed.pas" line="64">
+      <destructor name="Destroy" visibility="public" file="UDuengMixed.pas" line="70">
         <parameters>
         </parameters>
       </destructor>
-      <procedure name="CalcRates" visibility="public" procflags="override" file="UDuengMixed.pas" line="66">
+      <procedure name="CalcRates" visibility="public" procflags="override" file="UDuengMixed.pas" line="72">
       </procedure>
-      <procedure name="CreateAll" visibility="public" procflags="override" file="UDuengMixed.pas" line="67">
+      <procedure name="CreateAll" visibility="public" procflags="override" file="UDuengMixed.pas" line="73">
       </procedure>
-      <procedure name="Init" visibility="public" procflags="override" file="UDuengMixed.pas" line="68">
+      <procedure name="Init" visibility="public" procflags="override" file="UDuengMixed.pas" line="74">
         <parameters>
           <parameter name="GlobMod" type="TMod" paramflags="var" />
         </parameters>
       </procedure>
-      <property name="Ex_SoilAmmonium" visibility="published" read="FSoilAmmonium" write="FSoilAmmonium" type="TExternV" file="UDuengMixed.pas" line="72">
+      <procedure name="InitAfterBinding" visibility="public" procflags="override" file="UDuengMixed.pas" line="75">
+        <parameters>
+          <parameter name="GlobMod" type="TMod" paramflags="var" />
+        </parameters>
+      </procedure>
+      <property name="Ex_SoilAmmonium" visibility="published" read="FSoilAmmonium" write="FSoilAmmonium" type="TExternV" file="UDuengMixed.pas" line="79">
         <devnotes>
            <summary>External target for ammonium in the top soil layer, typically `NH4_Arr_1`.</summary>
         </devnotes>
       </property>
-      <property name="Ex_SoilUrea" visibility="published" read="FSoilUrea" write="FSoilUrea" type="TExternV" file="UDuengMixed.pas" line="74">
+      <property name="Ex_SoilUrea" visibility="published" read="FSoilUrea" write="FSoilUrea" type="TExternV" file="UDuengMixed.pas" line="81">
         <devnotes>
            <summary>Optional external target for a dedicated urea pool in the top soil layer.</summary>
         </devnotes>
       </property>
     </members>
   </class>
-  <procedure name="Register" visibility="public" file="UDuengMixed.pas" line="331">
+  <procedure name="Register" visibility="public" file="UDuengMixed.pas" line="358">
   </procedure>
 </namespace>

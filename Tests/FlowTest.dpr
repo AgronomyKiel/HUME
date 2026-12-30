@@ -271,6 +271,48 @@ begin
   Near(M.F1.v, 0, 'Flow to an inactive submodel is zero');
 end;
 
+procedure TestInvalidEndpoints;
+var
+  Model, ForeignModel: TMod;
+  M: TManual;
+  P: TPools;
+begin
+  Model := NewModel;
+  ForeignModel := NewModel;
+  M := TManual.Create;
+  P := TPools.Create;
+  Model.AddSubmodel(M, 'Manual', False);
+  ForeignModel.AddSubmodel(P, 'ForeignPools', False);
+  try
+    M.Init(Model);
+    P.Init(ForeignModel);
+    Model.Time.c := 1;
+    M.D1 := 3;
+    M.F1.Sink := P.C;
+    Model.EachTimeStepCalculations;
+    Near(M.A.v, 10, 'Source unchanged for a foreign sink');
+    Near(P.C.c, 0, 'Foreign sink rate unchanged');
+
+    P.Free;
+    P := nil;
+    Check(M.F1.Sink = nil, 'Destroyed sink is cleared');
+    Model.EachTimeStepCalculations;
+    Near(M.A.v, 10, 'Destroyed sink does not become an environmental sink');
+    Near(M.F1.v, 0, 'Flow with a destroyed sink is zero');
+
+    M.F1.Sink := M.B;
+    Model.EachTimeStepCalculations;
+    Near(M.A.v, 7, 'Rebinding restores the flow');
+    Near(M.B.v, 3, 'Replacement sink receives the flow');
+  finally
+    if P <> nil then
+      P.Free;
+    M.Free;
+    ForeignModel.Free;
+    Model.Free;
+  end;
+end;
+
 procedure TestErrors;
 var
   Model: TMod;
@@ -384,6 +426,7 @@ begin
     TestRates;
     TestLimit;
     TestSubmodels;
+    TestInvalidEndpoints;
     TestErrors;
     Writeln('PASS: adding submodels, balance, comparison with explicit rates, limitation, submodels and errors');
     readln;

@@ -333,6 +333,7 @@ var
   avg_Dsalt, B_vektor, Ds_fact, Ds_alt_fact, Flw_n_fact, flow_alt_fact, lower,
     diag, upper, NitrateAmountOld: TSoilArray;
   result, i: byte;
+  LowerBoundaryConc: real;
 
   /// <summary>Calculates nitrate flux between adjacent compartments by diffusion and mass flow.</summary>
   /// <param name="Cond">Interface dispersion coefficient, in cm2/d.</param>
@@ -474,7 +475,7 @@ var
     B_vektor[ncomp] := NitrateAmountOld[ncomp] / WAmount[ncomp].v + (1 - Imp_factor.v)
       * (inflow - outflow) * dt.v / WAmount[ncomp].v +
       (Nsink[ncomp].v + NetMin[ncomp].v) * dt.v / WAmount[ncomp].v +
-      ConcOld[ncomp + 1] * (Ds_fact[ncomp] - Flw_n_fact[ncomp + 1]) /
+      LowerBoundaryConc * (Ds_fact[ncomp] - Flw_n_fact[ncomp + 1]) /
       WAmount[ncomp].v;
 
     lower[ncomp] := (-Ds_fact[ncomp - 1] - Flw_n_fact[ncomp]) /
@@ -525,35 +526,24 @@ var
   /// <summary>Calculates interface nitrate fluxes from old and new concentrations using the implicit weighting.</summary>
   procedure find_flows;
   var
-    diff_flow_new, diff_flow_old, mass_flow_new, mass_flow_old: real;
+    FluxOld, FluxNew, ConcBelow: real;
     i: byte;
   begin
-    for i := 2 to n_comp do
+    for i := 2 to n_comp + 1 do
     begin
-      diff_flow_old := avg_Dsalt[i - 1] * (ConcOld[i - 1] - ConcOld[i])
-        / Dist[i - 1];
+      if i = act_n_comp + 1 then
+        ConcBelow := LowerBoundaryConc
+      else if i <= n_comp then
+        ConcBelow := NConc[i].v
+      else
+        ConcBelow := ConcOld[i];
 
-      // mass_flow_alt := Wflow_old[i] * sqrt(ConcOld[i] * ConcOld[i - 1]);
-      mass_flow_old := Wflow_old[i] * (ConcOld[i] + ConcOld[i - 1]) / 2;
-      diff_flow_new := avg_Ds[i - 1] * (NConc[i - 1].v - NConc[i].v) /
-        Dist[i - 1];
-
-      // mass_flow_new := WflowInt_arr[i].v * sqrt(NConc[i - 1].v * NConc[i].v);
-      mass_flow_new := Wflowint_arr[i].v * (NConc[i - 1].v + NConc[i].v) / 2;
-      NFlowInt[i] := (diff_flow_old + mass_flow_old) * (1 - Imp_factor.v) +
-        (diff_flow_new + mass_flow_new) * Imp_factor.v;
+      FluxOld := Flow_f(avg_Dsalt[i - 1], ConcOld[i - 1], ConcOld[i],
+        Dist[i - 1], Wflow_old[i]);
+      FluxNew := Flow_f(avg_Ds[i - 1], NConc[i - 1].v, ConcBelow,
+        Dist[i - 1], WflowInt_arr[i].v);
+      NFlowInt[i] := FluxOld * (1 - Imp_factor.v) + FluxNew * Imp_factor.v;
     end;
-    diff_flow_old := avg_Dsalt[n_comp] * (ConcOld[n_comp] - ConcOld[n_comp + 1])
-      / Dist[n_comp];
-    mass_flow_old := Wflow_old[n_comp + 1] *
-      (ConcOld[n_comp + 1] + ConcOld[n_comp]) / 2;
-    /// <remarks>As in Lower_boundary, the concentration below the profile is that of the old time level.</remarks>
-    diff_flow_new := avg_Ds[n_comp] * (NConc[n_comp].v - ConcOld[n_comp + 1])
-      / Dist[n_comp];
-    mass_flow_new := WflowInt_arr[n_comp + 1].v *
-      (ConcOld[n_comp + 1] + NConc[n_comp].v) / 2;
-    NFlowInt[n_comp + 1] := (diff_flow_old + mass_flow_old) *
-      (1 - Imp_factor.v) + (diff_flow_new + mass_flow_new) * Imp_factor.v;
   end;
 
   /// <summary>Updates nitrate amounts, accumulated fluxes, leaching, uptake, mineralization, and computational balances.</summary>
@@ -633,6 +623,12 @@ begin
   end;
 
   inherited CalcRatesAndIntegrate;
+
+  /// <remarks>Use the prescribed groundwater concentration below the active domain at the new time level.</remarks>
+  if act_n_comp < n_comp then
+    LowerBoundaryConc := Groundwaterconc.v
+  else
+    LowerBoundaryConc := ConcOld[n_comp + 1];
 
   Conductivities;
   upper_boundary;
