@@ -128,7 +128,7 @@ The `SinkTermMethod` option selects the calculation of actual transpiration (T~a
 
 - nFK~crit~: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water content in each soil layer (theta~i~) but independently on the potential transpiration rate.
 
-- psicrit~corr~: The reduction factor for root water uptake (f~sinkred~) is calculated from an estimate of the soil water potential at the root surface. This estimate depends on the water influx rate and the unsaturated hydraulic conductivity near the roots and is based on the steady-state radial-flow solution of @Gardner1960.
+- psicrit~corr~: The reduction factor for root water uptake (f~sinkred~) is calculated from an estimate of the soil water potential at the root surface. This estimate depends on the water influx rate and the unsaturated hydraulic conductivity near the roots and is based on the steady-state radial-flow solution of @Gardner1960. The soil water diffusivity is calculated from the actual water content of the layer, so that the option can be combined with every method for the vertical water transport.
 
 - Feddes: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) and the potential transpiration rate (T~pot~), following a Feddes-like approach [@feddes1978].
 
@@ -1114,6 +1114,20 @@ Assigning `PlantModel` to a `TGrowthCurvePlantRoots` component now connects both
 For variation to affect water contents, use `CalcMoments = true` in the root model, nonzero resulting `VK_lrv` coefficients, and `SinkTermMethod = MFP` with `WithClasses = true` in the soil-water model. The class uptake calculation reads **effective** root-density quantiles. A missing matrix falls back to the mean layer density; a linked zero row represents no active roots and gives zero uptake. Disabling `CalcMoments` gives uniform quantiles in both root models.
 
 Each class starts with one tenth of the layer water amount. Different class uptake rates subsequently produce different water contents; vertical flow is shared equally among classes. `theta_stdev_XX` reports the resulting within-layer standard deviation in cm³/cm³. `SoilWaterAmountMatrix[i,j]` is the class's contribution to layer water amount in cm, so its local volumetric water content is `10 * SoilWaterAmountMatrix[i,j] / Thick[i]`. The ten contributions sum to the layer's `WAmount[i]`.
+
+## Drought indicators for plant models
+
+`TransRatio` is the ratio of actual to potential transpiration, `TransIntRatio` the same ratio with interception added to both terms. If a rooted soil supplies no water, `TransRatio` is 0. Both ratios are 1 if there is no potential transpiration or no rooted layer.
+
+`psiRoot` \[pF\] is the mean of the logarithm of soil water tension in the rooted layers, weighted by root length:
+
+$$psiRoot=\frac{\sum\limits_{i}{RL_i\cdot log_{10}(max(1,psi_i))}}{\sum\limits_{i}{RL_i}}$$ {#eq-psiRoot}
+
+It is 0 without roots. The reduction factors of the first internal time step are calculated from the initial soil water status; later steps use the factors of the previous step.
+
+## Automatic irrigation
+
+With `AutoIrri = yes`, water is added to the first layer with the rate `IrriAmount` \[mm d^-1^\] as long as the criterion selected by `AutoIrriMethod` is met. Except for the capacity model, water exceeding the saturation of the first layer is added to the ponded water and, above `PondMax`, to runoff.
 
 ## Cumulative transpiration and water balance
 

@@ -100,6 +100,9 @@ type
     /// <summary> field for option to write the matrix flux table </summary>
     fWriteMFPTable: boolean;
 
+    /// <summary>Whether SinkRedF has been calculated since the last initialization.</summary>
+    fSinkRedFInitialized: boolean;
+
     /// <summary> procedure for setting the with roots option </summary>
     procedure setWithRoots(settrue: boolean);
     procedure CreateOptionsRootedSoil;
@@ -115,9 +118,18 @@ type
       LayerThickness: real; const LayerIndex: integer): real;
     procedure UpdateSoilWaterAmountMatrix(const SurfaceWaterAddition: real);
     procedure CalcPotentialSinks(Sum_Sqr_wl: real; sum_wl: real; i: Integer);
+    /// <summary>Adds automatic irrigation to the first layer if the selected criterion is met.</summary>
     procedure AddIrrigation;
+    /// <summary>Adds the irrigation of an internal time step and updates water content and tension of the first layer.</summary>
+    /// <remarks>Except for the capacity model, water exceeding saturation is added to the ponded water and, above PondMax, to runoff.</remarks>
+    procedure IrrigateFirstLayer;
     procedure CalcnFK;
+    /// <summary>Calculates the soil water tension at the root surface of a layer and its differences to the bulk soil.</summary>
+    /// <param name="i">Index of the soil layer.</param>
+    /// <param name="Psi_Root">Receives the soil water tension at the root surface of layer i [cm].</param>
     procedure CalcPsiRoot(i: Integer; var Psi_Root: TSoilArray);
+    /// <summary>Calculates psiRoot, the mean pF value of the rooted layers weighted by their root length.</summary>
+    procedure CalcMeanRootZonePsi;
     // function GetWLD(Index:Integer):real; virtual;
 
   protected
@@ -144,9 +156,9 @@ type
     /// <summary> Option to write the matrix flux table </summary>
     WriteMFPTable: Toption;
 
-    /// <summary> Array for soil water content differences between bulk soil and root surface for each soil layer </summary>
+    /// <summary> Array for soil water content differences between bulk soil and root surface for each soil layer [cm3/cm3] </summary>
     WcontDiff_arr: TSoilvarArray;
-    /// <summary> Matrix potential differences between root surface and bulk soil [cm3/cm3] </summary>
+    /// <summary> Soil water tension differences between root surface and bulk soil for each soil layer [cm] </summary>
     PsiRootDiff_arr: TSoilvarArray;
 
     /// <summary> Array for proportional nFK values for each soil layer </summary>
@@ -163,7 +175,7 @@ type
     /// <summary>Actual standard deviation of volumetric soil water content in each layer [cm3.cm-3].</summary>
     ThetaStdDev_arr: TSoilvarArray;
 
-    /// <summary> Total root length density [cm/m2] </summary>
+    /// <summary> Not used, the variable is not created </summary>
     WLges: TVar;
 
     // w_influx : TSoilVarArray; /// Wasserinfluxraten [cm3.cm-1.d-1]
@@ -171,7 +183,7 @@ type
     /// <summary> Array for sink reduction factors for each soil layer </summary>
     SinkRedF: TSoilArray;
 
-    /// <summary>average, weighted soil water potential within the rooting zone [pF] </summary>
+    /// <summary> mean soil water tension of the rooted layers weighted by root length [pF] </summary>
     psiRoot: TVar;
 
     /// <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
@@ -183,33 +195,33 @@ type
     /// <summary> root competition factor, 1 leads to proportional potential water uptake by relative root length, 0.5 accounts for root competition </summary>
     CompFactor: Tpar;
 
-    /// <summary> amount of irrigation [mm] if automatic irrigation </summary>
+    /// <summary> irrigation rate [mm/d] as long as the criterion of the automatic irrigation is met </summary>
     IrriAmount: Tpar;
 
-    /// <summary> critical nFK value for triggering irrigation if automatic irrigation </summary>
+    /// <summary> critical nFK value [%] for triggering automatic irrigation </summary>
     Autoirri_nFKcrit: Tpar;
-    /// <summary> critical nFK value for triggering irrigation </summary>
+    /// <summary> relative plant available water [-] below which water uptake stops with the Psicrit and nFKcrit methods </summary>
     nfk_threshold: Tpar;
-    /// <summary> Feddes parameter a </summary>
+    /// <summary> Former name of psi2diff, overwritten with its value in Init </summary>
     feddes_a: Tpar;
-    /// <summary> Feddes parameter b </summary>
 
     /// <summary> Difference in critical suction head between low and high potential transpiration [cm] </summary>
     psi2diff: Tpar;
 
+    /// <summary> Former name of Trefhigh, overwritten with its value in Init </summary>
     feddes_b: Tpar;
     /// <summary> Upper potential transpiration threshold where psi2 reaches its minimum [mm/d] </summary>
     Trefhigh: Tpar;
 
-    /// <summary> Feddes parameter c </summary>
+    /// <summary> Former name of Treflow, overwritten with its value in Init </summary>
     feddes_c: Tpar;
 
     /// <summary> Lower potential transpiration threshold where psi2 reaches its maximum [mm/d] </summary>
     Treflow: Tpar;
 
-    /// <summary> actual proportional nFK values for rooted compartments </summary>
+    /// <summary> mean plant available water of the rooted compartments [%] </summary>
     ProznFK_act_rooted_comps: TVar;
-    /// <summary> critical nFK value for sink reduction </summary>
+    /// <summary> relative plant available water [-] below which water uptake decreases with the nFKcrit method </summary>
     nFKcrit: Tpar;
 
     /// <summary> potential transpiration (external variable) </summary>
@@ -227,35 +239,35 @@ type
     /// <summary> ratio of actual to potential sum of transpiration and interception </summary>
     TransIntRatio: TVar;
 
-    /// <summary> ratio of actual to potential evapotranspiration </summary>
+    /// <summary> ratio of actual evaporation to potential evapotranspiration including interception </summary>
     Eact_ETP: TVar;
 
-    /// <summary> Ratio of act. evaporation to pot. evapotranspiration </summary>
+    /// <summary> soil water tension at which water uptake starts to decrease [cm], from the parameter psi_2 or the plant model </summary>
     Psi2: TVar;
 
-    /// <summary> water potential at which water uptake by the plant starts to decrease [cm] </summary>
+    /// <summary> actual number of rooted compartments </summary>
     act_rooted_comps: TVar;
-    /// <summary> actual number of rooted compartiments </summary>
+
+    /// <summary> day of emergence (external variable) </summary>
     EmergenceDay: TexternV;
 
-    /// <summary> sum of Autoirrigation </summary>
+    /// <summary> cumulative automatic irrigation [mm] </summary>
     CumAutoIrrigation: TState;
 
-    /// <summary> cum. actual Evapotranspiration </summary>
+    /// <summary> cumulative actual evapotranspiration [mm] </summary>
     CumET: TState;
-    /// <summary> cumulative actual Evapotranspiration </summary>
+    /// <summary> cumulative potential evapotranspiration [mm] </summary>
     CumETpot: TState;
-    /// <summary> cumulative potential Evapotranspiration </summary>
+    /// <summary> cumulative potential transpiration [mm] </summary>
     CumTranspot: TState;
-    /// <summary> cumulative potential Transpiration </summary>
 
-    /// <summary> Option for sink reduction (Sqr_wl_arr calculation) </summary>
+    /// <summary> Option for weighting the distribution of potential uptake by the sink reduction factor </summary>
     f_SqrWl_Option: Toption;
 
     /// <summary> Option for sink reduction (SinkRedF calculation), log scale true/false </summary>
     psi_logscale: Toption;
 
-    /// <summary> root radius </summary>
+    /// <summary> root radius [cm] </summary>
     RootRad: Tpar;
 
     /// <summary>Fraction of total root length density actively taking up water with the MFP sink method [-].</summary>
@@ -407,7 +419,6 @@ var
 begin
   Sum_Sink := 0.0;
   act_rooted_comps.v := 0.0;
-  psiRoot.v := 0.0;
   TotalDistributionWeight := 0.0;
 
   for LayerIndex := 1 to n_comp do
@@ -484,7 +495,6 @@ var
 begin
   Sum_Sink := 0.0;
   act_rooted_comps.v := 0.0;
-  psiRoot.v := 0.0;
   TotalDistributionWeight := 0.0;
 
   for LayerIndex := 1 to Max_Root_Index do
@@ -688,7 +698,7 @@ begin
     DebugForm.MyCreate;
 {$ENDIF}
   ParCreate('psi_2', '[cm]', 200, psi_2,
-    'soil water tension from which root water uptake reduces if eíther FEDDES, psi_crit or psicrit_corr option is choosen');
+    'soil water tension from which root water uptake reduces if either the FEDDES, psi_crit or psicrit_corr option is chosen');
   ParCreate('psi_3', '[cm]', 15000, psi_3,
     'lower limit of soil water extraction');
   ParCreate('feddes_a', '[cm]', 400, feddes_a,
@@ -713,11 +723,11 @@ begin
   ParCreate('CompFactor', '[-]', 0.5, CompFactor,
     'root competition factor, 1 leads to proportional potential water uptake by relative root length, 0.5 accounts for root competition');
   ParCreate('nFKcrit', '[-]', 0.5, nFKcrit,
-    'relative soil water content where root water uptake reduces if nFKcrit option is choosen');
+    'relative soil water content where root water uptake reduces if the nFKcrit option is chosen');
   ParCreate('IrriAmount', '[mm]', 10, IrriAmount,
-    'Amount of automated irrigation per irrigation');
+    'Irrigation rate per day as long as the criterion of the automatic irrigation is met');
   ParCreate('Autoirri_nFKcrit', '[%]', 60, Autoirri_nFKcrit,
-    'Prozent nFK ab der bewässert wird, wenn AutoirriMeth auf amProznFKWe steht');
+    'Plant available water (nFK) below which irrigation starts with the methods amProznFKWe and amProznFKActRootedComps');
   ParCreate('RootRad', '[cm]', 0.02, RootRad, 'root radius [cm]');
   ParCreate('FracActRoots', '[-]', 0.3, FracActRoots,
     'fraction of total root length density actively taking up water with the MFP sink method');
@@ -882,6 +892,7 @@ begin
 
   for i := 1 to n_comp do
     Sink_arr[i].v := 0.0;
+  fSinkRedFInitialized := false;
 {$IFNDEF NONVISUAL}
   if DebugForm <> NIL then
     DebugForm.Init;
@@ -919,7 +930,7 @@ begin
   else
     fpsi_logscale := true;
 
-  /// for legacy we have the old names too
+  /// <remarks>The former parameter names only show the values of their successors.</remarks>
   feddes_a.v := psi2diff.v;
   feddes_b.v := Trefhigh.v;
   feddes_c.v := Treflow.v;
@@ -935,13 +946,12 @@ var
   Psi_Root: TSoilArray;
   i: integer;
 
-  /// <summary> function for calculation of critical soil water tension according to Feddes </summary>
-  /// <param> PotTrans: potential transpiration rate </param>
-  /// <param> psi2: soil water tension at which root water uptake starts to decrease </param>
-  /// <param> psi2diff: difference in psi2 between high and low transpiration rates </param>
-  /// <param> Trefhigh: potential transpiration rate at which psi2 reaches its minimum [mm/d] </param>
-  /// <param> Treflow: potential transpiration rate at which psi2 reaches its maximum [mm/d] </param>
-  ///
+  /// <summary>Calculates the critical soil water tension according to Feddes [cm].</summary>
+  /// <param name="PotTrans">Potential transpiration rate [mm/d].</param>
+  /// <param name="Psi2">Mean soil water tension at which root water uptake starts to decrease [cm].</param>
+  /// <param name="psi2diff">Difference in psi2 between low and high transpiration rates [cm].</param>
+  /// <param name="Trefhigh">Potential transpiration rate at which psi2 reaches its minimum [mm/d].</param>
+  /// <param name="Treflow">Potential transpiration rate at which psi2 reaches its maximum [mm/d].</param>
   function feddes_psi2(PotTrans, Psi2, psi2diff, Trefhigh, Treflow: real): real;
 
   var
@@ -969,11 +979,11 @@ var
         * ((psi2_hightrans - psi2_lowtrans));
   end;
 
-/// <summary> function for calculation of reduction factor based on soil water tension thresholds </summary>
-/// <param> psi_root: soil water tension at root surface </param>
-/// <param> psi_2: threshold soil water tension </param>
-/// <param> psi_3: critical soil water tension </param>
-/// <param> logscale: flag for logarithmic scaling </param>
+  /// <summary>Calculates the reduction factor from soil water tension thresholds.</summary>
+  /// <param name="Psi_Root">Soil water tension in the soil or at the root surface [cm].</param>
+  /// <param name="psi_2">Soil water tension at which uptake starts to decrease [cm].</param>
+  /// <param name="psi_3">Soil water tension at which uptake stops [cm].</param>
+  /// <param name="logscale">Interpolates between the thresholds on a logarithmic scale if true.</param>
   function f_psi_reduction(Psi_Root, psi_2, psi_3: real;
     logscale: boolean): real;
 
@@ -1091,6 +1101,14 @@ begin
   if not FWithRoots then
     exit;
 
+  CalcMeanRootZonePsi;
+  /// <remarks>The potential sinks use the reduction factors of the previous internal step, which do not exist in the first one.</remarks>
+  if not fSinkRedFInitialized then
+  begin
+    Calcsink_red_f;
+    fSinkRedFInitialized := true;
+  end;
+
   if OptSinkTermMethod = MFP then
   begin
     if FWithClasses then
@@ -1146,7 +1164,8 @@ begin
   begin // add values to water balance
     CumWaterBalance.c := CumWaterBalance.c + CumTrans.c - CumAutoIrrigation.c;
   end;
-  If (ActTrans.v > 0.0) and (PotTrans.v > 0) then
+  /// <remarks>Without uptake from a rooted soil the ratios are 0 or the share of interception, not 1.</remarks>
+  If FWithRoots and (act_rooted_comps.v > 0.0) and (PotTrans.v > 0) then
   begin
     TransRatio.v := max(0, min(1, ActTrans.v / PotTrans.v));
     TransIntRatio.v :=
@@ -1171,8 +1190,29 @@ begin
 {$ENDIF}
 end;
 
+procedure TSoilWaterModelR.CalcMeanRootZonePsi;
+var
+  LayerIndex: integer;
+  RootLength, TotalRootLength, WeightedpF: real;
+begin
+  TotalRootLength := 0.0;
+  WeightedpF := 0.0;
+  for LayerIndex := 1 to act_n_comp do
+  begin
+    RootLength := max(0.0, ExWld_arr[LayerIndex].v) * Thick[LayerIndex];
+    TotalRootLength := TotalRootLength + RootLength;
+    WeightedpF := WeightedpF + RootLength *
+      log10(max(1.0, psi_arr[LayerIndex].v));
+  end;
+  if TotalRootLength > 0.0 then
+    psiRoot.v := WeightedpF / TotalRootLength
+  else
+    psiRoot.v := 0.0;
+end;
+
 procedure TSoilWaterModelR.CalcPsiRoot(i: Integer; var Psi_Root: TSoilArray);
 var
+  SoilWaterDiffusivity: real;
   RootLengthDensityForUptake: real;
   rl: TSoilArray;
   potMaxInflow: TSoilArray;
@@ -1186,14 +1226,16 @@ begin
     RootLengthDensityForUptake := RootLengthDensityForUptake * FracActRoots.v;
   // root length in that layer in cm/ha from RLD [cm.cm-3] to rl in cm.ha-1
   rl[i] := 0.1 * RootLengthDensityForUptake * Thick[i] * 1E8;
-  // water inflow per unit root length [cm3/cm/s], potential water inflow based on potential transpiration and root length
+  // only the diffusion method calculates Dw_arr, therefore the diffusivity [cm2/s] is derived from the actual water content
+  SoilWaterDiffusivity := max(0.0, WPar[i].Dw_f(theta_arr[i].v)) / 86400;
+  // water inflow per unit root length at noon [cm3/cm/s], based on the current, already reduced sink term and root length
   potMaxInflow[i] := Water_flow_func(self.Sink_arr[i].v * 10, rl[i], 12, true);
   // average half distance between roots [cm]
   HalfDistance[i] := abstand_func(RootLengthDensityForUptake);
-  // soil water content at root surface based on potential water inflow and soil water diffusivity [cm3/cm3] with steady state flow assumption
-  theta_root[i] := baf(theta_arr[i].v, potMaxInflow[i], Dw_arr[i] / 86400, HalfDistance[i], RootRad.v);
+  // soil water content at root surface based on this water inflow and soil water diffusivity [cm3/cm3] with steady state flow assumption
+  theta_root[i] := baf(theta_arr[i].v, potMaxInflow[i], SoilWaterDiffusivity, HalfDistance[i], RootRad.v);
   // maximum soil water influx rate [cm3.cm-1.s-1] based on soil water content at root surface, minimum soil water content at root surface, soil water diffusivity and half distance between roots
-  iw_max[i] := Iwmax(theta_arr[i].v, PWP_Arr[i], Dw_arr[i] / 86400, HalfDistance[i], RootRad.v);
+  iw_max[i] := Iwmax(theta_arr[i].v, PWP_Arr[i], SoilWaterDiffusivity, HalfDistance[i], RootRad.v);
   // maximum water uptake per layer [cm/d] based on maximum soil water influx rate and root length in that layer
   Wupmax[i] := iw_max[i] * rl[i] * 1E-4 * 1E-3 * 1E-1;
   // soil water tension at root surface based on soil water content at root surface and soil water retention curve
@@ -1247,6 +1289,31 @@ begin
     ProznFK_act_rooted_comps.v := Sum_ProzNFK / act_rooted_comps.v;
 end;
 
+procedure TSoilWaterModelR.IrrigateFirstLayer;
+var
+  Excess: real;
+begin
+  WAmount[1].v := WAmount[1].v + IrriAmount.v / 10 * dt.v;
+  CumAutoIrrigation.c := CumAutoIrrigation.c + IrriAmount.v * dt.v;
+
+  Excess := WAmount[1].v - WPar[1].b_sat * Thick[1]; // [cm]
+  if (Excess > 0.0) and (Opt_CompMethod <> Capacity) then
+  begin
+    WAmount[1].v := WAmount[1].v - Excess;
+    PondedWater.v := PondedWater.v + Excess * 10.0; // [mm]
+    if PondedWater.v > PondMax.v then
+    begin
+      CumRunoff.c := CumRunoff.c + PondedWater.v - PondMax.v;
+      PondedWater.v := PondMax.v;
+    end;
+  end;
+
+  theta_arr[1].v := WAmount[1].v / Thick[1];
+  theta_new[1] := theta_arr[1].v;
+  psi_arr[1].v := WPar[1].psi_b_f(theta_arr[1].v);
+  psi_new[1] := psi_arr[1].v;
+end;
+
 procedure TSoilWaterModelR.AddIrrigation;
 begin
   if AutoIrriOptStr.Option = 'yes' then
@@ -1254,26 +1321,17 @@ begin
     if AutoirriMethod = amTransRatio then
     begin
       if (self.TransRatio.v < 0.99) then
-      begin
-        WAmount[1].v := WAmount[1].v + self.IrriAmount.v / 10 * dt.v;
-        CumAutoIrrigation.c := CumAutoIrrigation.c + self.IrriAmount.v * dt.v;
-      end;
+        IrrigateFirstLayer;
     end;
     if AutoirriMethod = amProznFKWe then
     begin
       if (self.ProznFK0_Weff.v < Autoirri_nFKcrit.v) then
-      begin
-        WAmount[1].v := WAmount[1].v + self.IrriAmount.v / 10 * dt.v;
-        CumAutoIrrigation.c := CumAutoIrrigation.c + self.IrriAmount.v * dt.v;
-      end;
+        IrrigateFirstLayer;
     end;
     if AutoirriMethod = amProznFKActRootedComps then
     begin
       if (self.ProznFK_act_rooted_comps.v < Autoirri_nFKcrit.v) and (EmergenceDay.v > 0) then
-      begin
-        WAmount[1].v := WAmount[1].v + self.IrriAmount.v / 10 * dt.v;
-        CumAutoIrrigation.c := CumAutoIrrigation.c + self.IrriAmount.v * dt.v;
-      end;
+        IrrigateFirstLayer;
     end;
   end;
 end;
@@ -1286,7 +1344,6 @@ var
 begin
   Sum_Sqr_wl := 0.0;
   sum_wl := 0.0;
-  psiRoot.v := 0.0;
 
   act_rooted_comps.v := 0.0;
   for i := 1 to act_n_comp do
