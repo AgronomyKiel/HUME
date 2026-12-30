@@ -66,7 +66,7 @@ output <- ExtractXMLDocuInformation(fn_xml_docu, ClassName = "THumeWheatPartitio
 
 ## Descendence
 
-The class THumeWheatLeafArea has the following ancestor classes shown in @tbl-AncestorClasses.
+The class THumeWheatPartitioning has the following ancestor classes shown in @tbl-AncestorClasses.
 
 ```{r}
 #| label: tbl-AncestorClasses
@@ -259,15 +259,18 @@ According to [@kage2000simulation] the fraction of dry matter allocated to the s
 
 $$\begin{align}
 pt f_p(t) &=
-\begin{cases}
-1-\max\left(0, f_{R0}-f_{Rdec}\cdot TS(t)\right) & \text{if ISTAGE < 5} \\
-1 & \text{if ISTAGE > 5}
-\end{cases}
+1-\max\left(0, f_{R0}-f_{Rdec}\cdot TS(t)\right)
 \end{align}$$ {#eq-ShootRootAllometric}
 
-where ISTAGE\<5 is the period before grain filling [@ritchie1985description], f~R0~ is the initial fraction of dry matter allocated to the root fraction and f~Rdec~ is the decrease of this fraction per unit of accumulated temperature. Drought stress not only decreases plant total dry mass, but also changes proportion among root stem, and leaf. Under drought, root:shoot ratio is usually increased, whereas leaf shoot ratio is usually decreased ([@liu2004]). According to CERES-WHEAT, the potential plant top fraction is reduced under water limited conditions:
+where f~R0~ is the initial fraction of dry matter allocated to the root fraction and f~Rdec~ is the decrease of this fraction per unit of accumulated temperature. The equation is used in all stages; with the default values (0.653 and 0.000501) the root fraction is zero from about 1300 °Cd onwards. `TempSum` starts at sowing. Drought stress not only decreases plant total dry mass, but also changes proportion among root stem, and leaf. Under drought, root:shoot ratio is usually increased, whereas leaf shoot ratio is usually decreased ([@liu2004]). According to CERES-WHEAT, the potential plant top fraction is reduced under water limited conditions before grain filling (ISTAGE \< 5 [@ritchie1985description], option `optDroughtimpact = DroughtImpact`):
 
 $$\text{ptf(t)}=pt{{f}_{p}}\text{ - 0}\text{.1}\cdot \text{(1-}{{\text{R}}_{\text{T}}}\text{(t))}$$ {#eq-ptf}
+
+With the option `optNimpact = NImpact`, N deficiency reduces the plant top fraction in the same way, also only for ISTAGE \< 5:
+
+$$ptf = ptf - 0.1 \cdot (1 - NNI)$$ {#eq-ptfN}
+
+This term is not limited to NNI \< 1. Luxury N uptake therefore reduces the root fraction slightly.
 
 The increase of shoot dry matter is therefore:
 
@@ -344,7 +347,7 @@ The data base for the parameterization of leaf-stem partitioning originates from
 
 For considering the drought induced decrease in leaf mass accumulation a correction factor kf (dimensionless) was added to the allometric equation [@ratjen2016a]:
 
-$${{\text{f}}_{\text{stem}}}\text{(t)=min(1,1-}\frac{1}{\text{(1}+{{\text{e}}^{\text{h}}}\cdot \text{g}\cdot {{\text{W}}_{\text{L}}}{{\text{(t)}}^{\text{g-1}}}\text{)}}\cdot kf\text{(t))}$$ {#eq-LeafStemmAllometricDrought}
+$$f_{stem}(t) = \min\left(1, \left(1 - \frac{1}{1 + e^{h} \cdot g \cdot W_L(t)^{g-1}}\right) \cdot kf(t)\right)$$ {#eq-LeafStemmAllometricDrought}
 
 The minimum value of k~f~ is one, but increases linearly if pF~root~ exceeds the threshold value pF~crit~. Thereby, kf~inc~ describes the slope of the increase, proportional to the difference between pF~root~ and pF~crit~:
 
@@ -364,7 +367,7 @@ The partitioning of dry matter between leaf and stem is influenced by the soil w
 
 #### Modified Leaf-Stem partitioning due to nitrogen limitation
 
-The nitrogen limitation effects on leaf stem partitioning are implemented as follows.
+The nitrogen limitation effects on leaf stem partitioning are used with the option `optNimpact = NImpact` (default `NoNImpact`) and are implemented as follows. The drought effect is used with `optDroughtimpact = DroughtImpact` (default); otherwise $kf_d$ is one.
 
 $$kf_n = max\left(1, 1 + (NNI_{crit} - NNI) \cdot NNI_{inc} \right)$$ {#eq-kf_n}
 
@@ -479,16 +482,12 @@ In a transitional phase between autumn and spring, the leaf nitrogen concentrati
 
 $$\begin{align*}
 \frac{ Nc_{Leaf_{Winter}}}{dt} & = (Nc_{leaf_{winter}} - Nc_{leaf_{min}}) \cdot rgr_{NcLeafWinter} \cdot \\
-  &  GlobRad \cdot \frac{ 1 - (Nc_{leaf_{winter}}- Nc_{leaf_{min}})}  {Nc_{Leaf_{Vf1}} \cdot LFWT + Nc_{Leaf_{Vf2}} - Nc_{leaf_{min}}}
+  &  GlobRad \cdot \left( 1 - \frac{Nc_{leaf_{winter}}- Nc_{leaf_{min}}}  {Nc_{Leaf_{Vf1}} \cdot LFWT + Nc_{Leaf_{Vf2}} - Nc_{leaf_{min}}} \right)
 \end{align*}$$ {#eq-NcLeafWinter}
 
-where $Nc_{leaf_{min}}$ is the minimum leaf nitrogen concentration, $rgr_{NcLeafWinter}$ is the relative growth rate of the leaf nitrogen concentration, and $GlobRad$ is the global radiation. The default values of $Nc_{leaf_{min}}$ and $rgr_{NcLeafWinter}$ are set to 1.5 and 0.0001 in the model. The value of $Nc_{leaf_{min}}$ is the minimum leaf nitrogen concentration. The value of $rgr_{NcLeafWinter}$ is the relative growth rate of the leaf nitrogen concentration. The value of $GlobRad$ is the global radiation. The value of $Nc_{leaf_{min}}$ is the minimum leaf nitrogen concentration. The value of $rgr_{NcLeafWinter}$ is the relative growth rate of the leaf nitrogen concentration. The value of $GlobRad$ is the global radiation.
+where $Nc_{leaf_{min}}$ is the minimum leaf nitrogen concentration, $rgr_{NcLeafWinter}$ is the relative growth rate of the leaf nitrogen concentration, and $GlobRad$ is the global radiation. The default values of $Nc_{leaf_{min}}$ and $rgr_{NcLeafWinter}$ are set to 4.5 % and 0.02 in the model. The concentration only changes on days before day 150 of the year with a mean temperature above 0 °C. Until $EC_{crit_{NcLeaf}}$ it is the optimum concentration:
 
-if DayOfYear \< 150 then if TEMPM \> 0 then // transitional phase between autumn and spring
-
-$$Nc_optLeaf = Nc_{LeafWinter}$$ {#eq-NcOptLeafWinter}
-
-else
+$$Nc_{opt_{leaf}} = Nc_{leaf_{winter}}$$ {#eq-NcOptLeafWinter}
 
 ### Calc_Leaf_N_Change
 
@@ -547,6 +546,13 @@ A similar approach is used to calculate the stem nitrogen concentration under op
 
 $$NearOptNCStem = 0.98 \cdot (1 / (NcStem_a + NcStem_b \cdot STMWT_{m2}))$$ {#eq-NcOptStem1}
 
+As long as the winter concentration `NcStemWinter` (initially 4.01 %) is below this value, it is used as the optimum concentration. It increases in the same way as the leaf concentration in @eq-NcLeafWinter, with the parameters `NcStemMin` (4 %) and `rgr_NcStemWinter` (0.02) and the stem dilution curve. Afterwards the optimum is the dilution curve $1 / (NcStem_a + NcStem_b \cdot STMWT_{m2})$. The structural N concentration is the lower limit.
+
+The dilution curve does not reduce the N amount of the stem:
+
+$$\frac{dN_{Stem_{pl}}}{dt} = \max \left( 0, \frac{NoptStem}{100} \cdot \left( STMWT_{pl} + \frac{dSTMWT_{pl}}{dt} \right) - N_{Stem_{pl}} \right)$$ {#eq-NStemRate}
+
+
 ```{r}
 #| label: fig-NcStem
 #| fig-cap: Stem nitrogen concentration as a function of stem dry matter
@@ -576,6 +582,28 @@ ggplot(data = df_NcStem) +
 
 ```
 
+### Structural N
+
+The structural N concentration \[% of DM\] of leaves and stem follows CERES-Wheat. It is constant until the beginning of grain filling and decreases afterwards with the development stage:
+
+$$NcStruc = 2.97 - 0.455 \cdot \max(5, XSTAGE)$$ {#eq-NcStruc}
+
+### Root N
+
+Root N follows shoot N with a ratio that decreases linearly with the temperature sum from `fRootN_ini` (0.4) to `fRootN_min` (0.1) at `TTfRootN` (2000 °Cd):
+
+$$\frac{dN_{Root_{pl}}}{dt} = N_{Shoot_{pl}} \cdot \left( fRootN_{ini} - (fRootN_{ini} - fRootN_{min}) \cdot \frac{TS}{TTfRootN} \right) - N_{Root_{pl}}$$ {#eq-NRootRate}
+
+A negative rate is N released by the roots. It is added to the mobile N, which first covers the demand of the other organs. Root N does not change after `TTfRootN` or after BBCH 90 and remains in the roots at maturity.
+
+### Luxury N uptake
+
+Until the end of leaf growth (`EC_LGend`), the plant can take up N until the shoot N concentration reaches `maxNNI` (1.5) times the critical concentration. The difference between this maximum and the actual shoot N is allocated to the stem (fraction `pNdefAllo`, 0.63) and to the leaves. The stem N concentration is limited to `maxNcStem` (7 %).
+
+### Mobile N before grain filling
+
+Three sources supply the storage pool: the non structural N of senescent leaves, N released by the roots and, after `EC_LGend`, N released by the green leaves when their optimum concentration falls. The demand of growing stems and leaves is covered from this N first and only then from the soil. The initial grain N (BBCH 50 to 65) is transferred from the stem and changes neither the storage pool nor the N uptake.
+
 ## Grain filling
 
 ### Grain number
@@ -586,16 +614,16 @@ ggplot(data = df_NcStem) +
 | $G_4$, $a$ | `GM4`, `GM4_2` | Grain-number regression coefficient and exponent. |
 | $DM_{65}$ | `TOPWT_m2` at grain-number establishment | Shoot DM near EC 65, g m$^{-2}$; not a separately stored parameter. |
 | $NNI_{60}$ | `NNI60` | N nutrition index captured from EC 60; capped at one in the grain-number regression. |
-| $Q45$ | `Q45` | Photothermal quotient for the preceding 45 daily values. |
+| $Q45$ | `Q45` | Photothermal quotient (PAR / mean temperature) of 45 days, updated daily from EC 20 until EC 60. |
 | $GPP$, $GPPVAR$ | `GPP`, `GPPVAR` | Established and early estimated grain numbers per plant. |
 
 
 
 The model for grain number follows the assumption that the grain number per square meter (GPSM) is a function of the shoot dry matter at mid flowering i.e. EC65 (DM~65~), the nitrogen nutrition index at EC 60 (NNI~60~), and the average photothermal quotient from 45 d preceding anthesis (Q~45~):
 
-$$GPSM= G4\cdot ln \left( DM_{65} \cdot min \left( NNI_{60}\right) \cdot Q_{45} \right)^{a}$$ {#eq-GPSM}
+$$GPSM= G4\cdot ln \left( DM_{65} \cdot min \left( 1, NNI_{60}\right) \cdot Q_{45} \right)^{a}$$ {#eq-GPSM}
 
-where G4 and a are parameters of the regression equation. The default values of G4 and a are set to 149.153 and 2.6233 in the model (see @fig-GPSM). Within the source code the parameter G4 ist called GM4 and the parameter a is named GM4_2. See [@ratjen2012] for the derivation of this approach.
+where G4 and a are parameters of the regression equation. The default values of G4 and a are set to 144.6 and 2.6233 in the model (see @fig-GPSM). Within the source code the parameter G4 ist called GM4 and the parameter a is named GM4_2. See [@ratjen2012] for the derivation of this approach.
 
 ![Relationship between the log transformed product of different plant parameters (NNI60 = N nutrition status of wheat crops at anthesis, Q45= the photo thermal quotient 45 d preceding anthesis, DM65 = total shoot dry matter per square meter at anthesis) and grain number per square meter (GPSM) of wheat crops from field experiments with different N fertilizations from [@ratjen2012].](GPSM_regression.png){#fig-GPSM}
 
@@ -964,7 +992,7 @@ $$
 GROGRN=\max\left(0,\min\left(GROGRN_{pot},STMWT_{pl}-SWMIN_{pl}\right)\right).
 $$ {#eq-grain-allocation}
 
-`GRNWT_pl.c` is assigned `GROGRN`, and the same amount is subtracted from `STMWT_pl.c`. A declining target stops allocation when the calculated demand is negative; it does not withdraw grain mass. Outside `40 <= EC < 90`, the grain growth rate is set to zero. After EC 90, remaining stem and leaf material is transferred to senescent pools when stem mass is positive.
+`GRNWT_pl.c` is assigned `GROGRN`, and the same amount is subtracted from `STMWT_pl.c`. A declining target stops allocation when the calculated demand is negative; it does not withdraw grain mass. Outside `40 <= EC < 90`, the grain growth rate is set to zero. After EC 90, remaining stem and leaf material, including the mobile N, is transferred to senescent pools when stem mass is positive. Root N is not transferred and is not part of straw N.
 
 Actual HI is calculated as $HI=GRNWT_{m2}/TSDM_{m2}$, and grain yield follows @eq-rose-yield. The current implementation uses different biomass definitions: grain demand uses $(TOPWT_{pl}+Senwt_{pl})Plants$, whereas actual HI and the Rose biomass reference use `TSDM_m2`, which includes `DMTrans_pl * Plants` and excludes the seed-reserve term contained in `TOPWT_pl`. Consequently, even at `RHI = 1`, exact equality of actual and potential HI is not guaranteed. Reserve limitations and the independent EC-90 cutoff can also prevent reaching the target if thermal time has not reached `Xm`.
 
@@ -983,6 +1011,10 @@ $$\Delta W_{stem}=W_{stem}\cdot\frac{N_{dsen}}{N_{stem}}\cdot min\left(1,\left(p
 The loss cannot exceed the stem mass remaining after the other rates of the time step. The slope is registered under the name `PsiSen12`.
 
 `Init` resets the fixed stem floor, stored logistic initial fraction and its flag, photothermal accumulators and their 45-day buffers, and private N-transfer intermediates, including `Ndsen`. Inherited initialization handles registered states and variables. The drought-impact enum is assigned on every initialization rather than retaining its previous value for an unrecognized option.
+
+Before EC 37, stem dry matter is lost in proportion to the senescent leaf mass to keep the allometric relationship. It is transferred to `Senwt_pl`.
+
+The rates of all organs sum up to the daily assimilates `CARBO`, and the N rates sum up to the N demand `NDemand_pl` on every day. `WheatPartitioningTest` checks both balances.
 
 These ordering corrections do not introduce a new deficit-allocation scheme or change the global timestep/output convention. In particular, some algebraic output totals still represent the pre-integration state when the framework saves state outputs after integration; resolving that global convention requires a separate design decision.
 
@@ -1094,7 +1126,9 @@ In many crop models, such as CERES-WHEAT, the influence of sink N demand on phot
 
 As an alternative, reproductive-canopy N dynamics are simulated as a function of the grain sink and the light environment, following [@Bertheloot2008]. This mechanistic approach describes N fluxes within a representative tiller containing four leaf layers. Its parameters are constrained by experimental data.
 
-The approach provides estimates of potential root N uptake after anthesis and N mass per unit leaf area (specific leaf N, SLN). SLN is functionally related to canopy photosynthesis and leaf senescence and has previously been used to model LUE and senescence during grain filling (e.g. @Meinke1998).
+The original approach also provides estimates of potential root N uptake after anthesis and N mass per unit leaf area (specific leaf N, SLN). SLN is functionally related to canopy photosynthesis and leaf senescence and has previously been used to model LUE and senescence during grain filling (e.g. @Meinke1998).
+
+In this implementation, grain N is supplied only by the mobile N of the plant. N uptake after anthesis only occurs if the synthesis of photosynthetic N exceeds the mobile leaf N, which is rare.
 
 The challenge is to connect this plant N model with the process-based representation of carbon assimilation and allocation used during vegetative growth. The following sections summarize the N model and the interfaces required for its implementation.
 
@@ -1168,7 +1202,7 @@ Total N in each leaf layer and in the stem is divided into structural and photos
 
 Following @Bertheloot2008, the common mobile N pool $N_{tot}^{mob}$ is divided into leaf and stem fractions, $N_l^{mob}$ and $N_s^{mob}$.
 
-Structural N is the product of dry mass and structural N concentration $cN_{struc}$. At the beginning of grain filling, photosynthetic N is initialized as total N minus structural N:
+Structural N is the product of dry mass and structural N concentration $cN_{struc}$ (@eq-NcStruc). When this concentration falls during grain filling, the released N of the leaves is added to the mobile leaf N pool. At the beginning of grain filling, photosynthetic N is initialized as total N minus structural N:
 
 $$
 N_{l[i]}^{ph} =

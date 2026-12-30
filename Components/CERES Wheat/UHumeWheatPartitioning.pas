@@ -947,14 +947,13 @@ begin
   FFineroot.v := max(0, 1 - PTF.v);
 
   // calculation of nitrogen uptake of the fine roots
-  if (TEMPsum.v < TTfRootN.v) then
+  if (TEMPsum.v < TTfRootN.v) and (EC.v <= 90) then
     NRoot_pl.c := (NShoot_pl.v * (fRootN_ini.v - (fRootN_ini.v - fRootN_min.v) *
       (TEMPsum.v / TTfRootN.v))) - NRoot_pl.v
   else
     NRoot_pl.c := 0;
 
-  if (NRoot_pl.c < 0) then
-    NStoragepool_pl.c := NStoragepool_pl.c - NRoot_pl.c;
+  // N released from the roots (NRoot_pl.c < 0) is added to the mobile N in CalcNRates
 
   DMFineRoot.c := Assiflow.v * Plants.v * FFineroot.v; // per m2
   RTWT_pl.c := Assiflow.v * FFineroot.v; // per plant
@@ -1024,13 +1023,15 @@ begin
     Senwt_pl.c := STMWT_pl.v + LFWT_pl.v;
     LFWT_pl.c := -LFWT_pl.v;
     STMWT_pl.c := -STMWT_pl.v;
-    NSen_pl.c := NStoragepool_pl.v + NStem_pl.v + NLeaf_pl.v + NRoot_pl.v;
+    // root N is not part of the straw and remains in NRoot_pl
+    NSen_pl.c := NStoragepool_pl.v + NStem_pl.v + NLeaf_pl.v;
     NStem_pl.c := -NStem_pl.v;
     NLeaf_pl.c := -NLeaf_pl.v;
-    NRoot_pl.c := -NRoot_pl.v;
     NStoragepool_pl.c := -NStoragepool_pl.v;
     NSP_l.v := 0;
     NSP_S.v := 0;
+    NLphot_pl.v := 0;
+    NLStruc_pl.v := 0;
   end;
 end;
 
@@ -1039,20 +1040,21 @@ var
   LeafLossRatio, StemLoss: real;
 
 begin
+  StemLoss := 0;
   LFWT_pl.c := max(-LFWT_pl.v, LFWT_pl.c - SENL.v);
 
   // to ensure allometric growth relations
   if (EC.v < 37) and (SENL.v > 0) then
   begin
     LeafLossRatio := SENL.v / LFWT_pl.v;
-    StemLoss := LeafLossRatio * STMWT_pl.v;
-    STMWT_pl.c := max(-STMWT_pl.v, STMWT_pl.c - StemLoss);
+    StemLoss := min(LeafLossRatio * STMWT_pl.v, STMWT_pl.v + STMWT_pl.c);
+    STMWT_pl.c := STMWT_pl.c - StemLoss;
   end;
   // correction of net change of leaf dry matter due to senescence
   DMTrans_pl.v := SENL.v * pDMTrans.v / 100;
   // translocatable fraction of DM change  g/(pl*d)
-  Senwt_pl.c := SENL.v * (1 - pDMTrans.v / 100);
-  // non translocatable fraction of DM remains as dead leaves
+  Senwt_pl.c := SENL.v * (1 - pDMTrans.v / 100) + StemLoss;
+  // non translocatable fraction of DM remains as dead leaves, together with the dead stems
   NLeaf_pl.c := NLeaf_pl.c - SENL.v * NcLeaf.v / 100;
 end;
 
@@ -1785,6 +1787,8 @@ begin
   /// <summary> Both reserve options use the potential harvest index for logistic grain filling. </summary>
   CalcPotHI;
 
+  /// <summary> The 45 day quotient is updated until flowering, before it is used for grain number. </summary>
+  CalcQ45;
   if (GPSM.v <= 0) and (EC.v >= 40) then
     CalcGPSM;
   if (EC.v >= 40) and (EC.v < 90) then
@@ -1793,7 +1797,6 @@ begin
   begin
     GROGRN.v := 0;
     GRNWT_pl.c := 0;
-    CalcQ45;
   end;
 end;
 
@@ -1995,6 +1998,11 @@ procedure THumeWheatPartitioning.CalcNRates;
 var
   i: Integer;
   LAI_, XSTAGE_, maxNStem: real;
+  NLStrucOld, // structural leaf N of the previous step, g/plant
+  LeafNRelease, // non structural N of senescent tissue of one layer, g/plant
+  LayerNdsen, // part of LeafNRelease lost by drought induced senescence, g/plant
+  LeafNDemand, // N demand of the green leaves, g/(plant*d)
+  GrainNFromStem: real; // initial grain N taken from the stem, g/(plant*d)
 begin
   // calculating nitrogen nutrition index (NNI)
   CalcNNI;
@@ -2008,6 +2016,7 @@ begin
   // calculating structural N in the stem
   NStemstruc_pl.v := STMWT_pl.v * NcStruc.v / 100;
   // calculation of structural N per leaf layer
+  NLStrucOld := NLStruc_pl.v;
   NLStruc_pl.v := 0;
   for i := 1 to 4 do
   begin
@@ -2028,6 +2037,7 @@ begin
     'piniGN' is the amount of N for a single grain at the begin of
     endosperm cell division phase (Bertheloot 2008)
   }
+  GrainNFromStem := 0;
   if (EC.v > 50) and (potGrainN_pl.v <= 0) then
   // sliding N accumulation of initial grain N from BBHC 40 to 65
   begin
@@ -2036,8 +2046,8 @@ begin
       pINIGN.v := NcLeaf.v * iniGRNWT.v * 10;
     NGrain_pl.c := pINIGN.v * (1 / 1E6) * GPPVAR.v *
       min(1, (EC.v - 50) / (65 - 50)) - NGrain_pl.v;
-    NStem_pl.c := NStem_pl.c - NGrain_pl.c;
     // initial N comes from the stem fraction
+    GrainNFromStem := NGrain_pl.c;
     if GPSM.v > 0 then
       potGrainN_pl.v := NGrain_pl.v;
   end;
@@ -2046,6 +2056,8 @@ begin
   begin // before grain filling
     // the none structural fraction of leaf N is translocatable
     NTrans_pl.v := max(0, (SENL.v * (NcLeaf.v - NcStruc.v) / 100));
+    // N released from the roots is translocatable as well
+    NTrans_pl.v := NTrans_pl.v + max(0, -NRoot_pl.c);
     (*
       - translocatable fraction of leaf N change  g/(pl*d)
       - in the next lines we are now loooking if there is some translocatable N
@@ -2058,8 +2070,14 @@ begin
     if NStem_pl.c < 0 then // should normally not occure
       NTrans_pl.v := NTrans_pl.v - NStem_pl.c;
     // negative changes of N in stem is stored .... then Nleaf
-    if (NLeaf_pl.c > 0) and (NTrans_pl.v + NStoragepool_pl.v > 0) then
-      NTrans_pl.v := NTrans_pl.v - NLeaf_pl.c;
+    LeafNDemand := NLeaf_pl.c;
+    // After the end of leaf growth the N of the senescent leaves is considered
+    // separately. A negative demand is N released by the green leaves.
+    if EC.v >= EC_LGend.v then
+      LeafNDemand := NLeaf_pl.c + SENL.v * NcLeaf.v / 100;
+    if ((LeafNDemand > 0) and (NTrans_pl.v + NStoragepool_pl.v > 0)) or
+      ((LeafNDemand < 0) and (EC.v >= EC_LGend.v)) then
+      NTrans_pl.v := NTrans_pl.v - LeafNDemand;
     // N translocation to leaf growth
     // if the N demand for growth is larger than translocatable N + Storagepool
     // then all of the storagepool is used
@@ -2068,6 +2086,9 @@ begin
     // if not all translocatable N is used for stem or leaf growth the remainder
     // is stored
     NStoragepool_pl.c := NTrans_pl.v;
+    // The transfer to the grains is no release into the storage pool and is
+    // therefore subtracted after the calculation of NTrans_pl.
+    NStem_pl.c := NStem_pl.c - GrainNFromStem;
     // difine the initial amount of mobile N fraction for stem and leaf
     // (NSP_s; NSP_l) later needed for the calculation of stem N release
     // at grain filling
@@ -2107,8 +2128,18 @@ begin
   // ******** start of grain filling
   begin
     if GN_NRate.v = 0 then
+    begin
+      // first day: include the N changes of the previous step in the mobile pool
+      NSP_l.v := max(0, NStoragepool_pl.v - NSP_S.v +
+        (NLeaf_pl.v - NLphot_pl.v - NLStrucOld));
       // intermediate value: relative N accumulation during linear phase (per 10^6 grains and �Cd)
       GN_NRate.v := pINIGN.v * power(1 + rgr_GrainN.v, dECDP.v) * rgr_GrainN.v;
+    end;
+    // N released from the roots enters the mobile N of the stem
+    NSP_S.v := NSP_S.v + max(0, -NRoot_pl.c);
+    // Structural N that is neither in the green leaves nor in the senescent
+    // tissue has been released by the falling structural N concentration.
+    NSP_l.v := max(0, NSP_l.v + NLStrucOld - NLStruc_pl.v - SENL.v * NcStruc.v / 100);
     // adjustment of the leaf N for each layer by subtracting senescent leaf N
     for i := 1 to 4 do
     begin
@@ -2121,10 +2152,12 @@ begin
           Np2 := (MLAL[i].v * NcLAL[i].v) / 100;
           // the fraction of leaf tissue died by drought stress (fdsen= dsen/plar)
           // will not release N to the mobile N-pool
-          Ndsen := ((NphLeaf[i].v - (Np2 - NLeaf_struc[i].v)) / Plants.v)
-            * fdsen.v;
-          NSP_l.v := NSP_l.v + ((NphLeaf[i].v - (Np2 - NLeaf_struc[i].v)) /
-            Plants.v) - Ndsen;
+          LeafNRelease := (NphLeaf[i].v - (Np2 - NLeaf_struc[i].v)) / Plants.v;
+          LayerNdsen := LeafNRelease * fdsen.v;
+          Ndsen := Ndsen + LayerNdsen;
+          NSP_l.v := NSP_l.v + LeafNRelease - LayerNdsen;
+          // already released, must not be counted again in dNSP_l
+          NLphot_pl.v := NLphot_pl.v - LeafNRelease;
           NphLeaf[i].v := Np2 - NLeaf_struc[i].v;
         end;
       end;
