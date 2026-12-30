@@ -585,6 +585,20 @@ type
     procedure Init(IniFile: TMyIniFile); virtual;
     /// Initialisation method
 
+    /// <summary>Names a submodel created in source code and connects it to the model.</summary>
+    /// <param name="Submodel">Submodel to be added. It must not belong to a model yet.</param>
+    /// <param name="AName">Name of the submodel, unique within the model. It is also the section name in the Ini-files.</param>
+    /// <param name="ReadFromIniFile">True: the settings of the state variables, parameters and variables are not changed;
+    /// by default, initial states and parameters are read from the Ini-files.
+    /// False: states and variables start with their default values and parameters keep their actual values.</param>
+    /// <remarks>Recommended way to connect submodels in source code; submodels on a form are connected by
+    /// their property SM_GlobMod. AddSubmodel checks and sets the name and then assigns SM_GlobMod, so the
+    /// connection itself is implemented only in TSubmodel.Set_GlobMod. Do not assign SM_GlobMod in addition.
+    /// Set GM_OutPutPath before, because the output directories are created by the connection.
+    /// Options are not affected by ReadFromIniFile. Some older submodels create their entities in Set_GlobMod.
+    /// They need loaded Ini-files, and values read while creating these entities are kept.</remarks>
+    procedure AddSubmodel(Submodel: TSubmodel; const AName: string;
+      ReadFromIniFile: Boolean = True);
     /// call inititalisation methods of sub-models
     procedure InitAllSubMods;
     /// <summary> Initialize one run in load/configure, binding, and dependent-setup phases. </summary>
@@ -867,6 +881,8 @@ type
     procedure IsOutput(var IsOutput: boolean); virtual;
   protected
     function Get_GlobMod: TMod;
+    /// <summary>Connects the submodel to the model: output files, Ini-files, time and list of submodels.</summary>
+    /// <remarks>Called by assigning SM_GlobMod, also from TMod.AddSubmodel. Descendants may override it.</remarks>
     procedure Set_GlobMod(Model: TMod); virtual;
     function UpdateValue(n: string): real;
     /// <summary>Sets the declaring class before a CreateAll method registers entities.</summary>
@@ -1142,7 +1158,9 @@ type
 
   published
 
-    /// <summary> property to linkt the submodel to the main model component </summary>
+    /// <summary> property to link the submodel to the main model component </summary>
+    /// <remarks> Set by the Object Inspector for submodels on a form. In source code use TMod.AddSubmodel;
+    /// if SM_GlobMod is assigned directly, set the name of the submodel before. </remarks>
     property SM_GlobMod: TMod read Get_GlobMod write Set_GlobMod;
 
     /// <summary> property to access the stringlist with external variables of the submodel </summary>
@@ -1773,6 +1791,42 @@ begin
     InitAllDataSeries;
   finally
     FInitializingRun := False;
+  end;
+end;
+
+procedure TMod.AddSubmodel(Submodel: TSubmodel; const AName: string;
+  ReadFromIniFile: Boolean = True);
+
+  procedure DoNotRead(List: TStringList);
+  var
+    i: Integer;
+  begin
+    for i := 0 to List.Count - 1 do
+      THumeEntity(List.Objects[i]).ReadFromIniFile := False;
+  end;
+
+begin
+  if Submodel = nil then
+    raise EInvalidOperation.Create('AddSubmodel: no submodel');
+  if Trim(AName) = '' then
+    raise EInvalidOperation.Create('AddSubmodel: the submodel needs a name');
+  if (Submodel.GlobMod <> nil) or
+    (SubModStrList.IndexOfObject(Submodel) >= 0) then
+    raise EInvalidOperation.CreateFmt
+      ('AddSubmodel: submodel "%s" already belongs to a model', [AName]);
+  if SubModStrList.IndexOf(AName) >= 0 then
+    raise EInvalidOperation.CreateFmt
+      ('AddSubmodel: the model already contains a submodel "%s"', [AName]);
+  Submodel.Name := AName;
+  Submodel.IsActive := True;
+  // the connection is made by Set_GlobMod, which also adds the submodel to SubModStrList
+  Submodel.SM_GlobMod := Self;
+  // after the connection, because some submodels create their entities in Set_GlobMod
+  if not ReadFromIniFile then
+  begin
+    DoNotRead(Submodel.StateStrList);
+    DoNotRead(Submodel.ParStrList);
+    DoNotRead(Submodel.VarStrList);
   end;
 end;
 
@@ -4354,6 +4408,7 @@ end;
 
 /// <summary> Initiates submodel according to "global" model (TMod instance) </summary>
 /// <param name="Model"> TMod </param>
+/// <remarks> The name of the submodel has to be set before, it is used for the output files and the list of submodels </remarks>
 
 procedure TSubmodel.Set_GlobMod(Model: TMod);
 var

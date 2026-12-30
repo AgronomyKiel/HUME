@@ -3,7 +3,7 @@ program FlowTest;
 {$APPTYPE CONSOLE}
 
 uses
-  System.SysUtils, System.Math, UState, UMod;
+  System.SysUtils, System.Math, System.IOUtils, UState, UMod;
 
 type
   /// <summary>Three pools with an input, a transfer with respiration losses and an output.</summary>
@@ -26,6 +26,22 @@ type
     procedure CreateAll; override;
     procedure CalcRates; override;
   end;
+
+  /// <summary>Submodel which creates a state and a parameter during the connection, like some older units.</summary>
+  TLate = class(TSubmodel)
+  protected
+    procedure Set_GlobMod(Model: TMod); override;
+  public
+    S: TState;
+    P: TPar;
+  end;
+
+procedure TLate.Set_GlobMod(Model: TMod);
+begin
+  inherited Set_GlobMod(Model);
+  StateCreate('S', '[g]', 5, False, S);
+  ParCreate('P', '[-]', 3, P);
+end;
 
 procedure TPools.CreateAll;
 begin
@@ -87,18 +103,15 @@ begin
     raise Exception.CreateFmt('%s: %.15g <> %.15g', [Msg, Actual, Expected]);
 end;
 
-procedure Add(Model: TMod; Submodel: TSubmodel; const AName: string);
 var
-  i: Integer;
+  /// <summary>Temporary directory for the output of the models.</summary>
+  OutputPath: string;
+
+/// <summary>Creates a model with the temporary output directory.</summary>
+function NewModel: TMod;
 begin
-  Submodel.Name := AName;
-  Submodel.submodname := AName;
-  Submodel.GlobMod := Model;
-  Submodel.IsActive := True;
-  Model.SubModStrList.AddObject(AName, Submodel);
-  // use the default values, there is no Ini-file with initial states
-  for i := 0 to Submodel.StateStrList.Count - 1 do
-    TState(Submodel.StateStrList.Objects[i]).ReadFromIniFile := False;
+  Result := TMod.Create;
+  Result.GM_OutPutPath := OutputPath;
 end;
 
 procedure TestPools;
@@ -111,11 +124,11 @@ var
   SubName: string;
   Found: Boolean;
 begin
-  Model := TMod.Create;
+  Model := NewModel;
   P := TPools.Create;
   Explicit := TPools.Create;
-  Add(Model, P, 'WithFlows');
-  Add(Model, Explicit, 'Explicit');
+  Model.AddSubmodel(P, 'WithFlows', False);
+  Model.AddSubmodel(Explicit, 'Explicit', False);
   Explicit.WithFlows := False;
   Check(P.FlowStrList.Count = 4, 'All flows registered in the flow list');
   Check(P.VarStrList.IndexOf('AB') >= 0, 'Flows registered as variables');
@@ -151,9 +164,9 @@ var
   M: TManual;
   i: Integer;
 begin
-  Model := TMod.Create;
+  Model := NewModel;
   M := TManual.Create;
-  Add(Model, M, 'Manual');
+  Model.AddSubmodel(M, 'Manual', False);
   M.Init(Model);
   Model.Time.c := 1;
   // a rate set only once by the submodel must not accumulate the flows
@@ -183,9 +196,9 @@ var
   Model: TMod;
   M: TManual;
 begin
-  Model := TMod.Create;
+  Model := NewModel;
   M := TManual.Create;
-  Add(Model, M, 'Manual');
+  Model.AddSubmodel(M, 'Manual', False);
   Model.Time.c := 0.5;
   M.D1 := 30;
   M.D2 := 10;
@@ -238,11 +251,11 @@ var
   M: TManual;
   P: TPools;
 begin
-  Model := TMod.Create;
+  Model := NewModel;
   M := TManual.Create;
   P := TPools.Create;
-  Add(Model, M, 'Manual');
-  Add(Model, P, 'Pools');
+  Model.AddSubmodel(M, 'Manual', False);
+  Model.AddSubmodel(P, 'Pools', False);
   P.WithFlows := False;
   M.Init(Model);
   P.Init(Model);
@@ -279,9 +292,9 @@ var
   end;
 
 begin
-  Model := TMod.Create;
+  Model := NewModel;
   M := TManual.Create;
-  Add(Model, M, 'Manual');
+  Model.AddSubmodel(M, 'Manual', False);
   M.Init(Model);
   Model.Time.c := 1;
   M.F2.v := 1;
@@ -299,19 +312,87 @@ begin
   MustFail('Negative flow with losses');
 end;
 
+/// <summary>Initial values with and without Ini-files, and invalid calls of AddSubmodel.</summary>
+procedure TestAddSubmodel;
+var
+  Model: TMod;
+  FromIni, FromDefault, Other: TManual;
+  Late: TLate;
+  StateIni, ParamIni: TMyIniFile;
+
+  procedure MustFail(Submodel: TSubmodel; const AName, Msg: string);
+  var
+    Failed: Boolean;
+  begin
+    Failed := False;
+    try
+      Model.AddSubmodel(Submodel, AName);
+    except
+      on E: Exception do
+        Failed := Pos('AddSubmodel', E.Message) > 0;
+    end;
+    Check(Failed, Msg);
+    Check(Model.SubModStrList.Count = 2, Msg + ': list unchanged');
+  end;
+
 begin
+  Model := NewModel;
+  FromIni := TManual.Create;
+  FromDefault := TManual.Create;
+  Other := TManual.Create;
+  Model.AddSubmodel(FromIni, 'FromIni');
+  Model.AddSubmodel(FromDefault, 'FromDefault', False);
+  Check(Model.SubModel[0] = FromIni, 'Submodel in the list');
+  Check((FromIni.SM_GlobMod = Model) and (FromIni.Name = 'FromIni') and
+    (FromIni.submodname = 'FromIni') and FromIni.IsActive, 'Submodel connected');
+  Check(FromIni.CompIndex + 1 = FromDefault.CompIndex, 'Order of calculation');
+  MustFail(nil, 'Other', 'No submodel');
+  MustFail(Other, ' ', 'Empty name');
+  MustFail(Other, 'fromini', 'Duplicate name');
+  MustFail(FromIni, 'Again', 'Submodel added twice');
+  StateIni := TMyIniFile.Create(TPath.Combine(OutputPath, 'state.ini'));
+  ParamIni := TMyIniFile.Create(TPath.Combine(OutputPath, 'param.ini'));
   try
+    StateIni.WriteFloat('FromIni', 'MA', 42);
+    StateIni.WriteFloat('FromDefault', 'MA', 42);
+    StateIni.WriteFloat('Late', 'S', 42);
+    Model.StateIniFile := StateIni;
+    Model.ParamInifile := ParamIni;
+    // entities created during the connection, this requires the Ini-files
+    Late := TLate.Create;
+    Model.AddSubmodel(Late, 'Late', False);
+    Check(not Late.S.ReadFromIniFile, 'State created during the connection');
+    Check(not Late.P.ReadFromIniFile, 'Parameter created during the connection');
+    Model.InitAllSubMods;
+    Near(FromIni.A.v, 42, 'Initial state from the Ini-file');
+    Near(FromDefault.A.v, 10, 'Initial state from the default value');
+    Near(Late.S.v, 5, 'Default value of a state created during the connection');
+  finally
+    Model.StateIniFile := nil;
+    Model.ParamInifile := nil;
+    StateIni.Free;
+    ParamIni.Free;
+  end;
+end;
+
+begin
+  OutputPath := TPath.Combine(TPath.GetTempPath, TPath.GetGUIDFileName);
+  TDirectory.CreateDirectory(OutputPath);
+  try
+    TestAddSubmodel;
     TestPools;
     TestRates;
     TestLimit;
     TestSubmodels;
     TestErrors;
-    Writeln('PASS: balance, comparison with explicit rates, limitation, submodels and errors');
+    Writeln('PASS: adding submodels, balance, comparison with explicit rates, limitation, submodels and errors');
+    readln;
   except
     on E: Exception do
     begin
       Writeln(E.ClassName + ': ' + E.Message);
-      Halt(1);
+      ExitCode := 1;
     end;
   end;
+  TDirectory.Delete(OutputPath, True);
 end.
