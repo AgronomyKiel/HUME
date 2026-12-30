@@ -128,7 +128,7 @@ The `SinkTermMethod` option selects the calculation of actual transpiration (T~a
 
 - nFK~crit~: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water content in each soil layer (theta~i~) but independently on the potential transpiration rate.
 
-- psicrit~corr~: The reduction factor for root water uptake (f~sinkred~) is calculated from an estimate of the soil water potential at the root surface. This estimate depends on the water influx rate and the unsaturated hydraulic conductivity near the roots and is based on the steady-state radial-flow solution of @Gardner1960.
+- psicrit~corr~: The reduction factor for root water uptake (f~sinkred~) is calculated from an estimate of the soil water potential at the root surface. This estimate depends on the water influx rate and the unsaturated hydraulic conductivity near the roots and is based on the steady-state radial-flow solution of @Gardner1960. The soil water diffusivity is calculated from the actual water content of the layer, so that the option can be combined with every method for the vertical water transport.
 
 - Feddes: The reduction factor for root water uptake (f~sinkred~) is calculated based on the soil water potential in each soil layer (psi~i~) and the potential transpiration rate (T~pot~), following a Feddes-like approach [@feddes1978].
 
@@ -153,6 +153,8 @@ The former `MFPvar` sink method is replaced by `SinkTermMethod = MFP`, `WithClas
 - psi_2: The parameters psi_2 soil water potential and soil water content from which on water uptake decrease.
 
 - nFKcrit: As psi_2 but for the option nFK~crit~. The parameter nFKcrit is the soil water content from which on water uptake decrease.
+
+- psi2diff, Trefhigh, Treflow: With the option Feddes, the critical tension decreases by psi2diff between the transpiration rates Treflow and Trefhigh. The former names feddes_a, feddes_b and feddes_c have no effect; a warning is given if other values than the defaults are assigned to them.
 
 ## Distribution of potential water uptake between soil layers
 
@@ -1115,9 +1117,23 @@ For variation to affect water contents, use `CalcMoments = true` in the root mod
 
 Each class starts with one tenth of the layer water amount. Different class uptake rates subsequently produce different water contents; vertical flow is shared equally among classes. `theta_stdev_XX` reports the resulting within-layer standard deviation in cm³/cm³. `SoilWaterAmountMatrix[i,j]` is the class's contribution to layer water amount in cm, so its local volumetric water content is `10 * SoilWaterAmountMatrix[i,j] / Thick[i]`. The ten contributions sum to the layer's `WAmount[i]`.
 
+## Drought indicators for plant models
+
+`TransRatio` is the ratio of actual to potential transpiration, `TransIntRatio` the same ratio with interception added to both terms. If a rooted soil supplies no water, `TransRatio` is 0. Both ratios are 1 if there is no potential transpiration or no rooted layer.
+
+`psiRoot` \[pF\] is the mean of the logarithm of soil water tension in the rooted layers, weighted by root length:
+
+$$psiRoot=\frac{\sum\limits_{i}{RL_i\cdot log_{10}(max(1,psi_i))}}{\sum\limits_{i}{RL_i}}$$ {#eq-psiRoot}
+
+It is 0 without roots. The reduction factors of the first internal time step are calculated from the initial soil water status; later steps use the factors of the previous step.
+
+## Automatic irrigation
+
+With `AutoIrri = yes`, water is added to the first layer with the rate `IrriAmount` \[mm d^-1^\] as long as the criterion selected by `AutoIrriMethod` is met. Except for the capacity model, water exceeding the saturation of the first layer is added to the ponded water and, above `PondMax`, to runoff. The cumulative irrigation `CumAutoIrrigation` is included in the global water balance.
+
 ## Cumulative transpiration and water balance
 
-Root uptake updates the `CumTrans` state inherited from `TSoilWaterMod`. The state is registered and integrated once, so the rooted-soil output and the base-class global water balance use the same cumulative transpiration. For saturated `MixedHydrus` layers, negative tension denotes positive pressure; matric-flux-potential lookup uses zero tension for those layers.
+Root uptake updates the `CumTrans` state inherited from `TSoilWaterMod`. The state is registered and integrated once, so the rooted-soil output and the base-class global water balance use the same cumulative transpiration. Layers below the groundwater table do not take up water. The balance covers the layers down to `bil_nr`; uptake by deeper roots appears as a balance error. For saturated `MixedHydrus` layers, negative tension denotes positive pressure; matric-flux-potential lookup uses zero tension for those layers.
 
 # Submodel Objects
 

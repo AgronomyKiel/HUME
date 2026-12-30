@@ -13,8 +13,8 @@ begin
 end;
 
 /// <summary>Simulates one day of drainage in OuterSteps parts and checks the balance of each layer.</summary>
-procedure Run(OuterSteps: Integer; ImpFactor, Rain: Double; out Amount: TLayers);
-var S:TSoilNitrogen;C:TMod;F:string;i,Step:Integer;Theta:Double;Before:TLayers;
+procedure Run(OuterSteps: Integer; ImpFactor, Rain: Double; out Amount: TLayers; RisingGroundwater: Boolean = False);
+var S:TSoilNitrogen;C:TMod;F:string;i,Step,ActiveLayers:Integer;Theta,GroundwaterDepth,GroundwaterConc:Double;Before:TLayers;
 begin
   S:=TSoilNitrogen.Create;C:=TMod.Create;F:=TPath.GetTempFileName;
   try
@@ -24,6 +24,13 @@ begin
     S.OptCompMethod.Option:='Diffusion';S.OptLowerBoundary.Option:='FreeFlow';
     S.ShowWarnings:=False;S.Opt_withRoots:=False;S.Imp_factor.v:=ImpFactor;
     S.Max_dt.v:=0.002;S.Min_dt.v:=0.0001;S.max_IterError.v:=1E-9;
+    if RisingGroundwater then begin
+      S.OptLowerBoundary.Option:='Groundwater';
+      GroundwaterDepth:=10000;
+      GroundwaterConc:=0.01;
+      S.Ex_Groundwaterdepth.setPointer(@GroundwaterDepth);
+      S.Groundwaterconc.setPointer(@GroundwaterConc);
+    end;
     S.SM_GlobMod:=C;S.Init(C);
     S.NetRain.setPointer(@Rain);S.Pot_Evap.v:=0;S.dt.v:=0.002;
     for i:=1 to S.n_comp+1 do begin
@@ -38,12 +45,19 @@ begin
     end;
     for Step:=1 to OuterSteps do begin
       for i:=1 to S.n_comp do Before[i]:=S.NitrateAmount[i].v;
+      if RisingGroundwater and (Step=2) then GroundwaterDepth:=80;
       S.CalcRates;
-      for i:=1 to S.n_comp do
+      ActiveLayers:=S.n_comp;
+      if RisingGroundwater and (Step=2) then begin
+        ActiveLayers:=S.act_n_comp;
+        if ActiveLayers>=S.n_comp then
+          raise Exception.Create('Rising groundwater did not shrink the active domain');
+      end;
+      for i:=1 to ActiveLayers do
         Near(S.NitrateAmount[i].v-Before[i],S.NFlow[i].v-S.NFlow[i+1].v,1E-6,
           'Nitrate balance of layer '+IntToStr(i));
     end;
-    if S.Wflow_arr[S.n_comp+1].v<=0 then raise Exception.Create('No drainage');
+    if not RisingGroundwater and (S.Wflow_arr[S.n_comp+1].v<=0) then raise Exception.Create('No drainage');
     for i:=1 to S.n_comp do Amount[i]:=S.NitrateAmount[i].v;
   finally S.Free;C.Free;DeleteFile(F);end;
 end;
@@ -56,6 +70,7 @@ begin
     Run(10,0.5,5,Ten);
     /// <summary>The dispersion must not depend on the time elapsed since the start of the outer step.</summary>
     for i:=1 to 20 do Near(One[i],Ten[i],0.02,'Outer step length, layer '+IntToStr(i));
-    Writeln('PASS: nitrate balance of all layers and dispersion independent of the outer step');
+    Run(2,0.5,0,Ten,True);
+    Writeln('PASS: rising groundwater, nitrate balance of all layers and dispersion independent of the outer step');
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.

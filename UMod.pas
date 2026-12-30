@@ -2248,8 +2248,12 @@ procedure TMod.ApplyAllFlows;
 
   function IsConnected(State: TState): boolean;
   begin
-    Result := (State = nil) or not(State.Owner is TSubmodel) or
-      TSubmodel(State.Owner).IsActive;
+    if State = nil then
+      Exit(true);
+    Result := (State.Owner is TSubmodel) and
+      (TSubmodel(State.Owner).SM_GlobMod = Self) and
+      TSubmodel(State.Owner).IsActive and
+      (TSubmodel(State.Owner).StateStrList.IndexOfObject(State) >= 0);
   end;
 
 var
@@ -2264,7 +2268,8 @@ begin
         for j := 0 to SubModel[i].FlowStrList.Count - 1 do
         begin
           Flow := TFlow(SubModel[i].FlowStrList.Objects[j]);
-          if IsConnected(Flow.Source) and IsConnected(Flow.Sink) then
+          if not Flow.HasLostEndpoint and IsConnected(Flow.Source) and
+            IsConnected(Flow.Sink) then
             Flows.Add(Flow)
           else
             Flow.v := 0;
@@ -4455,7 +4460,7 @@ begin
     CompIndex := SubModIndex;
 end;
 
-/// <summary> Delivers reference to "global" model (TMod instance9 where submodel is registered </summary>
+/// <summary> Delivers reference to "global" model (TMod instance where submodel is registered </summary>
 /// <returns> TMod </returns>
 
 function TSubmodel.Get_GlobMod: TMod;

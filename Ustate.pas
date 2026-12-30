@@ -314,11 +314,14 @@ type
     FLimitedOutflow: real;
     /// <summary>Submodel in which the state is registered.</summary>
     FOwner: TObject;
+    FConnectedFlows: TList;
   public
     /// <summary>Initial value.</summary>
     iv : real;
     /// <summary>Change rate of state variable.</summary>
     c { hange }: real;
+
+    destructor Destroy; override;
 
     /// <summary>Restores the rate set by the submodel. Called before a new rate calculation.</summary>
     /// <remarks>A rate changed since the flows were added is kept.</remarks>
@@ -356,6 +359,10 @@ type
     FTransferFactor: real;
     FLimitToSource: boolean;
     FDemand: real;
+    FSourceLost, FSinkLost: boolean;
+    procedure SetEndpoint(var Endpoint: TState; NewState: TState);
+    procedure SetSource(Value: TState);
+    procedure SetSink(Value: TState);
     /// <summary>State losing mass: the source, or the sink if v is negative.</summary>
     function Donor: TState;
     /// <summary>Raises an exception if the flow is not defined correctly.</summary>
@@ -374,11 +381,14 @@ type
     /// <param name="Flows">List of TFlow objects of the whole model.</param>
     /// <param name="dt">Time step, needed for flows with LimitToSource.</param>
     class procedure ApplyFlows(Flows: TList; dt: real);
+    destructor Destroy; override;
+    /// <summary>Indicates whether an endpoint was destroyed and has yet to be explicitly rebound.</summary>
+    function HasLostEndpoint: boolean;
     /// <summary>State variable losing v; nil: flow from the environment of the model.</summary>
     /// <remarks>States of other submodels have to be connected in InitAfterBinding.</remarks>
-    property Source: TState read FSource write FSource;
+    property Source: TState read FSource write SetSource;
     /// <summary>State variable gaining v * TransferFactor; nil: flow to the environment of the model.</summary>
-    property Sink: TState read FSink write FSink;
+    property Sink: TState read FSink write SetSink;
     /// <summary>Part of the flow reaching the sink, e.g. below 1 for respiration losses, or a unit conversion.</summary>
     /// <remarks>Default is 1. A negative flow requires a factor of 1.</remarks>
     property TransferFactor: real read FTransferFactor write FTransferFactor;
@@ -713,15 +723,80 @@ begin
   FLimitedOutflow := 0;
 end;
 
+destructor TState.Destroy;
+var
+  Flow: TFlow;
+begin
+  if FConnectedFlows <> nil then
+  begin
+    while FConnectedFlows.Count > 0 do
+    begin
+      Flow := TFlow(FConnectedFlows.Last);
+      if Flow.Source = Self then
+      begin
+        Flow.Source := nil;
+        Flow.FSourceLost := true;
+      end;
+      if Flow.Sink = Self then
+      begin
+        Flow.Sink := nil;
+        Flow.FSinkLost := true;
+      end;
+      Flow.v := 0;
+    end;
+    FConnectedFlows.Free;
+  end;
+  inherited;
+end;
+
 /// <summary>Instantiates a flow object.</summary>
 constructor TFlow.create(na, un: string; ASource, ASink: TState; AFactor: real;
   comm: string);
 begin
   inherited create(na, un, 0, comm); // call TVar.create
-  FSource := ASource;
-  FSink := ASink;
+  Source := ASource;
+  Sink := ASink;
   FTransferFactor := AFactor;
   FLimitToSource := false;
+end;
+
+destructor TFlow.Destroy;
+begin
+  Source := nil;
+  Sink := nil;
+  inherited;
+end;
+
+procedure TFlow.SetEndpoint(var Endpoint: TState; NewState: TState);
+begin
+  if Endpoint = NewState then
+    Exit;
+  if NewState <> nil then
+  begin
+    if NewState.FConnectedFlows = nil then
+      NewState.FConnectedFlows := TList.Create;
+    NewState.FConnectedFlows.Add(Self);
+  end;
+  if Endpoint <> nil then
+    Endpoint.FConnectedFlows.Remove(Self);
+  Endpoint := NewState;
+end;
+
+procedure TFlow.SetSource(Value: TState);
+begin
+  SetEndpoint(FSource, Value);
+  FSourceLost := false;
+end;
+
+procedure TFlow.SetSink(Value: TState);
+begin
+  SetEndpoint(FSink, Value);
+  FSinkLost := false;
+end;
+
+function TFlow.HasLostEndpoint: boolean;
+begin
+  Result := FSourceLost or FSinkLost;
 end;
 
 function TFlow.Donor: TState;
@@ -734,6 +809,9 @@ end;
 
 procedure TFlow.Check;
 begin
+  if HasLostEndpoint then
+    raise EInvalidOperation.CreateFmt
+      ('Flow "%s" has a destroyed endpoint', [Name]);
   if (FSource = nil) and (FSink = nil) then
     raise EInvalidOperation.CreateFmt
       ('Flow "%s" has neither a source nor a sink', [Name]);
