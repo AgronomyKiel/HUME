@@ -81,7 +81,7 @@ if (length(target_class) > 0) {
 The phenological model module of HumeWheat is based on phenological Ceres Wheat (CW) model for winter wheat. It has been published originally in [@johnen2012]. The phenological process in CW is divided into nine developmental or growth stages (GS) according to [@ritchie2015] (@tbl-CWDevStages), the common approach in Europe, however is the BBCH stage [@lancashire1991a]. Zadoks stages or equivalent BBCH values, however, are not calculated in the original phenology model of CERES-Wheat up to Version 3.0.
 
 | GS | BBCH | Phase |
-|------------------------|------------------------|------------------------|
+|----|----|----|
 | 7 | 00 | Fallow |
 | 8 | 00 | Sowing to germination |
 | 9 | 05 | Germination to emergence |
@@ -92,7 +92,7 @@ The phenological model module of HumeWheat is based on phenological Ceres Wheat 
 | 5 | 71 | Grain filling |
 | 6 | 90 | End of grain filling to harvest |
 
-: Development stages of the CW model (GS) and corresponding BBCH stages {#tbl-CWDevStages}
+: Development stages of the CW model (GS) and corresponding BBCH stages
 
 The CW model mainly describes phenological development through the change of GS over time. In CWm we added an explicit simulation of three additional state variables, the leaf number on the main stem (nLMS), the number of initiated leaves on the main stem (inLMS) and the BBCH stage. At emergence nLMS is zero and inLMS is set to the parameter `Ini_inLMS` (default 4) [@brooking2002a]. This is because the embryo at the time of sowing has already three leaf primordia [@kirby1985] and that an additional primordium is assumed to be produced until emergence. The rate of change of number of initiated leaves is calculated according to @eq-dinLMS from emergence until the last leaf primordium is formed:
 

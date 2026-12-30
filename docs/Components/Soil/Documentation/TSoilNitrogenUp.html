@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Agronomy and Crop Science Group, Kiel University">
-<meta name="dcterms.date" content="2026-12-28">
+<meta name="dcterms.date" content="2026-12-30">
 
 <title>TSoilNitrogenUp – Hume Documentation</title>
 <style>
@@ -4303,7 +4303,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 28, 2026</p>
+      <p class="date">December 30, 2026</p>
     </div>
   </div>
   
@@ -4419,7 +4419,7 @@ D_{\mathrm{s}}=D_{\mathrm{h}}(v)+D_{\mathrm{e}}(\theta).
 D_{\mathrm{h}}=\lambda\frac{|F_{\mathrm{w}}|}{\theta}.
 \tag{3}</span></span></p>
 <p>The implementation uses the absolute water flux so dispersion remains non-negative for either flow direction. The parameter <code>Dispersion length</code> defaults to 1 cm in <code>USoilNitrogen.CreateAll</code>; 0.5 cm was the value in the supplied study description, rather than the current default.</p>
-<p>The transport equation uses the soil-water compartments and a weighted implicit discretization <span class="citation" data-cites="Remson1971">(<a href="#ref-Remson1971" role="doc-biblioref">Remson et al., 1971</a>)</span>. <code>Imp_factor</code> defaults to 0.5, corresponding to Crank–Nicolson weighting; a value of 1 gives fully implicit weighting. The upper nitrate inflow is set to zero in the transport boundary routine. The lower equation uses the concentration in the compartment below the active domain; after the balance update, the bottom auxiliary concentration is set equal to the adjacent concentration. With groundwater enabled, concentrations below the active transport domain are assigned from <code>Groundwaterconc</code>. Consequently, a fixed zero-gradient boundary at 200 cm is a study setup, not a universal boundary condition of this class.</p>
+<p>The transport equation uses the soil-water compartments and a weighted implicit discretization <span class="citation" data-cites="Remson1971">(<a href="#ref-Remson1971" role="doc-biblioref">Remson et al., 1971</a>)</span>. <code>Imp_factor</code> defaults to 0.5, corresponding to Crank–Nicolson weighting; a value of 1 gives fully implicit weighting. The upper nitrate inflow is set to zero in the transport boundary routine. The lower equation uses the concentration in the compartment below the active domain; after the balance update, the bottom auxiliary concentration is set equal to the adjacent concentration. The nitrate flux through the lower boundary is weighted with <code>Imp_factor</code> in the same way as the internal fluxes, so that the reported leaching matches the change of the nitrate amounts. The dispersion coefficients use the water fluxes of the actual and the previous internal time step. With groundwater enabled, concentrations below the active transport domain are assigned from <code>Groundwaterconc</code>. Consequently, a fixed zero-gradient boundary at 200 cm is a study setup, not a universal boundary condition of this class.</p>
 </section>
 <section id="nitrate-uptake-by-plant-roots" class="level3" data-number="2.1.2">
 <h3 data-number="2.1.2" class="anchored" data-anchor-id="nitrate-uptake-by-plant-roots"><span class="header-section-number">2.1.2</span> Nitrate uptake by plant roots</h3>

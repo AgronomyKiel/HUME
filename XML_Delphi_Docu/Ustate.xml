@@ -13,6 +13,10 @@
           <info>Type or class for state variables (e.g., leaf area, biomass) updated during simulation.</info>
         </item>
         <item>
+          <desc>TFlow</desc>
+          <info>Flow between two state variables, or between a state variable and the environment of the model.</info>
+        </item>
+        <item>
           <desc>TPar / TPAR</desc>
           <info>Types or classes for model parameters (constants or tunable values).</info>
         </item>
@@ -30,25 +34,25 @@
         </item>
       </remarks>
   </devnotes>
-  <const name="RateField" type="TExValue" file="Ustate.pas" line="51">
+  <const name="RateField" type="TExValue" file="UState.pas" line="55">
     <value>
       RateField
     </value>
   </const>
-  <const name="StateField" type="TExValue" file="Ustate.pas" line="51">
+  <const name="StateField" type="TExValue" file="UState.pas" line="55">
     <value>
       StateField
     </value>
   </const>
   <type name="real" type="Double" file="System.pas" line="12" />
-  <enum name="TExValue" file="Ustate.pas" line="51">
+  <enum name="TExValue" file="UState.pas" line="55">
     <devnotes>
        <summary>Enumeration type for pointers, important for external state variables and external values where the name of a state variable can refer to the state or its rate of change.</summary>
     </devnotes>
-    <element value="0" name="RateField" file="Ustate.pas" line="51" />
-    <element value="1" name="StateField" file="Ustate.pas" line="51" />
+    <element value="0" name="RateField" file="UState.pas" line="55" />
+    <element value="1" name="StateField" file="UState.pas" line="55" />
   </enum>
-  <class name="THumeEntity" file="Ustate.pas" line="59">
+  <class name="THumeEntity" file="UState.pas" line="63">
     <devnotes>
        <summary>THumeEntity is the base class for all objects representing either numerical values (states, variables, parameters, constants) or options.</summary>
        <remarks>Provides basic functionality for variables (parameters, state variables) and external &quot;driving forces&quot;. If the destination is a console app it derives from TObject; otherwise it derives from TPersistent for IDE/GUI use.</remarks>
@@ -146,144 +150,144 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="N" type="string" visibility="private" size="4" offset="4" file="Ustate.pas" line="64">
+      <field name="N" type="string" visibility="private" size="4" offset="4" file="UState.pas" line="68">
         <devnotes>
            <summary>Name field</summary>
         </devnotes>
       </field>
-      <field name="FComment" type="string" visibility="private" size="4" offset="8" file="Ustate.pas" line="66">
+      <field name="FComment" type="string" visibility="private" size="4" offset="8" file="UState.pas" line="70">
         <devnotes>
            <summary>Field for comments/explanation.</summary>
         </devnotes>
       </field>
-      <field name="fName" type="string" visibility="private" size="4" offset="12" file="Ustate.pas" line="68">
+      <field name="fName" type="string" visibility="private" size="4" offset="12" file="UState.pas" line="72">
         <devnotes>
            <summary>Private field for the name of the Entity.</summary>
         </devnotes>
       </field>
-      <field name="fSubmod" type="string" visibility="private" size="4" offset="16" file="Ustate.pas" line="70">
+      <field name="fSubmod" type="string" visibility="private" size="4" offset="16" file="UState.pas" line="74">
         <devnotes>
            <summary>Field submodel to which the Entity belongs.</summary>
         </devnotes>
       </field>
-      <field name="fDocuWebLink" type="string" visibility="private" size="4" offset="20" file="Ustate.pas" line="72">
+      <field name="fDocuWebLink" type="string" visibility="private" size="4" offset="20" file="UState.pas" line="76">
         <devnotes>
            <summary>Field documentation link.</summary>
         </devnotes>
       </field>
-      <field name="FDeclarationClassName" type="string" visibility="private" size="4" offset="24" file="Ustate.pas" line="74">
+      <field name="FDeclarationClassName" type="string" visibility="private" size="4" offset="24" file="UState.pas" line="78">
         <devnotes>
            <summary>Class in which the entity was registered.</summary>
         </devnotes>
       </field>
-      <field name="FDeclarationUnitName" type="string" visibility="private" size="4" offset="28" file="Ustate.pas" line="76">
+      <field name="FDeclarationUnitName" type="string" visibility="private" size="4" offset="28" file="UState.pas" line="80">
         <devnotes>
            <summary>Unit containing the registration class.</summary>
         </devnotes>
       </field>
-      <field name="FDeclarationSourceFile" type="string" visibility="private" size="4" offset="32" file="Ustate.pas" line="78">
+      <field name="FDeclarationSourceFile" type="string" visibility="private" size="4" offset="32" file="UState.pas" line="82">
         <devnotes>
            <summary>Source file inferred from the registration unit.</summary>
         </devnotes>
       </field>
-      <field name="U" type="string" visibility="public" size="4" offset="36" file="Ustate.pas" line="81">
+      <field name="U" type="string" visibility="public" size="4" offset="36" file="UState.pas" line="85">
         <devnotes>
            <summary>Units of the entity.</summary>
         </devnotes>
       </field>
-      <field name="Indexed" type="Boolean" visibility="public" size="1" offset="40" file="Ustate.pas" line="83">
+      <field name="Indexed" type="Boolean" visibility="public" size="1" offset="40" file="UState.pas" line="87">
         <devnotes>
            <summary>Indicates if the entity is indexed (array).</summary>
         </devnotes>
       </field>
-      <field name="lowerbound" type="Integer" visibility="public" size="4" offset="44" file="Ustate.pas" line="85">
+      <field name="lowerbound" type="Integer" visibility="public" size="4" offset="44" file="UState.pas" line="89">
         <devnotes>
            <summary>Lower bound for indexed entities.</summary>
         </devnotes>
       </field>
-      <field name="upperbound" type="Integer" visibility="public" size="4" offset="48" file="Ustate.pas" line="87">
+      <field name="upperbound" type="Integer" visibility="public" size="4" offset="48" file="UState.pas" line="91">
         <devnotes>
            <summary>Upper bound for indexed entities.</summary>
         </devnotes>
       </field>
-      <field name="ReadFromIniFile" type="Boolean" visibility="public" size="1" offset="52" file="Ustate.pas" line="89">
+      <field name="ReadFromIniFile" type="Boolean" visibility="public" size="1" offset="52" file="UState.pas" line="93">
         <devnotes>
            <summary>Flag for initialisation from file.</summary>
         </devnotes>
       </field>
-      <field name="WriteToFile" type="Boolean" visibility="public" size="1" offset="53" file="Ustate.pas" line="91">
+      <field name="WriteToFile" type="Boolean" visibility="public" size="1" offset="53" file="UState.pas" line="95">
         <devnotes>
            <summary>Flag for output to text file.</summary>
         </devnotes>
       </field>
-      <field name="WriteToIniFile" type="Boolean" visibility="public" size="1" offset="54" file="Ustate.pas" line="93">
+      <field name="WriteToIniFile" type="Boolean" visibility="public" size="1" offset="54" file="UState.pas" line="97">
         <devnotes>
            <summary>Flag for output to Ini file.</summary>
         </devnotes>
       </field>
-      <field name="SelForSensOut" type="Boolean" visibility="public" size="1" offset="55" file="Ustate.pas" line="95">
+      <field name="SelForSensOut" type="Boolean" visibility="public" size="1" offset="55" file="UState.pas" line="99">
         <devnotes>
            <summary>Flag for selection for output.</summary>
         </devnotes>
       </field>
-      <field name="WasReadFromFile" type="Boolean" visibility="public" size="1" offset="56" file="Ustate.pas" line="97">
+      <field name="WasReadFromFile" type="Boolean" visibility="public" size="1" offset="56" file="UState.pas" line="101">
         <devnotes>
            <summary>Flag for initialisation from file; false indicates need for alternative initialisation.</summary>
         </devnotes>
       </field>
-      <property name="DeclarationClassName" visibility="public" read="FDeclarationClassName" write="FDeclarationClassName" type="string" default="0" file="Ustate.pas" line="99">
+      <property name="DeclarationClassName" visibility="public" read="FDeclarationClassName" write="FDeclarationClassName" type="string" default="0" file="UState.pas" line="103">
         <devnotes>
            <summary>Class recorded when the entity is registered with its submodel.</summary>
         </devnotes>
       </property>
-      <property name="DeclarationUnitName" visibility="public" read="FDeclarationUnitName" write="FDeclarationUnitName" type="string" default="0" file="Ustate.pas" line="102">
+      <property name="DeclarationUnitName" visibility="public" read="FDeclarationUnitName" write="FDeclarationUnitName" type="string" default="0" file="UState.pas" line="106">
         <devnotes>
            <summary>Delphi unit recorded when the entity is registered with its submodel.</summary>
         </devnotes>
       </property>
-      <property name="DeclarationSourceFile" visibility="public" read="FDeclarationSourceFile" write="FDeclarationSourceFile" type="string" default="0" file="Ustate.pas" line="105">
+      <property name="DeclarationSourceFile" visibility="public" read="FDeclarationSourceFile" write="FDeclarationSourceFile" type="string" default="0" file="UState.pas" line="109">
         <devnotes>
            <summary>Source file name derived and stored when the entity is registered.</summary>
         </devnotes>
       </property>
-      <property name="Name" visibility="published" read="N" write="N" type="string" default="0" file="Ustate.pas" line="109">
+      <property name="Name" visibility="published" read="N" write="N" type="string" default="0" file="UState.pas" line="113">
         <devnotes>
            <summary>Name of the object.</summary>
         </devnotes>
       </property>
-      <property name="SubModName" visibility="published" read="fSubmod" write="fSubmod" type="string" default="0" file="Ustate.pas" line="111">
+      <property name="SubModName" visibility="published" read="fSubmod" write="fSubmod" type="string" default="0" file="UState.pas" line="115">
         <devnotes>
            <summary>Name of the submodule.</summary>
         </devnotes>
       </property>
-      <property name="Comment" visibility="published" read="FComment" write="FComment" type="string" default="0" file="Ustate.pas" line="113">
+      <property name="Comment" visibility="published" read="FComment" write="FComment" type="string" default="0" file="UState.pas" line="117">
         <devnotes>
            <summary>Comment or description.</summary>
         </devnotes>
       </property>
-      <property name="DocuWebLink" visibility="published" read="fDocuWebLink" write="fDocuWebLink" type="string" default="0" file="Ustate.pas" line="115">
+      <property name="DocuWebLink" visibility="published" read="fDocuWebLink" write="fDocuWebLink" type="string" default="0" file="UState.pas" line="119">
         <devnotes>
            <summary>DocuWebLink.</summary>
         </devnotes>
       </property>
-      <property name="Opt_writetoFile" visibility="published" read="WriteToFile" write="WriteToFile" type="Boolean" file="Ustate.pas" line="117">
+      <property name="Opt_writetoFile" visibility="published" read="WriteToFile" write="WriteToFile" type="Boolean" file="UState.pas" line="121">
         <devnotes>
            <summary>Flag indicating whether to write output to a text file.</summary>
         </devnotes>
       </property>
-      <property name="Opt_SelForSensOut" visibility="published" read="SelForSensOut" write="SelForSensOut" type="Boolean" file="Ustate.pas" line="119">
+      <property name="Opt_SelForSensOut" visibility="published" read="SelForSensOut" write="SelForSensOut" type="Boolean" file="UState.pas" line="123">
         <devnotes>
            <summary>Flag indicating selection for sensitivity analysis output.</summary>
         </devnotes>
       </property>
-      <property name="Units" visibility="published" read="U" write="U" type="string" default="0" file="Ustate.pas" line="121">
+      <property name="Units" visibility="published" read="U" write="U" type="string" default="0" file="UState.pas" line="125">
         <devnotes>
            <summary>Units associated with the object.</summary>
         </devnotes>
       </property>
     </members>
   </class>
-  <class name="TOption" file="Ustate.pas" line="125">
+  <class name="TOption" file="UState.pas" line="129">
     <devnotes>
        <summary> TOption is a class representing an option with a string value and a list of possible options. </summary>
     </devnotes>
@@ -402,12 +406,12 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="fOption" type="string" visibility="private" size="4" offset="60" file="Ustate.pas" line="128">
+      <field name="fOption" type="string" visibility="private" size="4" offset="60" file="UState.pas" line="132">
         <devnotes>
            <summary>The private field for the option string.</summary>
         </devnotes>
       </field>
-      <function name="getOption" visibility="private" file="Ustate.pas" line="131">
+      <function name="getOption" visibility="private" file="UState.pas" line="135">
         <devnotes>
            <summary>Getter for the option string.</summary>
         </devnotes>
@@ -415,7 +419,7 @@
           <retval type="string" />
         </parameters>
       </function>
-      <procedure name="setOption" visibility="private" file="Ustate.pas" line="134">
+      <procedure name="setOption" visibility="private" file="UState.pas" line="138">
         <devnotes>
            <summary>Setter for the option string.</summary>
         </devnotes>
@@ -423,32 +427,32 @@
           <parameter name="Option" type="string" paramflags="const" />
         </parameters>
       </procedure>
-      <field name="DefaultString" type="string" visibility="public" size="4" offset="64" file="Ustate.pas" line="138">
+      <field name="DefaultString" type="string" visibility="public" size="4" offset="64" file="UState.pas" line="142">
         <devnotes>
            <summary>Default string/option for the option.</summary>
         </devnotes>
       </field>
-      <field name="OptionList" type="TStringList" visibility="public" size="4" offset="68" file="Ustate.pas" line="140">
+      <field name="OptionList" type="TStringList" visibility="public" size="4" offset="68" file="UState.pas" line="144">
         <devnotes>
            <summary>A list of possible options.</summary>
         </devnotes>
       </field>
-      <field name="IsFileInput" type="Boolean" visibility="public" size="1" offset="72" file="Ustate.pas" line="143">
+      <field name="IsFileInput" type="Boolean" visibility="public" size="1" offset="72" file="UState.pas" line="147">
         <devnotes>
            <summary>Enables the file-open button in the model editor.</summary>
         </devnotes>
       </field>
-      <field name="IsFileOutput" type="Boolean" visibility="public" size="1" offset="73" file="Ustate.pas" line="145">
+      <field name="IsFileOutput" type="Boolean" visibility="public" size="1" offset="73" file="UState.pas" line="149">
         <devnotes>
            <summary>Enables a save dialog for an output filename, including new files.</summary>
         </devnotes>
       </field>
-      <field name="FileFilter" type="string" visibility="public" size="4" offset="76" file="Ustate.pas" line="147">
+      <field name="FileFilter" type="string" visibility="public" size="4" offset="76" file="UState.pas" line="151">
         <devnotes>
            <summary>File-open dialog filter; empty accepts all files.</summary>
         </devnotes>
       </field>
-      <constructor name="create" visibility="public" file="Ustate.pas" line="150">
+      <constructor name="create" visibility="public" file="UState.pas" line="154">
         <devnotes>
            <summary>Initializes the option with a name, default value, and comment.</summary>
         </devnotes>
@@ -458,18 +462,18 @@
           <parameter name="c" type="string" />
         </parameters>
       </constructor>
-      <destructor name="Destroy" visibility="public" file="Ustate.pas" line="151">
+      <destructor name="Destroy" visibility="public" file="UState.pas" line="155">
         <parameters>
         </parameters>
       </destructor>
-      <property name="Option" visibility="published" read="getOption" write="setOption" type="string" default="0" file="Ustate.pas" line="155">
+      <property name="Option" visibility="published" read="getOption" write="setOption" type="string" default="0" file="UState.pas" line="159">
         <devnotes>
            <summary>Property to access the option string.</summary>
         </devnotes>
       </property>
     </members>
   </class>
-  <class name="THumeNumEntity" file="Ustate.pas" line="161">
+  <class name="THumeNumEntity" file="UState.pas" line="165">
     <devnotes>
        <summary>THumeNumEntity is a base class for numerical entities in the model, such as variables and external values.</summary>
        <remarks>Extends THumeEntity with properties for numerical values, units, and flags for plotting and output.</remarks>
@@ -589,17 +593,17 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="FDigits" type="Integer" visibility="private" size="4" offset="60" file="Ustate.pas" line="165">
+      <field name="FDigits" type="Integer" visibility="private" size="4" offset="60" file="UState.pas" line="169">
         <devnotes>
            <summary>Number of digits.</summary>
         </devnotes>
       </field>
-      <field name="FPrecision" type="Integer" visibility="private" size="4" offset="64" file="Ustate.pas" line="167">
+      <field name="FPrecision" type="Integer" visibility="private" size="4" offset="64" file="UState.pas" line="171">
         <devnotes>
            <summary>Number of digits after the decimal separator.</summary>
         </devnotes>
       </field>
-      <function name="get_value" visibility="private" procflags="virtual" file="Ustate.pas" line="169">
+      <function name="get_value" visibility="private" procflags="virtual" file="UState.pas" line="173">
         <devnotes>
            <summary>Getter for the numerical value.</summary>
         </devnotes>
@@ -607,7 +611,7 @@
           <retval type="Double" />
         </parameters>
       </function>
-      <procedure name="set_value" visibility="private" procflags="virtual" file="Ustate.pas" line="171">
+      <procedure name="set_value" visibility="private" procflags="virtual" file="UState.pas" line="175">
         <devnotes>
            <summary>Setter for the numerical value.</summary>
         </devnotes>
@@ -615,37 +619,37 @@
           <parameter name="value" type="Double" />
         </parameters>
       </procedure>
-      <field name="fv" type="Double" visibility="public" size="8" offset="72" file="Ustate.pas" line="174">
+      <field name="fv" type="Double" visibility="public" size="8" offset="72" file="UState.pas" line="178">
         <devnotes>
            <summary>Private field with numerical value of the entity.</summary>
         </devnotes>
       </field>
-      <field name="DefaultValue" type="Double" visibility="public" size="8" offset="80" file="Ustate.pas" line="176">
+      <field name="DefaultValue" type="Double" visibility="public" size="8" offset="80" file="UState.pas" line="180">
         <devnotes>
            <summary>Default value for parameters or states (initial value).</summary>
         </devnotes>
       </field>
-      <field name="PlotToGraph" type="Boolean" visibility="public" size="1" offset="88" file="Ustate.pas" line="178">
+      <field name="PlotToGraph" type="Boolean" visibility="public" size="1" offset="88" file="UState.pas" line="182">
         <devnotes>
            <summary>Flag for graphical output.</summary>
         </devnotes>
       </field>
-      <field name="fGlobalOutput" type="Boolean" visibility="public" size="1" offset="89" file="Ustate.pas" line="180">
+      <field name="fGlobalOutput" type="Boolean" visibility="public" size="1" offset="89" file="UState.pas" line="184">
         <devnotes>
            <summary>Flag for selection to global output file.</summary>
         </devnotes>
       </field>
-      <field name="WriteFinalValue" type="Boolean" visibility="public" size="1" offset="90" file="Ustate.pas" line="182">
+      <field name="WriteFinalValue" type="Boolean" visibility="public" size="1" offset="90" file="UState.pas" line="186">
         <devnotes>
            <summary>Flag for extra output of final values in file.</summary>
         </devnotes>
       </field>
-      <field name="IsMeasured" type="Boolean" visibility="public" size="1" offset="91" file="Ustate.pas" line="184">
+      <field name="IsMeasured" type="Boolean" visibility="public" size="1" offset="91" file="UState.pas" line="188">
         <devnotes>
            <summary>Flag indicating if measured data are available.</summary>
         </devnotes>
       </field>
-      <procedure name="write_declaration" visibility="public" file="Ustate.pas" line="186">
+      <procedure name="write_declaration" visibility="public" file="UState.pas" line="190">
         <devnotes>
            <summary>Writes the declaration code for the entity into a source code file.</summary>
         </devnotes>
@@ -653,7 +657,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_property" visibility="public" file="Ustate.pas" line="188">
+      <procedure name="write_property" visibility="public" file="UState.pas" line="192">
         <devnotes>
            <summary>Writes the property code for the entity into a source code file.</summary>
         </devnotes>
@@ -661,7 +665,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_Create" visibility="public" procflags="virtual" file="Ustate.pas" line="190">
+      <procedure name="write_Create" visibility="public" procflags="virtual" file="UState.pas" line="194">
         <devnotes>
            <summary>Writes the creation code for the entity into a source code file.</summary>
         </devnotes>
@@ -669,44 +673,44 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <constructor name="create" visibility="published" file="Ustate.pas" line="193">
+      <constructor name="create" visibility="published" file="UState.pas" line="197">
         <parameters>
         </parameters>
       </constructor>
-      <property name="Opt_PlotToGraph" visibility="published" read="PlotToGraph" write="PlotToGraph" type="Boolean" file="Ustate.pas" line="195">
+      <property name="Opt_PlotToGraph" visibility="published" read="PlotToGraph" write="PlotToGraph" type="Boolean" file="UState.pas" line="199">
         <devnotes>
            <summary>Property for optional plotting to graph.</summary>
         </devnotes>
       </property>
-      <property name="Opt_WriteFinalValue" visibility="published" read="WriteFinalValue" write="WriteFinalValue" type="Boolean" file="Ustate.pas" line="198">
+      <property name="Opt_WriteFinalValue" visibility="published" read="WriteFinalValue" write="WriteFinalValue" type="Boolean" file="UState.pas" line="202">
         <devnotes>
            <summary>Property for the optional output of final values.</summary>
         </devnotes>
       </property>
-      <property name="Digits" visibility="published" read="FDigits" write="FDigits" type="Integer" file="Ustate.pas" line="203">
+      <property name="Digits" visibility="published" read="FDigits" write="FDigits" type="Integer" file="UState.pas" line="207">
         <devnotes>
            <summary>Property for the digits used in output.</summary>
            <remarks>Default is 2 digits.</remarks>
         </devnotes>
       </property>
-      <property name="Precision" visibility="published" read="FPrecision" write="FPrecision" type="Integer" file="Ustate.pas" line="206">
+      <property name="Precision" visibility="published" read="FPrecision" write="FPrecision" type="Integer" file="UState.pas" line="210">
         <devnotes>
            <summary>Property for the precision of the numerical value.</summary>
         </devnotes>
       </property>
-      <property name="GlobalOutput" visibility="published" read="fGlobalOutput" write="fGlobalOutput" type="Boolean" file="Ustate.pas" line="209">
+      <property name="GlobalOutput" visibility="published" read="fGlobalOutput" write="fGlobalOutput" type="Boolean" file="UState.pas" line="213">
         <devnotes>
            <summary>Property for the flag indicating if the entity is written to a global output file.</summary>
         </devnotes>
       </property>
-      <property name="v" visibility="published" read="get_value" write="set_value" type="Double" default="0" file="Ustate.pas" line="212">
+      <property name="v" visibility="published" read="get_value" write="set_value" type="Double" default="0" file="UState.pas" line="216">
         <devnotes>
            <summary>Property for the numerical value of the entity.</summary>
         </devnotes>
       </property>
     </members>
   </class>
-  <class name="TVar" file="Ustate.pas" line="218">
+  <class name="TVar" file="UState.pas" line="222">
     <devnotes>
        <summary>TVar is a class representing a variable, i.e. a value that can be calculated for each time step in the model from other variables, state variables or parameters.</summary>
        <remarks>Extends THumeNumEntity and provides methods for automatic source code generation for initialization and rate calculation.</remarks>
@@ -851,27 +855,27 @@
       </ancestor>
     </ancestor>
     <members>
-      <function name="get_value" visibility="private" procflags="override" file="Ustate.pas" line="220">
+      <function name="get_value" visibility="private" procflags="override" file="UState.pas" line="224">
         <parameters>
           <retval type="Double" />
         </parameters>
       </function>
-      <procedure name="set_value" visibility="private" procflags="override" file="Ustate.pas" line="221">
+      <procedure name="set_value" visibility="private" procflags="override" file="UState.pas" line="225">
         <parameters>
           <parameter name="value" type="Double" />
         </parameters>
       </procedure>
-      <field name="RateSTring" type="string" visibility="public" size="4" offset="96" file="Ustate.pas" line="225">
+      <field name="RateSTring" type="string" visibility="public" size="4" offset="96" file="UState.pas" line="229">
         <devnotes>
            <summary>String containing source code for rate calculation.</summary>
         </devnotes>
       </field>
-      <field name="IniString" type="string" visibility="public" size="4" offset="100" file="Ustate.pas" line="227">
+      <field name="IniString" type="string" visibility="public" size="4" offset="100" file="UState.pas" line="231">
         <devnotes>
            <summary>String containing source code for initialization.</summary>
         </devnotes>
       </field>
-      <procedure name="write_Create" visibility="public" procflags="override" file="Ustate.pas" line="230">
+      <procedure name="write_Create" visibility="public" procflags="override" file="UState.pas" line="234">
         <devnotes>
            <summary>Writes the creation code for the variable into a source code file.</summary>
         </devnotes>
@@ -879,7 +883,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_Init" visibility="public" file="Ustate.pas" line="233">
+      <procedure name="write_Init" visibility="public" file="UState.pas" line="237">
         <devnotes>
            <summary>Writes the initialization code for the variable into a source code file.</summary>
         </devnotes>
@@ -887,7 +891,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_Rate" visibility="public" file="Ustate.pas" line="236">
+      <procedure name="write_Rate" visibility="public" file="UState.pas" line="240">
         <devnotes>
            <summary>Writes the initialization code for the variable into a source code file.</summary>
         </devnotes>
@@ -895,7 +899,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_RInit" visibility="public" file="Ustate.pas" line="239">
+      <procedure name="write_RInit" visibility="public" file="UState.pas" line="243">
         <devnotes>
            <summary>Writes the initialization code for the variable into an R source code file.</summary>
         </devnotes>
@@ -903,7 +907,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <procedure name="write_RRate" visibility="public" file="Ustate.pas" line="242">
+      <procedure name="write_RRate" visibility="public" file="UState.pas" line="246">
         <devnotes>
            <summary>Writes the rate calculation code for the variable into an R source code file.</summary>
         </devnotes>
@@ -911,7 +915,7 @@
           <parameter name="f" type="Text" paramflags="var" />
         </parameters>
       </procedure>
-      <constructor name="create" visibility="published" file="Ustate.pas" line="249">
+      <constructor name="create" visibility="published" file="UState.pas" line="253">
         <devnotes>
            <summary>Instantiates a variable object.</summary>
            <param name="na">Name of the variable.</param>
@@ -928,7 +932,7 @@
       </constructor>
     </members>
   </class>
-  <class name="TPar" file="Ustate.pas" line="255">
+  <class name="TPar" file="UState.pas" line="259">
     <devnotes>
        <summary>TPar is a class representing a parameter variable in the model, which can be selected for optimization or sensitivity analysis.</summary>
        <remarks>Extends TVar and adds properties for maximum and minimum expected values, error, and selection flags.</remarks>
@@ -1089,32 +1093,32 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="fmax" type="Double" visibility="private" size="8" offset="104" file="Ustate.pas" line="258">
+      <field name="fmax" type="Double" visibility="private" size="8" offset="104" file="UState.pas" line="262">
         <devnotes>
            <summary>Maximum expected value (added 12.01.05 for GA optimisation).</summary>
         </devnotes>
       </field>
-      <field name="fmin" type="Double" visibility="private" size="8" offset="112" file="Ustate.pas" line="260">
+      <field name="fmin" type="Double" visibility="private" size="8" offset="112" file="UState.pas" line="264">
         <devnotes>
            <summary>Minimum expected value.</summary>
         </devnotes>
       </field>
-      <field name="SelForOpt" type="Boolean" visibility="public" size="1" offset="120" file="Ustate.pas" line="265">
+      <field name="SelForOpt" type="Boolean" visibility="public" size="1" offset="120" file="UState.pas" line="269">
         <devnotes>
            <summary>Selected for optimization?</summary>
         </devnotes>
       </field>
-      <field name="SelForSens" type="Boolean" visibility="public" size="1" offset="121" file="Ustate.pas" line="268">
+      <field name="SelForSens" type="Boolean" visibility="public" size="1" offset="121" file="UState.pas" line="272">
         <devnotes>
            <summary>Selected for sensitivity analysis?</summary>
         </devnotes>
       </field>
-      <field name="error" type="Double" visibility="public" size="8" offset="128" file="Ustate.pas" line="271">
+      <field name="error" type="Double" visibility="public" size="8" offset="128" file="UState.pas" line="275">
         <devnotes>
            <summary>Uncertainty value.</summary>
         </devnotes>
       </field>
-      <constructor name="create" visibility="public" file="Ustate.pas" line="281">
+      <constructor name="create" visibility="public" file="UState.pas" line="285">
         <devnotes>
            <summary>Instantiates a parameter object.</summary>
            <param name="na">Name of the parameter.</param>
@@ -1131,17 +1135,17 @@
           <parameter name="c" type="string" />
         </parameters>
       </constructor>
-      <property name="opt_SelForSens" visibility="published" read="SelForSens" write="SelForSens" type="Boolean" file="Ustate.pas" line="284">
+      <property name="opt_SelForSens" visibility="published" read="SelForSens" write="SelForSens" type="Boolean" file="UState.pas" line="288">
         <devnotes>
            <summary>Property for selection for sensitivity analysis.</summary>
         </devnotes>
       </property>
-      <property name="max" visibility="published" read="fmax" write="fmax" type="Double" default="0" file="Ustate.pas" line="287">
+      <property name="max" visibility="published" read="fmax" write="fmax" type="Double" default="0" file="UState.pas" line="291">
         <devnotes>
            <summary>Property for the maximum expected value of the parameter.</summary>
         </devnotes>
       </property>
-      <property name="min" visibility="published" read="fmin" write="fmin" type="Double" default="0" file="Ustate.pas" line="291">
+      <property name="min" visibility="published" read="fmin" write="fmin" type="Double" default="0" file="UState.pas" line="295">
         <devnotes>
            <summary>Property for the minimum expected value of the parameter.</summary>
            <remarks>Marquardt optimisation resets fitted values below this bound to the bound.</remarks>
@@ -1149,7 +1153,7 @@
       </property>
     </members>
   </class>
-  <class name="TState" file="Ustate.pas" line="297">
+  <class name="TState" file="UState.pas" line="301">
     <devnotes>
        <summary>TState is a class representing a state variable in the model, which has an initial value and a rate of change.</summary>
        <remarks>Extends TVar and provides a constructor for creating state variables with initial value, change rate, and comment.</remarks>
@@ -1310,17 +1314,78 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="iv" type="Double" visibility="public" size="8" offset="104" file="Ustate.pas" line="301">
+      <field name="FFlowRate" type="Double" visibility="private" size="8" offset="104" file="UState.pas" line="304">
+        <devnotes>
+           <summary>Net rate of all flows connected to the state in the actual time step.</summary>
+        </devnotes>
+      </field>
+      <field name="FOwnRate" type="Double" visibility="private" size="8" offset="112" file="UState.pas" line="306">
+        <devnotes>
+           <summary>Rate c as set by the submodel, before the flows were added.</summary>
+        </devnotes>
+      </field>
+      <field name="FTotalRate" type="Double" visibility="private" size="8" offset="120" file="UState.pas" line="308">
+        <devnotes>
+           <summary>Rate c after the flows were added.</summary>
+        </devnotes>
+      </field>
+      <field name="FFlowsApplied" type="Boolean" visibility="private" size="1" offset="128" file="UState.pas" line="310">
+        <devnotes>
+           <summary>True while c contains the flows of a time step.</summary>
+        </devnotes>
+      </field>
+      <field name="FFixedOutflow" type="Double" visibility="private" size="8" offset="136" file="UState.pas" line="312">
+        <devnotes>
+           <summary>Requested outflow by flows without limitation.</summary>
+        </devnotes>
+      </field>
+      <field name="FLimitedOutflow" type="Double" visibility="private" size="8" offset="144" file="UState.pas" line="314">
+        <devnotes>
+           <summary>Requested outflow by flows limited to the available amount.</summary>
+        </devnotes>
+      </field>
+      <field name="FOwner" type="TObject" visibility="private" size="4" offset="152" file="UState.pas" line="316">
+        <devnotes>
+           <summary>Submodel in which the state is registered.</summary>
+        </devnotes>
+      </field>
+      <field name="FConnectedFlows" type="TList" visibility="private" size="4" offset="156" file="UState.pas" line="317" />
+      <field name="iv" type="Double" visibility="public" size="8" offset="160" file="UState.pas" line="320">
         <devnotes>
            <summary>Initial value.</summary>
         </devnotes>
       </field>
-      <field name="c" type="Double" visibility="public" size="8" offset="112" file="Ustate.pas" line="303">
+      <field name="c" type="Double" visibility="public" size="8" offset="168" file="UState.pas" line="322">
         <devnotes>
            <summary>Change rate of state variable.</summary>
         </devnotes>
       </field>
-      <constructor name="create" visibility="public" file="Ustate.pas" line="312">
+      <destructor name="Destroy" visibility="public" file="UState.pas" line="324">
+        <parameters>
+        </parameters>
+      </destructor>
+      <procedure name="RemoveFlows" visibility="public" file="UState.pas" line="328">
+        <devnotes>
+           <summary>Restores the rate set by the submodel. Called before a new rate calculation.</summary>
+           <remarks>A rate changed since the flows were added is kept.</remarks>
+        </devnotes>
+      </procedure>
+      <procedure name="ResetFlows" visibility="public" file="UState.pas" line="330">
+        <devnotes>
+           <summary>Forgets the flows of the last time step without changing c. Called at initialization.</summary>
+        </devnotes>
+      </procedure>
+      <property name="FlowRate" visibility="public" read="FFlowRate" type="Double" default="0" file="UState.pas" line="332">
+        <devnotes>
+           <summary>Net rate of all flows connected to the state, part of c after TMod.ApplyAllFlows.</summary>
+        </devnotes>
+      </property>
+      <property name="Owner" visibility="public" read="FOwner" write="FOwner" type="TObject" file="UState.pas" line="334">
+        <devnotes>
+           <summary>Submodel in which the state is registered, nil for the time variable of TMod.</summary>
+        </devnotes>
+      </property>
+      <constructor name="create" visibility="public" file="UState.pas" line="343">
         <devnotes>
            <summary>Instantiates a state variable object.</summary>
            <param name="na">Name of the state variable.</param>
@@ -1339,7 +1404,282 @@
       </constructor>
     </members>
   </class>
-  <class name="TExternV" file="Ustate.pas" line="318">
+  <class name="TFlow" file="UState.pas" line="355">
+    <devnotes>
+       <summary>TFlow is a flow between two state variables, following Forrester's concept of levels and rates.</summary>
+       <remarks>
+       The value v [units of the source per unit of time] is calculated by the submodel in CalcRates.
+       TMod.ApplyAllFlows then subtracts v from the rate of the source and adds v * TransferFactor
+       to the rate of the sink, in addition to the rates set by the submodels.
+       A missing source or sink (nil) stands for the environment of the model.
+       A flow is also registered as a variable, so that it is available for output and as external value.
+       </remarks>
+    </devnotes>
+    <ancestor name="TVar" namespace="UState">
+      <methodref name="get_value" visibility="private" procflags="override" />
+      <methodref name="set_value" visibility="private" procflags="override" />
+      <methodref name="write_Create" visibility="public" procflags="override">
+      </methodref>
+      <methodref name="write_Init" visibility="public">
+      </methodref>
+      <methodref name="write_Rate" visibility="public">
+      </methodref>
+      <methodref name="write_RInit" visibility="public">
+      </methodref>
+      <methodref name="write_RRate" visibility="public">
+      </methodref>
+      <methodref name="create" visibility="published" procflags="constructor">
+      </methodref>
+      <ancestor name="THumeNumEntity" namespace="UState">
+        <methodref name="get_value" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="set_value" visibility="private" procflags="virtual">
+        </methodref>
+        <methodref name="write_declaration" visibility="public">
+        </methodref>
+        <methodref name="write_property" visibility="public">
+        </methodref>
+        <methodref name="write_Create" visibility="public" procflags="virtual">
+        </methodref>
+        <methodref name="create" visibility="published" procflags="constructor" />
+        <propertyref name="Opt_PlotToGraph" visibility="published">
+        </propertyref>
+        <propertyref name="Opt_WriteFinalValue" visibility="published">
+        </propertyref>
+        <propertyref name="Digits" visibility="published">
+        </propertyref>
+        <propertyref name="Precision" visibility="published">
+        </propertyref>
+        <propertyref name="GlobalOutput" visibility="published">
+        </propertyref>
+        <propertyref name="v" visibility="published">
+        </propertyref>
+        <ancestor name="THumeEntity" namespace="UState">
+          <propertyref name="DeclarationClassName" visibility="public">
+          </propertyref>
+          <propertyref name="DeclarationUnitName" visibility="public">
+          </propertyref>
+          <propertyref name="DeclarationSourceFile" visibility="public">
+          </propertyref>
+          <propertyref name="Name" visibility="published">
+          </propertyref>
+          <propertyref name="SubModName" visibility="published">
+          </propertyref>
+          <propertyref name="Comment" visibility="published">
+          </propertyref>
+          <propertyref name="DocuWebLink" visibility="published">
+          </propertyref>
+          <propertyref name="Opt_writetoFile" visibility="published">
+          </propertyref>
+          <propertyref name="Opt_SelForSensOut" visibility="published">
+          </propertyref>
+          <propertyref name="Units" visibility="published">
+          </propertyref>
+          <ancestor name="TPersistent" namespace="System.Classes">
+            <methodref name="AssignError" visibility="private">
+            </methodref>
+            <methodref name="AssignTo" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="DefineProperties" visibility="protected" procflags="virtual">
+            </methodref>
+            <methodref name="GetOwner" visibility="protected" procflags="dynamic">
+            </methodref>
+            <methodref name="Destroy" visibility="public" procflags="destructor override">
+            </methodref>
+            <methodref name="Assign" visibility="public" procflags="virtual">
+            </methodref>
+            <methodref name="GetNamePath" visibility="public" procflags="dynamic">
+            </methodref>
+            <ancestor name="TObject" namespace="System">
+              <methodref name="Create" visibility="public" procflags="constructor">
+              </methodref>
+              <methodref name="Free" visibility="public">
+              </methodref>
+              <methodref name="DisposeOf" visibility="public" procflags="inline" symflags="deprecated">
+              </methodref>
+              <methodref name="InitInstance" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="CleanupInstance" visibility="public">
+              </methodref>
+              <methodref name="ClassType" visibility="public" procflags="inline">
+              </methodref>
+              <methodref name="ClassName" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="ClassNameIs" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="ClassParent" visibility="public" procflags="class inline">
+              </methodref>
+              <methodref name="ClassInfo" visibility="public" procflags="class inline">
+              </methodref>
+              <methodref name="InstanceSize" visibility="public" procflags="class inline">
+              </methodref>
+              <methodref name="InheritsFrom" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="MethodAddress" visibility="public" procflags="class overload">
+              </methodref>
+              <methodref name="MethodAddress" visibility="public" procflags="class overload">
+              </methodref>
+              <methodref name="MethodName" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="QualifiedClassName" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="FieldAddress" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="FieldAddress" visibility="public" procflags="overload">
+              </methodref>
+              <methodref name="GetInterface" visibility="public">
+              </methodref>
+              <methodref name="GetInterfaceEntry" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="GetInterfaceTable" visibility="public" procflags="class inline">
+              </methodref>
+              <methodref name="UnitName" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="UnitScope" visibility="public" procflags="class">
+              </methodref>
+              <methodref name="Equals" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="GetHashCode" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="ToString" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="SafeCallException" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="AfterConstruction" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="BeforeDestruction" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="Dispatch" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="DefaultHandler" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="NewInstance" visibility="public" procflags="class virtual">
+              </methodref>
+              <methodref name="FreeInstance" visibility="public" procflags="virtual">
+              </methodref>
+              <methodref name="Destroy" visibility="public" procflags="destructor virtual">
+              </methodref>
+              <methodref name="GetDisposed" visibility="protected" procflags="inline">
+              </methodref>
+              <methodref name="CheckDisposed" visibility="protected" procflags="inline">
+              </methodref>
+              <propertyref name="Disposed" visibility="protected">
+              </propertyref>
+            </ancestor>
+          </ancestor>
+        </ancestor>
+      </ancestor>
+    </ancestor>
+    <members>
+      <field name="FSource" type="TState" visibility="private" size="4" offset="104" file="UState.pas" line="357" />
+      <field name="FSink" type="TState" visibility="private" size="4" offset="108" file="UState.pas" line="358" />
+      <field name="FTransferFactor" type="Double" visibility="private" size="8" offset="112" file="UState.pas" line="359" />
+      <field name="FLimitToSource" type="Boolean" visibility="private" size="1" offset="120" file="UState.pas" line="360" />
+      <field name="FDemand" type="Double" visibility="private" size="8" offset="128" file="UState.pas" line="361" />
+      <field name="FSourceLost" type="Boolean" visibility="private" size="1" offset="136" file="UState.pas" line="362" />
+      <field name="FSinkLost" type="Boolean" visibility="private" size="1" offset="137" file="UState.pas" line="362" />
+      <procedure name="SetEndpoint" visibility="private" file="UState.pas" line="363">
+        <parameters>
+          <parameter name="Endpoint" type="TState" paramflags="var" />
+          <parameter name="NewState" type="TState" />
+        </parameters>
+      </procedure>
+      <procedure name="SetSource" visibility="private" file="UState.pas" line="364">
+        <parameters>
+          <parameter name="Value" type="TState" />
+        </parameters>
+      </procedure>
+      <procedure name="SetSink" visibility="private" file="UState.pas" line="365">
+        <parameters>
+          <parameter name="Value" type="TState" />
+        </parameters>
+      </procedure>
+      <function name="Donor" visibility="private" file="UState.pas" line="367">
+        <devnotes>
+           <summary>State losing mass: the source, or the sink if v is negative.</summary>
+        </devnotes>
+        <parameters>
+          <retval type="TState">
+            <devnotes>
+               <summary>TState is a class representing a state variable in the model, which has an initial value and a rate of change.</summary>
+               <remarks>Extends TVar and provides a constructor for creating state variables with initial value, change rate, and comment.</remarks>
+            </devnotes>
+          </retval>
+        </parameters>
+      </function>
+      <procedure name="Check" visibility="private" file="UState.pas" line="369">
+        <devnotes>
+           <summary>Raises an exception if the flow is not defined correctly.</summary>
+        </devnotes>
+      </procedure>
+      <constructor name="create" visibility="public" file="UState.pas" line="378">
+        <devnotes>
+           <summary>Instantiates a flow object.</summary>
+        </devnotes>
+        <parameters>
+          <parameter name="na" type="string" />
+          <parameter name="un" type="string" />
+          <parameter name="ASource" type="TState" />
+          <parameter name="ASink" type="TState" />
+          <parameter name="AFactor" type="Double" />
+          <parameter name="comm" type="string" />
+        </parameters>
+      </constructor>
+      <procedure name="ApplyFlows" visibility="public" procflags="class" file="UState.pas" line="383">
+        <devnotes>
+           <summary>Adds the flows to the rates of the connected state variables.</summary>
+           <param name="Flows">List of TFlow objects of the whole model.</param>
+           <param name="dt">Time step, needed for flows with LimitToSource.</param>
+        </devnotes>
+        <parameters>
+          <parameter name="Flows" type="TList" />
+          <parameter name="dt" type="Double" />
+        </parameters>
+      </procedure>
+      <destructor name="Destroy" visibility="public" file="UState.pas" line="384">
+        <parameters>
+        </parameters>
+      </destructor>
+      <function name="HasLostEndpoint" visibility="public" file="UState.pas" line="386">
+        <devnotes>
+           <summary>Indicates whether an endpoint was destroyed and has yet to be explicitly rebound.</summary>
+        </devnotes>
+        <parameters>
+          <retval type="Boolean" />
+        </parameters>
+      </function>
+      <property name="Source" visibility="public" read="FSource" write="SetSource" type="TState" file="UState.pas" line="389">
+        <devnotes>
+           <summary>State variable losing v; nil: flow from the environment of the model.</summary>
+           <remarks>States of other submodels have to be connected in InitAfterBinding.</remarks>
+        </devnotes>
+      </property>
+      <property name="Sink" visibility="public" read="FSink" write="SetSink" type="TState" file="UState.pas" line="391">
+        <devnotes>
+           <summary>State variable gaining v * TransferFactor; nil: flow to the environment of the model.</summary>
+        </devnotes>
+      </property>
+      <property name="TransferFactor" visibility="public" read="FTransferFactor" write="FTransferFactor" type="Double" default="0" file="UState.pas" line="394">
+        <devnotes>
+           <summary>Part of the flow reaching the sink, e.g. below 1 for respiration losses, or a unit conversion.</summary>
+           <remarks>Default is 1. A negative flow requires a factor of 1.</remarks>
+        </devnotes>
+      </property>
+      <property name="LimitToSource" visibility="public" read="FLimitToSource" write="FLimitToSource" type="Boolean" file="UState.pas" line="398">
+        <devnotes>
+           <summary>Reduces the flow if the source would become negative within the time step.</summary>
+           <remarks>Default is false. All limited flows leaving a state are reduced by the same factor.
+           Inflows by other flows in the same time step are not counted as available.</remarks>
+        </devnotes>
+      </property>
+      <property name="Demand" visibility="public" read="FDemand" type="Double" default="0" file="UState.pas" line="400">
+        <devnotes>
+           <summary>Flow calculated by the submodel, before a reduction by LimitToSource.</summary>
+        </devnotes>
+      </property>
+    </members>
+  </class>
+  <class name="TExternV" file="UState.pas" line="405">
     <devnotes>
        <summary>TExternV is a class representing an external variable in the model. Values of model elements outside a submodel are called &quot;external variables&quot; and can be accessed via pointers.</summary>
        <remarks>The default method for setting the link to the external variable is to search for it in the model by its name. Extends THumeNumEntity and provides methods for getting and setting the value, as well as creating the external variable with a name, units, and an external value type.</remarks>
@@ -1484,27 +1824,27 @@
       </ancestor>
     </ancestor>
     <members>
-      <field name="fSearch" type="Boolean" visibility="private" size="1" offset="96" file="Ustate.pas" line="322">
+      <field name="fSearch" type="Boolean" visibility="private" size="1" offset="96" file="UState.pas" line="409">
         <devnotes>
            <summary>Indicates if the external variable is searched for in the model. If not, it is assumed to be set by connecting two submodels by a direct link.</summary>
         </devnotes>
       </field>
-      <field name="f_Ex" type="TExValue" visibility="private" size="1" offset="97" file="Ustate.pas" line="325">
+      <field name="f_Ex" type="TExValue" visibility="private" size="1" offset="97" file="UState.pas" line="412">
         <devnotes>
            <summary>External value type.</summary>
         </devnotes>
       </field>
-      <field name="Conversion_f" type="Double" visibility="private" size="8" offset="104" file="Ustate.pas" line="328">
+      <field name="Conversion_f" type="Double" visibility="private" size="8" offset="104" file="UState.pas" line="415">
         <devnotes>
            <summary>Conversion factor.</summary>
         </devnotes>
       </field>
-      <field name="fSource" type="string" visibility="private" size="4" offset="112" file="Ustate.pas" line="331">
+      <field name="fSource" type="string" visibility="private" size="4" offset="112" file="UState.pas" line="418">
         <devnotes>
            <summary>Source of the external variable, e.g. a file or a submodel.</summary>
         </devnotes>
       </field>
-      <function name="get_value" visibility="private" procflags="override" file="Ustate.pas" line="334">
+      <function name="get_value" visibility="private" procflags="override" file="UState.pas" line="421">
         <devnotes>
            <summary>Getter for the numerical value of the external variable.</summary>
         </devnotes>
@@ -1512,7 +1852,7 @@
           <retval type="Double" />
         </parameters>
       </function>
-      <procedure name="set_value" visibility="private" procflags="override" file="Ustate.pas" line="336">
+      <procedure name="set_value" visibility="private" procflags="override" file="UState.pas" line="423">
         <devnotes>
            <summary>Setter for the numerical value of the external variable.</summary>
         </devnotes>
@@ -1520,18 +1860,18 @@
           <parameter name="value" type="Double" />
         </parameters>
       </procedure>
-      <field name="F_N" type="string" visibility="public" size="4" offset="116" file="Ustate.pas" line="340">
+      <field name="F_N" type="string" visibility="public" size="4" offset="116" file="UState.pas" line="427">
         <devnotes>
            <summary>Name of the external variable.</summary>
         </devnotes>
       </field>
-      <field name="f_v" visibility="public" size="4" offset="120" file="Ustate.pas" line="343">
+      <field name="f_v" visibility="public" size="4" offset="120" file="UState.pas" line="430">
         <devnotes>
            <summary>Pointer to the external variable.</summary>
         </devnotes>
         <pointer name="f_v" type="Double" indircnt="1" />
       </field>
-      <constructor name="create" visibility="public" file="Ustate.pas" line="350">
+      <constructor name="create" visibility="public" file="UState.pas" line="437">
         <devnotes>
            <summary>Instantiates an external variable object.</summary>
            <param name="Nname">Name of the external variable.</param>
@@ -1546,7 +1886,7 @@
           <parameter name="c" type="string" />
         </parameters>
       </constructor>
-      <procedure name="setPointer" visibility="public" file="Ustate.pas" line="353">
+      <procedure name="setPointer" visibility="public" file="UState.pas" line="440">
         <devnotes>
            <summary>Set pointer of the &quot;value&quot; variable.</summary>
            <param name="NewPointer">Pointer to the external value.</param>
@@ -1555,22 +1895,22 @@
           <parameter name="NewPointer" type="Pointer" />
         </parameters>
       </procedure>
-      <property name="Ex" visibility="published" read="f_Ex" write="f_Ex" type="TExValue" file="Ustate.pas" line="356">
+      <property name="Ex" visibility="published" read="f_Ex" write="f_Ex" type="TExValue" file="UState.pas" line="443">
         <devnotes>
            <summary>Type of external value.</summary>
         </devnotes>
       </property>
-      <property name="Search" visibility="published" read="fSearch" write="fSearch" type="Boolean" file="Ustate.pas" line="358">
+      <property name="Search" visibility="published" read="fSearch" write="fSearch" type="Boolean" file="UState.pas" line="445">
         <devnotes>
            <summary>Flag indicating if the external variable is searched for in the model.</summary>
         </devnotes>
       </property>
-      <property name="C_f" visibility="published" read="Conversion_f" write="Conversion_f" type="Double" default="0" file="Ustate.pas" line="360">
+      <property name="C_f" visibility="published" read="Conversion_f" write="Conversion_f" type="Double" default="0" file="UState.pas" line="447">
         <devnotes>
            <summary>Conversion factor.</summary>
         </devnotes>
       </property>
-      <property name="Source" visibility="published" read="fSource" write="fSource" type="string" default="0" file="Ustate.pas" line="362">
+      <property name="Source" visibility="published" read="fSource" write="fSource" type="string" default="0" file="UState.pas" line="449">
         <devnotes>
            <summary>Source of the external variable.</summary>
         </devnotes>
