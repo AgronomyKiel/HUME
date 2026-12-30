@@ -154,6 +154,8 @@ The former `MFPvar` sink method is replaced by `SinkTermMethod = MFP`, `WithClas
 
 - nFKcrit: As psi_2 but for the option nFK~crit~. The parameter nFKcrit is the soil water content from which on water uptake decrease.
 
+- psi2diff, Trefhigh, Treflow: With the option Feddes, the critical tension decreases by psi2diff between the transpiration rates Treflow and Trefhigh. The former names feddes_a, feddes_b and feddes_c have no effect; a warning is given if other values than the defaults are assigned to them.
+
 ## Distribution of potential water uptake between soil layers
 
 The potential transpiration (T~pot~) is distributed to the different soil layers according to the root length in the different soil layers.
@@ -1127,11 +1129,11 @@ It is 0 without roots. The reduction factors of the first internal time step are
 
 ## Automatic irrigation
 
-With `AutoIrri = yes`, water is added to the first layer with the rate `IrriAmount` \[mm d^-1^\] as long as the criterion selected by `AutoIrriMethod` is met. Except for the capacity model, water exceeding the saturation of the first layer is added to the ponded water and, above `PondMax`, to runoff.
+With `AutoIrri = yes`, water is added to the first layer with the rate `IrriAmount` \[mm d^-1^\] as long as the criterion selected by `AutoIrriMethod` is met. Except for the capacity model, water exceeding the saturation of the first layer is added to the ponded water and, above `PondMax`, to runoff. The cumulative irrigation `CumAutoIrrigation` is included in the global water balance.
 
 ## Cumulative transpiration and water balance
 
-Root uptake updates the `CumTrans` state inherited from `TSoilWaterMod`. The state is registered and integrated once, so the rooted-soil output and the base-class global water balance use the same cumulative transpiration. For saturated `MixedHydrus` layers, negative tension denotes positive pressure; matric-flux-potential lookup uses zero tension for those layers.
+Root uptake updates the `CumTrans` state inherited from `TSoilWaterMod`. The state is registered and integrated once, so the rooted-soil output and the base-class global water balance use the same cumulative transpiration. Layers below the groundwater table do not take up water. The balance covers the layers down to `bil_nr`; uptake by deeper roots appears as a balance error. For saturated `MixedHydrus` layers, negative tension denotes positive pressure; matric-flux-potential lookup uses zero tension for those layers.
 
 # Submodel Objects
 

@@ -255,7 +255,6 @@ type
     procedure Find_Number_of_computation_Layers;
     procedure CalcTotalWaterAmounts;
     procedure CalcProfileWaterBalance(OldSumSoilwater: Extended);
-    procedure CalcGlobalWaterBalance;
     procedure InitDailySums_and_Changes(var OldSumSoilwater: real);
     procedure CalcProfile_and_HorizonSums;
     procedure TransferWGsToNextINI;
@@ -313,6 +312,9 @@ type
 
     /// <summary>Limits each layer sink to the water available above the permanent wilting point during the current time step.</summary>
     procedure LimitSinkRatesToAvailableWater; virtual;
+
+    /// <summary>Calculates the cumulative water balance error since the start of the simulation [mm].</summary>
+    procedure CalcGlobalWaterBalance; virtual;
 
   public
     /// <summary>actual number of layers to be calculated, variable in case of groundwater influence</summary>

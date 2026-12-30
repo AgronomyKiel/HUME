@@ -103,6 +103,9 @@ type
     /// <summary>Whether SinkRedF has been calculated since the last initialization.</summary>
     fSinkRedFInitialized: boolean;
 
+    /// <summary>Whether the warning about former Feddes parameter names has been given.</summary>
+    fFormerFeddesWarned: boolean;
+
     /// <summary> procedure for setting the with roots option </summary>
     procedure setWithRoots(settrue: boolean);
     procedure CreateOptionsRootedSoil;
@@ -117,7 +120,10 @@ type
     function CalculateEmpiricalSinkWeight(const RootLengthDensity,
       LayerThickness: real; const LayerIndex: integer): real;
     procedure UpdateSoilWaterAmountMatrix(const SurfaceWaterAddition: real);
-    procedure CalcPotentialSinks(Sum_Sqr_wl: real; sum_wl: real; i: Integer);
+    /// <summary>Distributes potential transpiration over the rooted layers and applies the sink reduction factors.</summary>
+    procedure CalcPotentialSinks;
+    /// <summary>Warns once if a value was assigned to a former Feddes parameter name, which has no effect.</summary>
+    procedure CheckFormerFeddesParameters;
     /// <summary>Adds automatic irrigation to the first layer if the selected criterion is met.</summary>
     procedure AddIrrigation;
     /// <summary>Adds the irrigation of an internal time step and updates water content and tension of the first layer.</summary>
@@ -135,6 +141,9 @@ type
   protected
     /// <summary>Applies the available-water limit and keeps class-resolved MFP sinks synchronized with the layer sinks.</summary>
     procedure LimitSinkRatesToAvailableWater; override;
+
+    /// <summary>Adds the automatic irrigation to the global water balance.</summary>
+    procedure CalcGlobalWaterBalance; override;
 
   public
 
@@ -174,9 +183,6 @@ type
 
     /// <summary>Actual standard deviation of volumetric soil water content in each layer [cm3.cm-3].</summary>
     ThetaStdDev_arr: TSoilvarArray;
-
-    /// <summary> Not used, the variable is not created </summary>
-    WLges: TVar;
 
     // w_influx : TSoilVarArray; /// Wasserinfluxraten [cm3.cm-1.d-1]
 
@@ -338,6 +344,12 @@ implementation
 
 uses
   SysUtils, math; // , dialogs;
+
+const
+  /// <summary>Defaults of the former Feddes parameter names feddes_a [cm], feddes_b and feddes_c [mm/d].</summary>
+  FormerFeddesADefault = 400;
+  FormerFeddesBDefault = 5;
+  FormerFeddesCDefault = 1;
 
 procedure TSoilWaterModelR.InitializeSoilWaterMatrices;
 var
@@ -701,19 +713,19 @@ begin
     'soil water tension from which root water uptake reduces if either the FEDDES, psi_crit or psicrit_corr option is chosen');
   ParCreate('psi_3', '[cm]', 15000, psi_3,
     'lower limit of soil water extraction');
-  ParCreate('feddes_a', '[cm]', 400, feddes_a,
-    'decrease of psi_2 at high pot. Transp.');
+  ParCreate('feddes_a', '[cm]', FormerFeddesADefault, feddes_a,
+    'former name of psi2diff, no effect');
   ParCreate('psi2diff', '[cm]', 400, psi2diff,
     'decrease of psi_2 at high pot. Transp.');
 
-  ParCreate('feddes_b', '[mm/d]', 5, feddes_b,
-    'upper transpiration threshold for psi_2 calculation');
+  ParCreate('feddes_b', '[mm/d]', FormerFeddesBDefault, feddes_b,
+    'former name of Trefhigh, no effect');
 
   ParCreate('Trefhigh', '[mm/d]', 6, Trefhigh,
     'upper transpiration threshold for psi_2 calculation');
 
-  ParCreate('feddes_c', '[mm/d]', 1, feddes_c,
-    'lower transpiration rate threshold for psi_2 calculation, for lower potential transpiration rates psi_2 is not further increased');
+  ParCreate('feddes_c', '[mm/d]', FormerFeddesCDefault, feddes_c,
+    'former name of Treflow, no effect');
 
   ParCreate('Treflow', '[mm/d]', 1, Treflow,
     'lower transpiration rate threshold for psi_2 calculation, for lower potential transpiration rates psi_2 is not further increased');
@@ -930,6 +942,7 @@ begin
   else
     fpsi_logscale := true;
 
+  CheckFormerFeddesParameters;
   /// <remarks>The former parameter names only show the values of their successors.</remarks>
   feddes_a.v := psi2diff.v;
   feddes_b.v := Trefhigh.v;
@@ -1093,9 +1106,6 @@ begin
 end;
 
 procedure TSoilWaterModelR.CalcSinks;
-var
-  Sum_Sqr_wl, sum_wl: real;
-  i: integer;
 begin
   inherited CalcSinks;
   if not FWithRoots then
@@ -1121,10 +1131,7 @@ begin
     exit;
   end;
 
-  Sum_Sqr_wl := 0.0;
-  sum_wl := 0.0;
-  i := 0;
-  CalcPotentialSinks(Sum_Sqr_wl, sum_wl, i);
+  CalcPotentialSinks;
   Calcsink_red_f;
 end;
 
@@ -1218,14 +1225,12 @@ var
   potMaxInflow: TSoilArray;
   HalfDistance: TSoilArray;
   theta_root: TSoilArray;
-  iw_max: TSoilArray;
-  Wupmax: TSoilArray;
 begin
   RootLengthDensityForUptake := ExWld_arr[i].v;
   if OptSinkTermMethod = MFP then
     RootLengthDensityForUptake := RootLengthDensityForUptake * FracActRoots.v;
   // root length in that layer in cm/ha from RLD [cm.cm-3] to rl in cm.ha-1
-  rl[i] := 0.1 * RootLengthDensityForUptake * Thick[i] * 1E8;
+  rl[i] := RootLengthDensityForUptake * Thick[i] * 1E8;
   // only the diffusion method calculates Dw_arr, therefore the diffusivity [cm2/s] is derived from the actual water content
   SoilWaterDiffusivity := max(0.0, WPar[i].Dw_f(theta_arr[i].v)) / 86400;
   // water inflow per unit root length at noon [cm3/cm/s], based on the current, already reduced sink term and root length
@@ -1234,10 +1239,6 @@ begin
   HalfDistance[i] := abstand_func(RootLengthDensityForUptake);
   // soil water content at root surface based on this water inflow and soil water diffusivity [cm3/cm3] with steady state flow assumption
   theta_root[i] := baf(theta_arr[i].v, potMaxInflow[i], SoilWaterDiffusivity, HalfDistance[i], RootRad.v);
-  // maximum soil water influx rate [cm3.cm-1.s-1] based on soil water content at root surface, minimum soil water content at root surface, soil water diffusivity and half distance between roots
-  iw_max[i] := Iwmax(theta_arr[i].v, PWP_Arr[i], SoilWaterDiffusivity, HalfDistance[i], RootRad.v);
-  // maximum water uptake per layer [cm/d] based on maximum soil water influx rate and root length in that layer
-  Wupmax[i] := iw_max[i] * rl[i] * 1E-4 * 1E-3 * 1E-1;
   // soil water tension at root surface based on soil water content at root surface and soil water retention curve
   Psi_Root[i] := min(power(10, 4.2), WPar[i].psi_b_f(theta_root[i]));
   // calculation of a soil water content difference between the root surface and the bulk soil
@@ -1336,14 +1337,13 @@ begin
   end;
 end;
 
-procedure TSoilWaterModelR.CalcPotentialSinks(Sum_Sqr_wl: real;
-  sum_wl: real; i: Integer);
+procedure TSoilWaterModelR.CalcPotentialSinks;
 var
   Sqr_Wl_arr: TSoilArray;
-  Local_i: Integer;
+  Sum_Sqr_wl: real;
+  i: Integer;
 begin
   Sum_Sqr_wl := 0.0;
-  sum_wl := 0.0;
 
   act_rooted_comps.v := 0.0;
   for i := 1 to act_n_comp do
@@ -1358,28 +1358,68 @@ begin
     writeln('Number of rooted compartments larger than balance index, computed balance probably not correct');
 {$ENDIF}
 
-  for Local_i := 1 to act_n_comp do
+  for i := 1 to act_n_comp do
   begin
-    Sqr_Wl_arr[Local_i] := CalculateEmpiricalSinkWeight(
-      ExWld_arr[Local_i].v, Thick[Local_i], Local_i);
-    sum_wl := sum_wl + ExWld_arr[Local_i].v * Thick[Local_i];
-    Sum_Sqr_wl := Sum_Sqr_wl + Sqr_Wl_arr[Local_i];
+    Sqr_Wl_arr[i] := CalculateEmpiricalSinkWeight(ExWld_arr[i].v, Thick[i], i);
+    Sum_Sqr_wl := Sum_Sqr_wl + Sqr_Wl_arr[i];
   end;
 
   Sum_Sink := 0.0;
-  for Local_i := 1 to act_n_comp do
+  for i := 1 to act_n_comp do
   begin
-    if (Sum_Sqr_wl > 0.0) and (Sqr_Wl_arr[Local_i] > 1E-6) then
+    if (Sum_Sqr_wl > 0.0) and (Sqr_Wl_arr[i] > 1E-6) then
       // Convert potential transpiration from mm.d-1 to cm.d-1.
-      Sink_arr[Local_i].v := 0.1 * PotTrans.v * Sqr_Wl_arr[Local_i] /
-        Sum_Sqr_wl
+      Sink_arr[i].v := 0.1 * PotTrans.v * Sqr_Wl_arr[i] / Sum_Sqr_wl
     else
-      Sink_arr[Local_i].v := 0.0;
+      Sink_arr[i].v := 0.0;
 
-    Sink_arr[Local_i].v := max(0.0,
-      Sink_arr[Local_i].v * SinkRedF[Local_i]);
-    Sum_Sink := Sum_Sink + Sink_arr[Local_i].v;
+    Sink_arr[i].v := max(0.0, Sink_arr[i].v * SinkRedF[i]);
+    Sum_Sink := Sum_Sink + Sink_arr[i].v;
   end;
+
+  /// <remarks>No uptake from layers below the groundwater table, also if the table has risen.</remarks>
+  for i := act_n_comp + 1 to n_comp do
+    Sink_arr[i].v := 0.0;
+end;
+
+procedure TSoilWaterModelR.CalcGlobalWaterBalance;
+begin
+  inherited CalcGlobalWaterBalance;
+  global_WaterBalance := global_WaterBalance + CumAutoIrrigation.v;
+  CumGlobalWaterBalance.v := global_WaterBalance;
+end;
+
+procedure TSoilWaterModelR.CheckFormerFeddesParameters;
+var
+  Names: string;
+
+  procedure Check(Former, Current: Tpar; const DefaultValue: real);
+  begin
+    if (abs(Former.v - DefaultValue) > 1E-9) and
+      (abs(Former.v - Current.v) > 1E-9) then
+    begin
+      if Names <> '' then
+        Names := Names + ', ';
+      Names := Names + Former.name + ' (now ' + Current.name + ')';
+    end;
+  end;
+
+begin
+  if fFormerFeddesWarned or (not ShowWarnings) or
+    (OptSinkTermMethod <> Feddes) then
+    exit;
+  Names := '';
+  Check(feddes_a, psi2diff, FormerFeddesADefault);
+  Check(feddes_b, Trefhigh, FormerFeddesBDefault);
+  Check(feddes_c, Treflow, FormerFeddesCDefault);
+  if Names = '' then
+    exit;
+  fFormerFeddesWarned := true;
+{$IFNDEF NONVISUAL}
+  showmessage('Values of former parameters have no effect: ' + Names);
+{$ELSE}
+  writeln('Values of former parameters have no effect: ' + Names);
+{$ENDIF}
 end;
 
 procedure TSoilWaterModelR.CreateOptionsRootedSoil;

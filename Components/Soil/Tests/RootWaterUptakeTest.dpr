@@ -172,6 +172,77 @@ begin
   Writeln('PASS: automatic irrigation with all water methods');
 end;
 
+/// <summary>Uptake ends in layers which are reached by a rising groundwater table.</summary>
+procedure TestRisingGroundwater;
+var Sink: string;
+begin
+  for Sink in SinkMethods do
+    Run('Diffusion',Sink,150,procedure(S:TSoilWaterModelR;C:TMod)
+    var i:Integer;Sum,Table:Double;
+    begin
+      S.OptLowerBoundary.Option:='Groundwater';S.Opt_Randbed:=Groundwatertable;
+      Table:=195;Link(S.Groundwaterdepth,@Table);
+      Day(S,C);
+      Check(S.Sink_arr[15].v>0,'Uptake above the groundwater table');
+      Table:=95;Day(S,C);
+      Check(S.act_n_comp<12,'Groundwater table has risen');
+      Sum:=0;
+      for i:=1 to S.n_comp do begin
+        Sum:=Sum+S.Sink_arr[i].v*10;
+        if i>S.act_n_comp then Near(S.Sink_arr[i].v,0,0,'Uptake below the groundwater table');
+      end;
+      Near(Sum,S.ActTrans.v,0.05,'Layer uptake and transpiration');
+    end);
+  Writeln('PASS: uptake with rising groundwater table');
+end;
+
+/// <summary>The global water balance includes automatic irrigation.</summary>
+procedure TestGlobalBalance;
+begin
+  Run('Diffusion','Feddes',600,procedure(S:TSoilWaterModelR;C:TMod)
+  var i:Integer;Error0:Double;
+  begin
+    /// <remarks>Uptake below the balance depth is not part of the balance.</remarks>
+    for i:=Trunc(S.bil_nr.v)+1 to 20 do RLD[i]:=0;
+    C.Time.v:=C.Starttime+1;
+    Day(S,C);Error0:=S.CumGlobalWaterBalance.v;
+    S.AutoIrriOptStr.Option:='yes';S.Autoirri_nFKcrit.v:=60;
+    for i:=1 to 5 do Day(S,C);
+    Check(S.CumAutoIrrigation.v>1,'No irrigation');
+    Near(S.CumGlobalWaterBalance.v,Error0,0.05,'Global water balance with irrigation');
+  end);
+  Writeln('PASS: global water balance with irrigation');
+end;
+
+/// <summary>Compares the water content at the root surface with the steady state solution for the uptake per cm of root.</summary>
+procedure TestRootSurface;
+begin
+  Run('Diffusion','Psicrit_corr',300,procedure(S:TSoilWaterModelR;C:TMod)
+  var Inflow,Expected:Double;
+  begin
+    RLD[1]:=0.5;S.Sink_arr[1].v:=0.05;S.Calcsink_red_f;
+    /// <remarks>Uptake in cm3 per cm root and day at noon, 2.463 times the daily mean.</remarks>
+    Inflow:=1.64221194*1.5*0.05/(0.5*S.Thick[1]);
+    Expected:=Inflow/(2*Pi*S.WPar[1].Dw_f(S.theta_arr[1].v))*
+      Ln(1/Sqrt(Pi*0.5)/(1.65*S.RootRad.v));
+    Near(S.WcontDiff_arr[1].v,Expected,1E-9,'Water content difference to the root surface');
+  end);
+  Writeln('PASS: water content at the root surface');
+end;
+
+/// <summary>Values assigned to the former Feddes names do not affect the parameters in use.</summary>
+procedure TestFormerFeddes;
+begin
+  Run('Diffusion','Feddes',300,procedure(S:TSoilWaterModelR;C:TMod)
+  begin
+    S.ShowWarnings:=True;S.HoriNdx1.v:=20;
+    S.feddes_a.v:=100;S.Init(C);
+    Near(S.psi2diff.v,400,0,'psi2diff unchanged');
+    Near(S.feddes_a.v,400,0,'feddes_a shows the value in use');
+  end);
+  Writeln('PASS: former Feddes parameter names');
+end;
+
 begin
   Zero:=0;Emergence:=1;
   try
@@ -179,5 +250,9 @@ begin
     if (ParamCount=0) or (ParamStr(1)='psiroot') then TestPsiRoot;
     if (ParamCount=0) or (ParamStr(1)='moist') then TestMoistSoil;
     if (ParamCount=0) or (ParamStr(1)='irrigation') then TestIrrigation;
+    if (ParamCount=0) or (ParamStr(1)='groundwater') then TestRisingGroundwater;
+    if (ParamCount=0) or (ParamStr(1)='balance') then TestGlobalBalance;
+    if (ParamCount=0) or (ParamStr(1)='surface') then TestRootSurface;
+    if (ParamCount=0) or (ParamStr(1)='feddes') then TestFormerFeddes;
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.
