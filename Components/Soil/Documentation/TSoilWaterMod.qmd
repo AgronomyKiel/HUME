@@ -764,6 +764,14 @@ $$ {#eq-mixed-correction-system}
 
 After solving the system, the implementation updates $h_i^{t+1,k+1}=h_i^{t+1,k}+\delta_i^{k+1}$ and recalculates $\theta_i^{t+1,k+1}$ from the retention function.
 
+Tensions are limited to values $\ge 0$, so a layer cannot take up more water than its saturation content during the iteration. After convergence the water contents are therefore calculated from the interface fluxes:
+
+$$
+\theta_i^{t+1}=\theta_i^t+\frac{\Delta t}{D_i}\left(q_i-q_{i+1}-S_i\right).
+$$ {#eq-mixed-flux-balance}
+
+Water exceeding saturation is moved to the next layer above with free pore space and finally to the ponded water; above `PondMax` it becomes runoff. The interface fluxes are corrected accordingly. This closes the water balance of every layer, also in saturated profiles.
+
 #### Upper flux boundary
 
 At the upper boundary, the net surface flux $q_1$ is known from precipitation or irrigation minus evaporation. The first-compartment residual is

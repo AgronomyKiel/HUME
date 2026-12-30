@@ -3874,7 +3874,8 @@ var
     begin
       for i := act_n_comp + 1 to n_comp do
       begin
-        GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) *
+        /// <remarks>theta_new is already saturated in the first layer below the groundwater table.</remarks>
+        GW_inflow[i + 1] := (theta_arr[i].v - WPar[i].b_sat) *
           Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
         psi_new[i] := 0.0;
@@ -3882,6 +3883,26 @@ var
 
       for i := act_n_comp + 2 to n_comp + 1 do
         WflowInt_arr[i].v := WflowInt_arr[i - 1].v + GW_inflow[i];
+    end;
+  end;
+
+  /// <summary>Calculates the water contents from the interface fluxes.</summary>
+  /// <remarks>The solver limits the tension to 0 and thereby the water content to saturation. The water a layer
+  /// cannot store would be lost; here it is kept above saturation until CalcOverflow moves it upwards.</remarks>
+  procedure UpdateWaterContentsFromFlows;
+  var
+    i: integer;
+    BalancedTheta: real;
+  begin
+    for i := start to act_n_comp do
+    begin
+      BalancedTheta := theta_arr[i].v + (WflowInt_arr[i].v -
+        WflowInt_arr[i + 1].v - Sink_arr[i].v) * dt.v / Thick[i];
+      if abs(BalancedTheta - theta_new[i]) > 1E-12 then
+      begin
+        theta_new[i] := BalancedTheta;
+        psi_new[i] := WPar[i].psi_b_f(BalancedTheta);
+      end;
     end;
   end;
 
@@ -3901,6 +3922,7 @@ begin { procedure Mixedwater_solut }
     FinishIteration;
   until success;
   Find_flows;
+  UpdateWaterContentsFromFlows;
   FinishIterativeTransport(true);
 end;
 { -------------------------------------------------------------------------- }

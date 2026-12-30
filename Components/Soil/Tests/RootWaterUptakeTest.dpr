@@ -154,8 +154,8 @@ begin
       if not SameText(Method,'Richards') then
         Near(Water(S)-W,S.CumAutoIrrigation.v-S.CumTrans.v-S.CumRunoff.v,0.05,'Water balance');
     end);
-    /// <remarks>Richards and Mixed do not close the water balance of a saturated profile, with rain either.</remarks>
-    if not (SameText(Method,'Richards') or SameText(Method,'Mixed')) then
+    /// <remarks>The Richards method does not close the water balance of a saturated profile, with rain either.</remarks>
+    if not SameText(Method,'Richards') then
       Run(Method,'Feddes',20,procedure(S:TSoilWaterModelR;C:TMod)
       var W:Double;
       begin
