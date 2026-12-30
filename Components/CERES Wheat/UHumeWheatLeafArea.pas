@@ -226,7 +226,7 @@ type
     PLSC: array [1 .. MaxLeafNumber] of TState;
     
     /// <summary>
-    /// Area of leaf that senesces from a tiller on a given day - [cm2/d]
+    /// Cumulative senescent leaf area per plant [cm2/plant]
     /// </summary>
     SENLA: TState;
     
@@ -699,7 +699,7 @@ begin
   // VarCreate('fSLAWR', '',0, true, fSLAWR);
   VarCreate('potSLA', '', 0, true, potSLA,
     'average specific leaf area of canopy');
-  VarCreate('avIcrop', '', 0, true, avIcrop, 'Average radiation over 10 days');
+  VarCreate('avIcrop', '', 0, true, avIcrop, 'Average PAR below the canopy over 10 days');
 
   StateCreate('LAI', '[m2/m2]', 0, true, LAI, 'Leaf area index');
   StateCreate('PLA', '[cm2/plant]', 0, true, PLA, 'Plant leaf area');
@@ -712,8 +712,8 @@ begin
       StateCreate('PLSC_' + inttostr(i), '[cm2/plant]', 0, true, PLSC[i],
         'Leaf area of single leaves');
   end;
-  StateCreate('SENLA', '[cm2/d]', 0, true, SENLA,
-    'Area of leaf that senesces from a tiller on a given day');
+  StateCreate('SENLA', '[cm2/plant]', 0, true, SENLA,
+    'Cumulative senescent leaf area per plant');
   StateCreate('CUMPH', '[-]', 0, true, CUMPH,
     'cumulative phyllochrons since emergence');
   StateCreate('SUMDTT5', '[degree days]', 0, true, SUMDTT5,
@@ -866,7 +866,7 @@ begin
   ExternVCreate('NetRain', '[-]', statefield, NetRain,
     'Net rainfall (rainfall - interception)');
   ExternVCreate('Rad_Int', '[W/m2]', statefield, Rad_Int,
-    'Radiation intercepted by the canopy');
+    'Global radiation');
   // ExternVCreate('Tiln', '[-]', statefield, Tiln);
   for i := 1 to 4 do
   begin // Vier Blattetagen
@@ -1331,7 +1331,9 @@ begin
     avSLA.v := 0;
   if EC.v > 65 then
   begin
-    SENL.v := (LFWT_m2.v - sumMLAL.v) / plants.v;
+    // LFWT_m2 is the value at the beginning of the time step. The previous
+    // SENL has been subtracted in this step and must not be counted again.
+    SENL.v := max(0, (LFWT_m2.v - sumMLAL.v) / plants.v / GlobTime.c - SENL.v);
   end
   else if avSLA.v > 0 then
     SENL.v := min(LFWT_pl.v, PLALR.v / avSLA.v)
@@ -1542,7 +1544,7 @@ var
   j: integer;
 begin
   // Leaf senescence due to light limition (APSIM I_Wheat Meinke 1998)
-  // ten day running mean of global radiation above canopy(avIcrop)
+  // ten day running mean of PAR below the canopy (avIcrop)
   for i := 9 downto 1 do
   begin
     Icrop[i + 1] := Icrop[i];
@@ -1660,8 +1662,13 @@ begin
 
   if (ISTAGE.v >= 2) and (avIcrop.v < Icrit.v) and (EC.v < EC_lgend.v) then
   begin
-    // Sustainable LAI under low radiation: LAIs = ln(Icrit/Icrop) / -kPAR.
-    LAIs := ln(Icrit.v / avIcrop.v) / -kPAR.v;
+    // Sustainable LAI: the radiation below the canopy equals Icrit. avIcrop is
+    // already the radiation below the actual LAI, therefore the logarithm gives
+    // the LAI exceeding the sustainable value.
+    if avIcrop.v > 0 then
+      LAIs := max(0, LAI.v - ln(Icrit.v / avIcrop.v) / kPAR.v)
+    else
+      LAIs := 0;
 
     if LAI.v > 0 then
       Result := max(0, min((((LAI.v - LAIs) / 20) * 1E4) / plants.v,

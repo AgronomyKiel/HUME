@@ -68,9 +68,10 @@ begin
   DEC:= -ARCSIN(SIN(23.45 * RADi) * COS(2* PI * (DayOfYear.v + 10) / 365));
   SINLD:= Sin(RADi * Latitude.v) * Sin(Dec);
   COSLD:= COS(RADi * Latitude.v) * COS(DEC);
+  // at high latitudes the sun does not set or rise on some days: 24 or 0 h
   AOB:= SINLD / COSLD;
-  DayLength.v := 12.0 * ( 1 + 2 * ARCSIN(AOB) / PI);
-  DayLengthP.v := 12.0 * ( 1 + 2 * ARCSIN((-SIN(-4 * RADi) + SINLD) / COSLD) / PI);
+  DayLength.v := 12.0 * ( 1 + 2 * ARCSIN(EnsureRange(AOB, -1, 1)) / PI);
+  DayLengthP.v := 12.0 * ( 1 + 2 * ARCSIN(EnsureRange((-SIN(-4 * RADi) + SINLD) / COSLD, -1, 1)) / PI);
 end;
 
 procedure TDayLength.CalcRates;

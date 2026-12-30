@@ -226,7 +226,7 @@ $$PLALR_a = min(\frac { PLSC[trunc(LN) - 4]} {dt}, senratesLA[trunc(LN) - 4] * T
 
 where $PLSC$ is the leaf area of the leaf age class, $T_{eff}$ is the effective temperature, $PHINT$ is the phyllochron interval, and $PLALR_a$ is the leaf area loss rate due to age.
 
-An examination of the leaf senescence algorithms in HumeWheat showed that this approach is not suitable for the leaf area simulation in the early stages of the crop within the context of HumeWheat. The leaf area loss rate is too high and leads to a too low leaf area index in the early stages of the crop. Therefore, it is recommend to set the option `optUseAgeDependendLeafSenescene` to false, which is the default value in the model.
+An examination of the leaf senescence algorithms in HumeWheat showed that this approach is not suitable for the leaf area simulation in the early stages of the crop within the context of HumeWheat. The leaf area loss rate is too high and leads to a too low leaf area index in the early stages of the crop. Therefore, it is recommend to set the option `optUseAgeDependentLeafSenescence` to false, which is the default value in the model. The option does not affect the leaf senescence in later stages described in the next section.
 
 ```{r}
 #| label: fig-PLSCGR
@@ -342,17 +342,17 @@ p
 
 In later stages the leaf senescence is calculated as a fraction of the existing leaf area per plant, the effective day temperature and a stage specific parameter. (see https://nowlin.css.msu.edu/wheat_book/CHAPTER2.html)
 
-For ISTAGE 2 and 4 (BBCH 30-57, see [the CERES-Wheat development stages](TDevelopment.qmd#tbl-CWDevStages)), the equation is:
+For ISTAGE 2 and 3 (from BBCH 30 to the end of ear growth, see [the CERES-Wheat development stages](TDevelopment.qmd#tbl-CWDevStages)), the equation is:
 
 $$PLALR_a = PSENLeaf_1 \cdot T_{eff} \cdot GPLA$$ {#eq-PLALRa1}
 
-and similarly at ISTAGE 5 (BBCH 58-71):
+and similarly at ISTAGE 4 (until the beginning of grain filling, BBCH 71):
 
 $$PLALR_a = PSENLeaf_2 \cdot T_{eff} \cdot GPLA$$ {#eq-PLALRa2}
 
-where $PSENLeaf_1$ is a parameter of the regression equation.
+where $PSENLeaf_1$ and $PSENLeaf_2$ are the relative loss rates and $GPLA$ is the current green leaf area per plant. These rates are always calculated, independent of the option `optUseAgeDependentLeafSenescence`.
 
-The parameter values *PSENLeaf_1* and *PSENLeaf_2* have defaults of 0.0003 and 0.0006 $cm^2 \cdot °Cd^{-1}$ in the model. From @fig-LAISens_PSEN1 it becomes obvious that the parameter PSENLeaf_1 is a sensitive parameter for the leaf area index simulation. It remains to be discussed if values \> 0 improve the predictive quality of the model.
+The parameter values *PSENLeaf_1* and *PSENLeaf_2* have defaults of 0.0003 and 0.0006 $°Cd^{-1}$ in the model. From @fig-LAISens_PSEN1 it becomes obvious that the parameter PSENLeaf_1 is a sensitive parameter for the leaf area index simulation. It remains to be discussed if values \> 0 improve the predictive quality of the model.
 
 ```{r}
 #| label: fig-LAISens_PSEN1
@@ -454,13 +454,13 @@ p
 
 ### Drought stress
 
-The sub model includes an option to calculate drought stress induced leaf senescence. This option is set to true by default, but can be switched off in the options of the model. The option is named `optUseDroughtStressLeafSenescence` and can be set to false if the drought stress induced leaf senescence should not be calculated.
+The sub model includes an option to calculate drought stress induced leaf senescence. This option is set to true by default, but can be switched off in the options of the model. The option is named `optUseDroughtDependentLeafSenescence` and can be set to false if the drought stress induced leaf senescence should not be calculated.
 
 The approach for calculating drought induced leaf senescence is mainly taken from [@Meinke1998].
 
-The base for the calculation of the drought stress is a moving average of the relative TranspirationInterception-ratio, i.e. the ratio of the sum of the actual transpiration and interception to the sum of potential transpiration and interception.
+The base for the calculation of the drought stress is a 10 day moving average of the relative TranspirationInterception-ratio, i.e. the ratio of the sum of the actual transpiration and interception to the sum of potential transpiration and interception.
 
-If this average ratio (TransIntRatio~even~) and the actual TransIntRatio are smaller than a threshold value (TR~crit~) drought stress induced leaf senescence is calculated. The threshold value *TR~crit~* is set to 0.62 in the model and therefore lower than the value used by @Meinke1998 which is 0.8. This means that drought stress induced leaf senescence occurs if the average *and* the actual ratio of actual to potential transpiration+interception is smaller than 0.62.
+If this average ratio (TransIntRatio~even~) and the actual TransIntRatio are smaller than a threshold value (TR~crit~) drought stress induced leaf senescence is calculated. The threshold value is the parameter `TRCrit`. Its default of 0.8 is the value used by @Meinke1998; many parameter files use the lower value of 0.62. Drought stress induced leaf senescence only occurs if the average *and* the actual ratio of actual to potential transpiration+interception are smaller than this value.
 
 In a next step a sustainable leaf area index (LAI~s~) is calculated which gives a ratio of the sum of actual transpiration + interception to the sum of potential transpiration to interception equals the value of TR~crit~.
 
@@ -488,9 +488,9 @@ where $LAI_{max}$ is the maximum leaf area index, $PLALR_{max}$ is the maximum l
 
 Alternatively, the classical leaf senescence calculation from the CERES-Wheat model can be used. With this algorithm, the leaf area decline during ripening is controlled by the accumulated temperature sum during ISTAGE 5:
 
-$$PLALR_n = GPLA \cdot 2 \cdot SUMDTT_5 \cdot \frac { T_{eff}}{TSum_{GF}^2} $$ {#eq-PLALRn_v2}
+$$PLALR_p = GPLA \cdot 2 \cdot SUMDTT_5 \cdot \frac { T_{eff}}{TSum_{GF}^2} $$ {#eq-PLALRn_v2}
 
-where $GPLA$ is the leaf area per plant, $SUMDTT5$ is the accumulated temperature sum during ISTAGE 5, $T_{eff}$ is the temperature sum increment, and $TSum_{GF}^2$ is the value of unscaled parameter P5, giving the length of the grain filling period in degree days. The default value of $P5$ is set to 11.67 in the model. According to [the grain-filling temperature-sum equation](TDevelopment.qmd#eq-TSumGF) the equivalent value of $TSum_{GF}$ is `r 430+11.67*20` \[°Cd\].
+where $PLALR_p$ is the leaf area loss rate during ripening, $GPLA$ is the current green leaf area per plant, $SUMDTT5$ is the accumulated temperature sum during ISTAGE 5, calculated from 0.75 times the maximum plus 0.25 times the minimum temperature without a base temperature, $T_{eff}$ is the temperature sum increment, and $TSum_{GF}^2$ is the value of unscaled parameter P5, giving the length of the grain filling period in degree days. The default value of $P5$ is set to 11.67 in the model. According to [the grain-filling temperature-sum equation](TDevelopment.qmd#eq-TSumGF) the equivalent value of $TSum_{GF}$ is `r 430+11.67*20` \[°Cd\].
 
 The leaf area dynamics of the two algorithms are compared in @fig-LateSenescenceComparison. The CERES-Wheat based algorithm leads to a more smooth leaf area decline during ripening but remains at LAI values \> 0 at full ripening stage. The N-concentration-based algorithm starts obviously later.
 
@@ -537,36 +537,49 @@ p
 
 ### Light limitation
 
-Optionally, the effect of self shading on leaf senescence can be considered. The light dependent leaf senescence is calculated from the leaf area index if the 10 day average of radiation (PAR~av~) \[MJ^.^m^-2.^d^-1^\] is falling below a threshold value named I~crit~. The threshold value is set to 0.2 \[MJ^.^m^-2.^d^-1^\] in the model, which is much lower than the value of 1 \[MJ^.^m^-2.^d^-1^\] from @Meinke1998.
+Optionally, the effect of self shading on leaf senescence can be considered (option `optUseLightDependentLeafSenescence`, default true). Light dependent leaf senescence is calculated if the 10 day average of the photosynthetically active radiation below the canopy (PAR~av~) \[MJ^.^m^-2.^d^-1^\] is falling below a threshold value named I~crit~. The daily value is
 
-Light dependent senescence only occurs between BBCH 31 and 39, the latter value is, however, a parameter describing the end of leaf growth (EClgend).
+$$PAR_{below} = PAR \cdot e^{-k_{PAR} \cdot LAI}$$ {#eq-PARbelow}
 
-The daily senescence rate due to light limitation is calculated from the difference of the actual LAI and the sustainable LAI multiplied with the radiation sum divided by 10 days and divided by the number of plants per m^2^, thereby the factor 1e4 converts m^2^ to cm^2^
+The threshold value is the parameter `Icrit`. Its default is 0.8 \[MJ^.^m^-2.^d^-1^\]; @Meinke1998 use a value of 1 \[MJ^.^m^-2.^d^-1^\].
 
-In a first step a sustainable leaf area index (LAI~s~) is calculated, which depends on the radiation sum and the critical radiation sum (I~crit~) according to the following equation:
+Light dependent senescence only occurs from ISTAGE 2 (BBCH 30) until the end of leaf growth, parameter `EC_LGend` of `THumeWheatPartitioning` (default BBCH 39).
 
-$$LAI_s =  ln \left( \frac{I_{crit}} {PAR_{av}} \right)  \cdot \frac {1} {-k_{PAR}}$$ {#eq-LAIs}
+In a first step a sustainable leaf area index (LAI~s~) is calculated. This is the leaf area index at which the radiation below the canopy equals I~crit~:
 
-where $Icrit$ is the critical radiation sum, $PAR_{av}$ is the 10 day average of photosynthetic active radiation, and $k_{PAR}$ is the extinction coefficient for PAR radiation. The default value of $kPAR$ is set to 0.7 in the model.
+$$LAI_s = \max \left( 0, LAI - \frac{1}{k_{PAR}} \cdot ln \left( \frac{I_{crit}} {PAR_{av}} \right) \right)$$ {#eq-LAIs}
 
-The daily senescence rate due to light limitation is calculated from the difference of the actual LAI and the sustainable LAI multiplied with the radiation sum divided by 20 days and divided by the number of plants per m^2^, thereby the factor 1e4 converts m^2^ to cm^2^
+where $I_{crit}$ is the critical radiation, $PAR_{av}$ is the 10 day average of the radiation below the canopy, and $k_{PAR}$ is the extinction coefficient for PAR radiation, parameter `kPAR` of `THumeWheatDryMatter` (default 0.7).
 
-$$PLALR_l = max \left( 0, min \left( \left( \left( \frac{ LAI - LAI_s } { 20} \right) \cdot 1e4 \right) / plants, pla \right) \right)$$ {#eq-PLALRl}
+The daily senescence rate due to light limitation is calculated from the difference of the actual and the sustainable LAI, divided by 20 days and by the number of plants per m^2^. The factor 1e4 converts m^2^ to cm^2^. The rate is limited to the daily leaf area growth, so that shading only limits the increase in leaf area:
 
-where $PLALR_l$ is the leaf area loss rate due to light limitation, $LAI$ is the leaf area index, $LAIs$ is the sustainable leaf area index, and $plants$ is the number of plants per square meter.
+$$PLALR_l = \max \left( 0, \min \left( \frac{ LAI - LAI_s } { 20} \cdot \frac{1e4}{plants}, \frac{dPLA}{dt} \right) \right)$$ {#eq-PLALRl}
+
+where $PLALR_l$ is the leaf area loss rate due to light limitation \[cm^2^ plant^-1^ d^-1^\], $LAI$ is the leaf area index, $LAI_s$ is the sustainable leaf area index, $plants$ is the number of plants per square meter, and $dPLA/dt$ is the daily growth of leaf area per plant.
 
 ## Combined senescence
 
-In order to combine the different senescence processes the maximum of either the maximum of age or drought senescence or the maximum of nitrogen or light dependent senescence rate is calculated. In total the senescence rate is not larger than the leaf area per plant:
+The different senescence processes are not added. The largest of the single rates is used, limited to the existing leaf area per plant:
 
-$$    PLALR = min \left( \frac{LAI*1e4}{plants}, max\left(max\left(PLALR_a,PLALR_d\right),
-                    max\left(PLALR_n, PLALR_l\right) \right)\right)$$
+$$PLALR = \min \left( \frac{LAI \cdot 1e4}{plants}, \max\left(PLALR_a,PLALR_d,PLALR_n, PLALR_l, PLALR_p \right)\right)$$ {#eq-PLALRtotal}
 
-where $PLALR$ is the leaf area loss rate, $LAI$ is the leaf area index, $plants$ is the number of plants per square meter, $PLALR_a$ is the leaf area loss rate due to age, $PLALR_d$ is the leaf area loss rate due to drought stress, $PLALR_n$ is the leaf area loss rate due to nitrogen stress, and $PLALR_l$ is the leaf area loss rate due to light limitation.
+where $PLALR$ is the leaf area loss rate, $LAI$ is the leaf area index, $plants$ is the number of plants per square meter, $PLALR_a$ is the leaf area loss rate due to age, $PLALR_d$ is the leaf area loss rate due to drought stress, $PLALR_n$ is the leaf area loss rate due to nitrogen stress, $PLALR_l$ is the leaf area loss rate due to light limitation, and $PLALR_p$ is the leaf area loss rate during ripening. $PLALR_n$ is only used with the option `concentration`, $PLALR_p$ only with `cwt3`.
 
 The algorithms for leaf area senescence are mainly taken from other models Ceres-Wheat and I_Wheat. A stringent validation has not yet been performed.
 
+## Leaf dry matter loss
+
+Until BBCH 65, the loss of leaf dry matter is the lost leaf area divided by the average SLA. Afterwards the leaf layers lose area and mass from the bottom to the top, and the loss is the difference between the leaf dry matter and the sum of the remaining layers. Leaf area is zero from ISTAGE 6 onwards.
+
+## Green area index
+
+The green area index equals LAI until BBCH 50, increases linearly to $LAI \cdot (1 + fGAI)$ at BBCH 60 and keeps this ratio afterwards. The default of the parameter `fGAI` is 0.2.
+
 ## Leaf senescence due to N remobilization
+
+::: callout-note
+The equations of this section for single leaf layers (@eq-LA30 to @eq-LA32) are not implemented in `THumeWheatLeafArea`, which uses @eq-PLALRn for the total leaf area.
+:::
 
 Growing grains represent a strong sink for nitrogen (N) and trigger N remobilization from the vegetative organs, which decreases canopy photosynthesis and accelerates leaf senescence. The N dynamics for specific leaf-layers, stem and grain during grain-filling is simulated according to the process based approach of [@Bertheloot2008b]. According to [@Meinke1998] a SLN threshold value SLNcrit \[g N^.^m^-2^\] is used for the calculation of leaf senescence due to N remobilization. The critical leaf N concentration of a specific leaf-layer cNcrit\[i\] \[%\] is calculated as follows:
 
@@ -597,6 +610,8 @@ $$Wl_{i}=W_{leaf}\cdot (r{{W}_{l}}{{\operatorname{int}}_{[i]}}+r{{W}_{l}}in{{c}_
 where rWlint\[1-3\] and rWlinc\[1-3\] are dimensionless fit parameters of the distribution.
 
 The calculation of the leaf area and N distribution is carried out analogously:
+
+In these equations, the LAI within the brackets is limited to the range of the measurements, 2 to 6.
 
 $${{L}_{[i]}}=LAI\cdot (rL{{\operatorname{int}}_{[i]}}+rLin{{c}_{[i]}}\times LAI)$$ {#eq-LA34}
 
