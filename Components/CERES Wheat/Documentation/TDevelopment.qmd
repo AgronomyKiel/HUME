@@ -94,7 +94,7 @@ The phenological model module of HumeWheat is based on phenological Ceres Wheat 
 
 : Development stages of the CW model (GS) and corresponding BBCH stages {#tbl-CWDevStages}
 
-The CW model mainly describes phenological development through the change of GS over time. In CWm we added an explicit simulation of three additional state variables, the leaf number on the main stem (nLMS), the number of initiated leaves on the main stem (inLMS) and the BBCH stage. At emergence nLMS is set to one and inLMS is set to 4 [@brooking2002a]. This is because the embryo at the time of sowing has already three leaf primordia [@kirby1985] and that an additional primordium is assumed to be produced until emergence. The rate of change of number of initiated leaves is calculated according to @eq-dinLMS from emergence until the last leaf primordium is formed:
+The CW model mainly describes phenological development through the change of GS over time. In CWm we added an explicit simulation of three additional state variables, the leaf number on the main stem (nLMS), the number of initiated leaves on the main stem (inLMS) and the BBCH stage. At emergence nLMS is zero and inLMS is set to the parameter `Ini_inLMS` (default 4) [@brooking2002a]. This is because the embryo at the time of sowing has already three leaf primordia [@kirby1985] and that an additional primordium is assumed to be produced until emergence. The rate of change of number of initiated leaves is calculated according to @eq-dinLMS from emergence until the last leaf primordium is formed:
 
 $$
 \frac{d\,in{{L}_{MS}}}{dt}=\frac{\max
@@ -105,7 +105,16 @@ Where Plast is the plastochron (°Cd) T is the air temperature and T~b~ is the b
 
 $$\frac{d\,n{{L}_{MS}}}{dt}=\frac{\max (0,T-{{T}_{b}})}{Phyll}$$ {#eq-dnLMS}
 
-where Phyll denotes the phyllochron (°Cd).
+where Phyll denotes the phyllochron (°Cd), parameter `phint`. After terminal spikelet initiation (GS 2), `TSumInternode` is used instead of Phyll. The calculation ends when nLMS reaches inLMS.
+
+### Sowing date
+
+The parameter `sowingdate` is either a date (numeric date value) or a day of the year (values up to 366). Before sowing, the effective temperature is zero.
+
+- Date: Development starts on this date. The option `RecalcSowingDate` has no effect.
+- Day of the year: With `RecalcSowingDate = true` (default), development starts on this day in any year. With `false`, the value is compared with the simulation date like a date, i.e. development starts at the beginning of the simulation.
+
+The property `Opt_ReCalcSowingDate` of the component also converts a date to its day of the year, so that the same sowing date can be used for several years. The state `DaySSow` counts the days since sowing.
 
 ### Calculation of changes of GS and BBCH
 
@@ -143,7 +152,7 @@ The value of the f(V) in @eq-dGS_dt_GS1 is calculated from the actual value of a
 
 $$f(V) = 1-k\cdot \left(50-V \right)$$ {#eq-fV_k}
 
-The values of k thereby is genotype specific and according to Ritchie et al. (1998) is coded in the parameter value P1V. The value of 50 in @eq-fV_k is the maximum number of vernalisation days. The vernalisation days are reset to zero after the maximum number of vernalisation days is reached.\
+The values of k thereby is genotype specific and according to Ritchie et al. (1998) is coded in the parameter value P1V. The value of 50 in @eq-fV_k is the maximum number of vernalisation days. The accumulation of vernalisation days ends when their maximum number, parameter `MaxVernDays`, is reached. The value of f(V) is limited to the range from 0 to 1.\
 The value k is the slope of the linear relation between the vernalisation days and the development rate. It can be calculated from the parameter P1V according to
 
 $$k = \frac {P1V+0.55}{183}$$ {#eq-kfromP1V} For a larger number of wheat cultivars in Germany [@johnen2012b] found a value of P1V of 2.84. Higher values of P1V indicate a higher vernalisation requirement of the cultivar, i.e. a lower development rate at low vernalisation days which is typical for cultivars of continental origin. A low value of P1V indicates a low vernalisation requirement, typical for summer crops of wheat or for wheat cultivars grown in Mediterranean regions.
@@ -190,7 +199,7 @@ The effect of photoperiod on the development rate (f(P)) is calculated from the 
 
 $$f(P)=1-C \cdot\left(20-P\right)^2$$ {#eq-fPhoto}
 
-The parameter C is coded in the parameter P1D. The value of 20 in @eq-fPhoto is the maximum photoperiod. The value of C is the slope of the quadratic relation between the photoperiod and the development rate. It can be calculated from the parameter P1D according to
+The parameter C is coded in the parameter P1D. The value of 20 in @eq-fPhoto is the maximum photoperiod, parameter `MaxPhotoperiod`. The value of f(P) is limited to the range from 0 to 1. The value of C is the slope of the quadratic relation between the photoperiod and the development rate. It can be calculated from the parameter P1D according to
 
 $$C=P1D/500$$ {#eq-CfromP1D}
 
@@ -232,11 +241,11 @@ ggplot(data = df_PhotRate, aes(x = P, y = fP, color=P1D), size=2) +
 
 ##### Leaf number and leaf initiation
 
-At early development stages (BBCH\<30) BBCH stages are determined by the number of leaves and tillers present. Their rate of change is determined by the Phyllochron (Phyll), i.e. the inverse of the phyllochron is the emergence rate of leaves and tillers per effective day temperature (\@eq-dBBCH_dt_GS1).
+At early development stages (BBCH\<30) BBCH stages are determined by the number of leaves and tillers present. Their rate of change is determined by the Phyllochron (Phyll), i.e. the inverse of the phyllochron is the emergence rate of leaves and tillers per effective day temperature (@eq-dBBCH_dt_GS1).
 
 $$\frac{dBBCH}{dt}=\frac{\max (0,T-{{T}_{b}})}{Phyll}$$ {#eq-dBBCH_dt_GS1}
 
-At BBCH 13.5 there is a switch to BBCH 21, because simultaneously to the appearance of the fourth leaf the first tiller is emerging and mainstem leaf appearance is then associated with tiller appearance until BBCH 30.
+At BBCH 13.5 there is a switch to BBCH 21, because simultaneously to the appearance of the fourth leaf the first tiller is emerging and mainstem leaf appearance is then associated with tiller appearance until BBCH 30. BBCH is set to 30 when GS 2 is reached. In mild winters, BBCH can exceed 30 before GS 2, because it follows leaf appearance only.
 
 The plastochron is the inverse of the rate of leaf initiation. It is assumed to be constant during the time from sowing to the end of leaf initation. It defines the rate of leaf initiation and together with the initial number of leaf primordia of the embryo at sowing the number of initiated leaves and with the GS stage when leaf initation ceases the number of leaves on the main stem.
 
@@ -246,13 +255,13 @@ $$If \ \ BBCH >= 13.5 \ and \ BBCH<20; \    BBCH = BBCH+7.5$$ {#eq-BBCH_jumpto21
 
 Within the model the implicit and simplifying assumption is made that GS 2 stage is more or less closely associated with BBCH 30 [@baker1983], but that the initiation of the terminal leaf primordium may be reached a bit earlier at a stage we named $GS_{flp}$.
 
-The GS change rate between GS 2 and 3 is calculated as the ratio of the daily temperature minus the base temperature (T~b~, assumed to be 0°C) to the thermal time interval GS 2 to GS 3. This thermal time interval is calculated by the number of leaves not yet expressed at GS 2 minus two (fL), multiplied by the phyllochron plus the temperature sum between BBCH 37 and 39, i.e. ‘PH39’:.
+The GS change rate between GS 2 and 3 is calculated as the ratio of the daily temperature minus the base temperature (T~b~, assumed to be 0°C) to the thermal time interval GS 2 to GS 3. This thermal time interval is calculated by the number of leaves not yet expressed at GS 2 minus two (fL), multiplied by the temperature sum per internode (`TSumInternode`) plus the temperature sum between BBCH 37 and 39, i.e. `Ph39`:
 
-$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{fL\cdot Phyll+Ph39}$$ {#eq-dGS_dt_GS2}
+$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{fL\cdot TSumInternode+Ph39}$$ {#eq-dGS_dt_GS2}
 
-thereby the term fL denotes the leaves which have to appear after GS 2 is reached, calculated from the number of initiated leaves at GS 2 minus 2. The subtraction of two leaf primordia was made in accordance to the assumption that at least the last two vegetative primordia may not produce visible leaves, they are therefore sometimes called labile primordia [@griffiths1985].
+thereby the term fL denotes the leaves which have to appear after GS 2 is reached, calculated from the number of initiated leaves minus the number of visible leaves at GS 2 minus 2. The subtraction of two leaf primordia was made in accordance to the assumption that at least the last two vegetative primordia may not produce visible leaves, they are therefore sometimes called labile primordia [@griffiths1985].
 
-In the CWm model we therefore calculated a rate of node emission and introduced a parameter we called ‘TSumInternode’ analogous to the phyllochron. The numerical value of this parameter is the inverse of the slope of the relation of node numbers to the temperature sum from BBCH 30. The rate of change of BBCH stages is calculated until BBCH 37 (final leaf begins to emerge) from the ratio of the effective day temperature and TSumInternode (@eq-dBBCH_dt_GS1).
+In the CWm model we therefore calculated a rate of node emission and introduced a parameter we called ‘TSumInternode’ analogous to the phyllochron. The numerical value of this parameter is the inverse of the slope of the relation of node numbers to the temperature sum from BBCH 30. The rate of change of BBCH stages is calculated until BBCH 37 (final leaf begins to emerge) from the ratio of the effective day temperature and TSumInternode (@eq-dBBCH_dt_GS2a).
 
 The BBCH stage 37 is reached when the number of the emerged leaves is equal to the number of leaf primordia minus two. The subtraction of two leaf primordia was made in accordance to the assumption that at least the last two vegetative primordia may not produce visible leaves, they are therefore sometimes called labile primordia [@griffiths1985].
 
@@ -260,25 +269,34 @@ The length of the thermal time from sowing to the initiation of the last leaf pr
 
 $$\frac{dBBCH}{dt}=\frac{\max (0,T-{{T}_{b}})}{\text{TSumInternode}}$$ {#eq-dBBCH_dt_GS2a}
 
-If nL_MS \> inL_MS-2 and If BBCH\< 37 then BBCH = 37 If BBCH\>=37:
+If nL_MS \>= inL_MS-2 and BBCH \< 37, BBCH is set to 37, plus the progress which corresponds to the exceeding part of the leaf number. BBCH stages between about 34 and 37 can be skipped thereby. If BBCH \>= 37:
 
 $$
   \frac{dBBCH}{dt}= \min \left( \frac{2\max (0,T-{{T}_{b}})}{\text{Ph39}},(40-BBCH) \right)
 $$ {#eq-dBBCH_dt_GS2b}
 
+If BBCH 40 is reached before GS 3, GS is set to 3.
+
 ##### Day length effects
 
-As an additional option in a later stage of the module development a daylength sensitivity of TSumInternode and Ph39 has been included. This is because data analysis revealed that the memory effect postulated from the assumption of a constant plastochron and phyllochron could not be verified in a larger data set. This is because presumably under increasing daylength the phyllochron shortens. The model parameters TSumInternode and Ph39 are closely linked to the phyllochron and thereby are change by the photoperiod:
+As an additional option in a later stage of the module development a daylength sensitivity of TSumInternode and Ph39 has been included. This is because data analysis revealed that the memory effect postulated from the assumption of a constant plastochron and phyllochron could not be verified in a larger data set. This is because presumably under increasing daylength the phyllochron shortens. The model parameters TSumInternode and Ph39 are closely linked to the phyllochron and are thereby changed by the photoperiod P (h):
 
 $$
-TSumInternode = phyll + fdl \cdot daylengthp^2 
+TSumInternode = Ph39 = Phyll - fdl \cdot \max (0, P-12)
 $$ {#eq-dayphyll}
+
+The effect is selected with the option `optTSumInternode`:
+
+- `constant` (default): the parameters `TSumInternode` and `Ph39` are used.
+- `daylength`: both values are calculated from @eq-dayphyll. The parameters `TSumInternode` and `Ph39` have no effect, also with `fdl = 0`.
+
+The result is not limited: `fdl` has to be small enough to keep it positive at the longest photoperiod.
 
 #### End of leaf growth and beginning of ear growth to end of pre-anthesis ear growth (GS3)
 
-The period from the end of leaf growth to the beginning of ear growth is for the GS development rate defined by a length of 2 phytochrons
+The period from the end of leaf growth to the beginning of ear growth is for the GS development rate defined by the temperature sum `p3`. Its default of 183.48 °Cd corresponds to 2 phyllochrons, but it does not change with `phint`:
 
-$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{2Phyll}$$ {#eq-dGS_dt_GS3}
+$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{p3}$$ {#eq-dGS_dt_GS3}
 
 The rate of change of BBCH stages is during that stage simply synchronized with the GS rate according to equation @eq-dBBCH_dt_GS3.
 
@@ -286,13 +304,21 @@ $$\frac{dBBCH}{dt}=(4+1.7(GS-3))\cdot 10-BBCH$$ {#eq-dBBCH_dt_GS3}
 
 #### End of pre-anthesis ear growth to beginning of grain filling (GS4)
 
-The period from the end of pre-anthesis ear growth to the beginning of grain filling is for the GS development rate defined by a length of 200 degree days:
+The period from the end of pre-anthesis ear growth to the beginning of grain filling is for the GS development rate defined by the temperature sum `p4` (default 200 °Cd):
 
-$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{200}$$ {#eq-dGS_dt_GS4}
+$$\frac{dGS}{dt}=\frac{\max (0,T-{{T}_{b}})}{p4}$$ {#eq-dGS_dt_GS4}
 
 The rate of change of BBCH stages is during that stage simply synchronized with the GS rate according to equation @eq-dBBCH_dt_GS4.
 
-$$\frac{dBBCH}{dt}=(5.7+1.4(GS-4))\cdot 10-BBCH$$ {#eq-dBBCH_dt_GS4}
+$$
+\frac{dBBCH}{dt}=
+\begin{cases}
+(5.7+0.8(GS-4))\cdot 10-BBCH & GS<4.4 \\
+(6.02+1.86(GS-4.4))\cdot 10-BBCH & GS\ge 4.4
+\end{cases}
+$$ {#eq-dBBCH_dt_GS4}
+
+Beginning of flowering (BBCH 61) is therefore reached at GS 4.44.
 
 #### Grain filling (GS5)
 
@@ -302,9 +328,11 @@ $$\frac{dGS}{dt}=\frac{\max (0,(T-{{T}_{b}})-1)}{TSumGF}$$ {#eq-dGS_dt_GS5}
 
 $$TSum_{GF} = \frac{(P5+21.5)}{0.05}$$ {#eq-TSumGF}
 
-The rate of change of BBCH stages is during that stage simply synchronized with the GS rate according to equation @eq-dBBCH_dt_GS5.
+The rate of change of BBCH stages is during that stage calculated with the same equation as from GS 4.4 onwards:
 
-$$\frac{dBBCH}{dt}=(7.1+1.9(GS-5))\cdot 10-BBCH$$ {#eq-dBBCH_dt_GS5}
+$$\frac{dBBCH}{dt}=(6.02+1.86(GS-4.4))\cdot 10-BBCH$$ {#eq-dBBCH_dt_GS5}
+
+Grain filling starts at BBCH 71.4 (GS 5) and ends at BBCH 90 (GS 6).
 
 #### End of grain filling to harvest (GS6)
 

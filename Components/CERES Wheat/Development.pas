@@ -61,6 +61,8 @@ type
   TDevelopment = class(TSubmodel)
   private
     fReCalcSowingDate : boolean;
+    /// <summary>Whether sowing is identified by the day of the year instead of the date in the current run.</summary>
+    fSowingByDayOfYear : boolean;
     fTSumInternode : TOptTSumInternode;
     { Private-Deklarationen }
     EC25MeasDate,
@@ -92,7 +94,7 @@ type
     procedure CreateOptions;
 ///<summary> procedure to initialize comments for the TDevelopment class. </summary>
     procedure InitComments;
-///<summary> procedure to look for EC30 measurement date in the data series. </summary>
+///<summary> procedure to look for the EC30 measurement date of the current scenario in the data series. </summary>
     procedure LookForEC30MeasurementDate;
 ///<summary> procedure set all variable values to zero. </summary>
     procedure SetVarsToZero;
@@ -273,7 +275,7 @@ type
     /// <summary>Option for selecting the data initialization method.</summary>
     DataInitMethod: Toption;
 
-    /// <summary>Option for recalculating the sowing date.</summary>
+    /// <summary>Option for a sowing date given as day of the year: if true, sowing is on this day in any year. No effect on a date.</summary>
     ReCalcSowingDate : Toption;
 
     /// <summary>Option for TSumInternode calculation.</summary>
@@ -439,6 +441,9 @@ type
    property PAR_VernMaxTemp: TPar read VernMaxTemp write VernMaxTemp;
 
    property Opt_DataIniMethod : TOption read DataInitMethod write DataInitMethod;
+   /// <summary>
+   /// Identifies sowing by the day of the year, also if the sowing date is a date.
+   /// </summary>
    property Opt_ReCalcSowingDate : boolean read fReCalcSowingDate write fReCalcSowingDate;
     { Published-Deklarationen }
 
@@ -468,9 +473,7 @@ end;
 procedure TDevelopment.init(var GlobMod: TMod);
 
 var
-  year, month, day: word;
-  tempsowdate : real;
-  ActIniFileName : String;
+  IsDayOfYear : boolean;
 begin
   inL_MS.V := 5;   // initial leaf number on main stem
 
@@ -487,12 +490,18 @@ begin
   // duration of stage 9
   //p9.v := (40 + 10.2 * sdepth.v);
   tempsumemergence.v := p9.v; // 40+10.2*sdepth.V;
-  DecodeDate(Sowingdate.v, Year, Month, Day); 
-  tempsowdate := sowingdate.v + 2 - EncodeDate(Year, 1, 1);
-  DayOfYearSowingDate.v := TempSowDate;
+  /// <remarks>Values up to 366 are a day of the year, larger values are a date.</remarks>
+  IsDayOfYear := sowingdate.v < 367;
+  if IsDayOfYear then
+    DayOfYearSowingDate.v := trunc(sowingdate.v)
+  else
+    DayOfYearSowingDate.v := DayOfTheYear(sowingdate.v);
 
-  If opt_ReCalcSowingDate = true then
-    sowingdate.v := trunc(tempsowdate);
+  /// <remarks>The option only applies to a day of the year. The property also converts a date, so that it can be used in any year.</remarks>
+  fSowingByDayOfYear := opt_ReCalcSowingDate or
+    (IsDayOfYear and (ReCalcSowingDate.option = 'true'));
+  if fSowingByDayOfYear then
+    sowingdate.v := DayOfYearSowingDate.v;
    if OptTSumInternode.option = 'constant' then
     fTSumInternode := constant
   else
@@ -528,22 +537,22 @@ begin
 
 
   // calculate days since sowing
-  If opt_ReCalcSowingDate = true then
+  if fSowingByDayOfYear then
+  begin
     if (dayofyear.v>=dayofyearsowingdate.V) then
-      Dayssow.c := GlobTime.C;
-
-  If opt_ReCalcSowingDate = false then
-    if (globtime.v>=sowingdate.V) then
-      Dayssow.c := GlobTime.C;
+      Dayssow.c := 1.0;
+  end
+  else if (globtime.v>=sowingdate.V) then
+    Dayssow.c := 1.0;
 
   // calculate effective day temperature
   Teff.V := max(0, TMPM.v-tbase.v);
 
-  If opt_ReCalcSowingDate = true then
+  If fSowingByDayOfYear then
     if (dayofyear.v<dayofyearsowingdate.V)and(tsums.v<=0)
       then Teff.V := 0;
 
-  If opt_ReCalcSowingDate = false then
+  If not fSowingByDayOfYear then
     if (globtime.v<sowingdate.V)and(tsums.v<=0)
       then Teff.V := 0;
 
@@ -1026,13 +1035,15 @@ var
   ActSeries: TMeasList;
 begin
   Index := DataList.IndexOf(ec.name);
-  if index <> -1 then
+  if (index <> -1) and (GlobMod.ActIniFile <> nil) then
   begin
     ActSeries := TMeaslist(DataList.objects[Index]);
     for i := 0 to ActSeries.count - 1 do
     begin
       ActMeas := TMeasValue(ActSEries.items[i]);
-      if ActMeas.meas = 30 then
+      /// <remarks>The series also contains the measurements of other scenarios.</remarks>
+      if (ActMeas.meas = 30) and
+        (ActMeas.Comment = ExtractFileName(GlobMod.ActIniFile.FileName)) then
         EC30MeasDate := ActMeas.date;
     end;
   end;
@@ -1085,7 +1096,7 @@ begin
   p9.comment := 'thermal timen from germination to seedling emergence in °Cd';
   tBase.comment := 'base temperature';
   Internode.comment := 'Multiplikator des Phyllochronintervalls in der Schossphase';
-  sowingdate.comment := 'sowing date in day of year';
+  sowingdate.comment := 'sowing date, as date or as day of the year (up to 366)';
   plastochron.comment := 'interval in thermal time between leaf initiation';
   xstage_fin_leaf_prim.comment := 'xstage at which  xstage at which no further leaf primordia are formed';
   TSumInternode.comment := 'temperature sumd between two internodes';
@@ -1104,7 +1115,7 @@ begin
   OptCreate('DataInitMethod', 'EC_date', DataInitMethod);
   DataInitMethod.OptionList.Add('EC_date');
   DataInitMethod.OptionList.Add('Days_to_EC');
-  OptCreate('RecalcSowingDate', 'True', RecalcSowingDate);
+  OptCreate('RecalcSowingDate', 'True', RecalcSowingDate, 'sowing date given as day of the year is used in any year');
   RecalcSowingDate.OptionList.Add('True');
   RecalcSowingDate.OptionList.Add('False');
   OptCreate('optTSumInternode', 'constant', OptTSumInternode, 'option to set daylength effect on TSumInternode');
