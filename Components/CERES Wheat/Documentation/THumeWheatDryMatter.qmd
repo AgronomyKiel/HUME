@@ -110,7 +110,7 @@ $$
 T_m = w_{max} T_{max,d} + (1-w_{max})T_{min,d}
 $$ {#eq-DMMeanTemperature}
 
-where $w_{max}$ is `TmaxweightingF`. With the current defaults, recalculation occurs when $T_{max,d}-T_{min,d}>8\ ^\circ\mathrm{C}$ and $w_{max}=0.567$.
+where $w_{max}$ is `TmaxweightingF`. With the current defaults, recalculation occurs when $T_{max,d}-T_{min,d}>8\ ^\circ\mathrm{C}$ and $w_{max}=0.567$. The recalculated value is only used within this submodel; the external mean temperature `TMPM`, which is shared with other submodels, is not changed.
 
 ## Radiation interception
 
@@ -129,7 +129,7 @@ k_{eff} =
 \min\left(0.9,\max\left(k_{ini}+k_{inc}\ln(LAI),k_{PAR}\right)\right)
 $$ {#eq-DMExtinctionCoefficient}
 
-For $LAI\leq 0$, $k_{eff}=k_{PAR}$. The intercepted fraction of PAR follows a Beer--Lambert-type canopy attenuation equation:
+The parameter `kPAR` is therefore the lower limit of the extinction coefficient. With the defaults $k_{ini}=0.75$, $k_{inc}=-0.06$ and $k_{PAR}=0.7$, it is reached at a leaf area index of about 2.3. For $LAI\leq 0$, $k_{eff}=k_{PAR}$. The intercepted fraction of PAR follows a Beer--Lambert-type canopy attenuation equation:
 
 $$
 f_{INT}=1-\exp(-k_{eff}LAI)
@@ -198,7 +198,7 @@ f_T(T_m), & T_m\geq T_s,
 \end{cases}
 $$ {#eq-DMEffectiveTemperatureFactor}
 
-where $T_s$ is `DryMatterTemp`.
+where $T_m$ is the recalculated mean temperature and $T_s$ is `DryMatterTemp`. If `DryMatterTemp` is linked to the same source as the mean air temperature, no surface temperature is available and $f_T^*=f_T(T_m)$.
 
 ## Potential dry-matter production
 
@@ -213,7 +213,7 @@ where `pLUE` is potential light-use efficiency \[g MJ^-1^\]. Its current default
 
 ## Water limitation
 
-When drought impact is enabled and a soil-water model is linked, the soil-water deficit factor is calculated from the ratio $r_{TI}$ of actual to potential transpiration plus interception:
+Drought impact is selected with the option `optDroughtimpact` (`DroughtImpact`, default, or `NoDroughtImpact`). When it is enabled and a soil-water model is linked, the soil-water deficit factor is calculated from the ratio $r_{TI}$ of actual to potential transpiration plus interception:
 
 $$
 SWDF = 1-\left(1-r_{TI}\right)^{p_{SWDF}}.
@@ -241,7 +241,7 @@ $$
 SLNI=\min\left(1,\frac{SLN}{SLN_{crit}}\right).
 $$ {#eq-DMSLNI}
 
-If nitrogen impact is enabled, the reduction factor is calculated with the quadratic response described by @ratjen2015:
+Nitrogen impact is selected with the option `optNimpact` (`NImpact` or `NoNImpact`, default). `THumeWheatPartitioning` has an option with the same name, which is set separately. If nitrogen impact is enabled, the reduction factor is calculated with the quadratic response described by @ratjen2015:
 
 $$
 CARBOred_N=
@@ -264,7 +264,9 @@ CARBOred_R =
 \right].
 $$ {#eq-DMRipeningReduction}
 
-Thus the nitrogen-dependent and ripening-dependent formulations are alternative uses of the same reduction variable in the current implementation.
+Here, $SWMIN_{pl}$ and $STMWT_{pl}$ are the minimum and the actual stem weight per plant from `THumeWheatPartitioning`, and $P5$ is the grain filling parameter of `TDevelopment`. $SUMDTT5$ is the temperature sum of `THumeWheatLeafArea` during grain filling (stage 5). It is zero until grain filling starts, so that between BBCH 62 and the start of grain filling only the constant 100 contributes to the reduction.
+
+Thus the nitrogen-dependent and ripening-dependent formulations are alternative uses of the same reduction variable in the current implementation. With nitrogen impact, assimilation is not additionally reduced during ripening.
 
 ## Atmospheric CO2 effect
 
@@ -274,7 +276,9 @@ $$
 CWSI=1-r_{TI}
 $$ {#eq-DMCWSI}
 
-and the minimum CO2 factor is
+with $CWSI=0$ if drought impact is disabled,
+
+the minimum CO2 factor is
 
 $$
 f_{CO2,min}=f_{CO2,scale}+f_{CWSI}\,CWSI.
@@ -290,7 +294,7 @@ f_{CO2,min}(C_a-C_i)^{p_{CO2}}
 \right].
 $$ {#eq-DMCO2Factor}
 
-For $C_a\leq C_i$, $f_{CO2}=f_{CO2,min}$. Potential biomass is multiplied by this factor. The current defaults are $f_{CO2,scale}=0.723$, $f_{CWSI}=0.077$, $C_i=350$ ppm, and $p_{CO2}=0.086$.
+For $C_a\leq C_i$, $f_{CO2}=f_{CO2,min}$. Potential biomass is multiplied by this factor. The current defaults are $f_{CO2,scale}=0.723$, $f_{CWSI}=0.077$, $C_i=350$ ppm, and $p_{CO2}=0.086$. With these values and without drought, the factor is 0.72 up to 351 ppm, 0.88 at 360 ppm, 1.00 at 393 ppm and 1.14 at 550 ppm, i.e. it changes strongly just above $C_i$.
 
 ::: callout-warning
 The CO2 formulation is identified as empirical in the source documentation. Its scientific provenance and parameter calibration should be added or verified during review.
