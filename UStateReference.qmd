@@ -29,7 +29,7 @@ stopifnot(length(class_names) > 0)
 classDiagram
     direction TB
     accTitle: UState class hierarchy
-    accDescr: THumeEntity derives from TPersistent in visual builds and directly from TObject in NONVISUAL builds. TOption and THumeNumEntity derive from THumeEntity. TVar and TExternV derive from THumeNumEntity. TPar and TState derive from TVar.
+    accDescr: THumeEntity derives from TPersistent in visual builds and directly from TObject in NONVISUAL builds. TOption and THumeNumEntity derive from THumeEntity. TVar and TExternV derive from THumeNumEntity. TPar, TState and TFlow derive from TVar.
     TObject <|-- TPersistent
     TPersistent <|-- THumeEntity : Visual build
     TObject <|-- THumeEntity : NONVISUAL build
@@ -39,6 +39,7 @@ classDiagram
     THumeNumEntity <|-- TExternV
     TVar <|-- TPar
     TVar <|-- TState
+    TVar <|-- TFlow
 ```
 
 `UState.pas` defines `NONVISUAL` when compiled for Linux or with `CONSOLE` defined. The table shows each class and its immediate parent in the Win32 XML export. The unit also defines `real` as an alias for `Double`.
@@ -62,7 +63,53 @@ knitr::kable(data.frame(Class = class_names, Parent = unname(parent)))
 - **TVar** represents a general numeric variable. The constructor sets its name, units, initial and default values, and comment. `IniString` and `RateString` store source fragments that its writer methods use to emit initialization and rate code in Pascal or R.
 - **TPar** represents a configurable parameter. It inherits the current and default values from `TVar` and adds bounds, an uncertainty field, and selection flags for optimization and sensitivity analysis. Its constructor enables reading the value from an INI file.
 - **TState** represents a quantity updated through integration. It adds `iv` for the initial value and `c` for the change rate, alongside the inherited current value `v`. Its constructor sets the starting value and supplied rate. HUME records `iv` from the initialized `v` during state initialization.
+- **TFlow** represents a flow between two states. The submodel calculates its value `v`; HUME then subtracts it from the rate of `Source` and adds it to the rate of `Sink`. See [Flows between states](#sec-flows).
 - **TExternV** represents a numeric input connected through the pointer `f_v`. `Search` controls name-based lookup, `Ex` selects the provider field, and `Source` describes the connection. `setPointer` supplies a direct binding. Reading `v` multiplies the bound value by `C_f` and yields zero while the pointer is unassigned. Writing `v` updates the bound storage directly.
+
+# Flows between states {#sec-flows}
+
+In Forrester's notation, levels are connected by flows. In HUME, a submodel can set the net change rate `c` of each state directly, or it can define flows with `TFlow`. A flow is calculated once and changes both connected states, so the loss of one state always matches the gain of the other. Flows are optional, and both ways can be combined for the same state.
+
+| Property | Meaning |
+|----|----|
+| `v` | Flow in units of the source per unit of time, set in `CalcRates` |
+| `Source` | State losing `v`; `nil` for a flow from the environment of the model |
+| `Sink` | State gaining `v * TransferFactor`; `nil` for a flow to the environment |
+| `TransferFactor` | Part of the flow reaching the sink, for example below 1 for respiration losses, or a unit conversion; default 1 |
+| `LimitToSource` | Reduces the flow if the source would become negative within the time step; default false |
+| `Demand` | Flow calculated by the submodel, before a reduction by `LimitToSource` |
+
+Create flows in `CreateAll` after the states, and calculate them in `CalcRates`:
+
+```pascal
+procedure TPools.CreateAll;
+begin
+  inherited CreateAll;
+  StateCreate('Litter', '[g/m2]', 100, true, Litter);
+  StateCreate('Humus', '[g/m2]', 1000, true, Humus);
+  ParCreate('k_Litter', '[1/d]', 0.02, k_Litter);
+  // 40 % of the decomposed litter is lost by respiration
+  FlowCreate('Humification', '[g/m2/d]', Litter, Humus, Humification,
+    'litter to humus', 0.6);
+end;
+
+procedure TPools.CalcRates;
+begin
+  Humification.v := k_Litter.v * Litter.v;
+end;
+```
+
+Rules for using flows:
+
+- **Do not add the flow to the rates yourself.** `TMod.ApplyAllFlows` does this after all submodels have calculated their rates. Afterwards `c` contains the rate set by the submodel plus the flows, and `FlowRate` contains the flows alone. Before the next rate calculation, `c` is reset to the rate set by the submodel.
+- **The state must be integrated through `c`.** The base method `TSubmodel.Integrate` does this. A submodel that overrides `Integrate` and calculates its states in another way, such as the transport solvers for soil water and nitrate, ignores flows connected to these states.
+- **Connect states of other submodels in `InitAfterBinding`** by setting `Source` or `Sink`. If the submodel of one of the states is inactive, the flow is set to zero.
+- **Limited flows** leaving the same state are reduced by the same factor. The available amount consists of the present value and the submodel's own rate, after subtraction of all flows without limitation. Inflows by other flows in the same time step are not counted.
+- **A negative flow** runs from the sink to the source. It requires a `TransferFactor` of 1.
+
+A flow without source and sink, identical source and sink, a negative transfer factor, or a negative flow with a transfer factor other than 1 stops the run with an error.
+
+A flow is listed in `FlowStrList` of its submodel and is also registered as a variable. It is therefore available for output, plots and as external value of other submodels, like any `TVar`.
 
 # Declared member reference
 

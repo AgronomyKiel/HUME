@@ -1,7 +1,7 @@
 ﻿program SoilWaterSaturationTest;
 {$APPTYPE CONSOLE}
 uses System.SysUtils, System.Math, System.IOUtils, UMod, UState,
-  USoilWaterMod, URootedSoil;
+  USoilWaterMod, URootedSoil, UAbstractSoilHeat;
 type
   TWater = class(TSoilWaterMod)
   public
@@ -132,8 +132,83 @@ begin
     Writeln('PASS: Mixed saturated pressure and conservative fluxes, full=',FullySaturated,' power=',Power:0:1,' rain=',Rain:0:2,' uptake=',Uptake:0:3);
   finally S.Free;C.Free;DeleteFile(F);end;
 end;
+/// <summary>Water balance and pond of the diffusion method for rain on a wet profile, followed by dry days.</summary>
+procedure TestDiffusionPond(const Boundary:string; Rain:Double);
+var S:TWater;C:TMod;F:string;i,Day:Integer;Theta,Expected,Storage,MaxPond,Runoff:Double;
+  Before:array[1..20] of Double;
+begin
+  S:=TWater.Create;C:=TMod.Create;F:=TPath.GetTempFileName;
+  try
+    C.StateIniFile:=TMyIniFile.Create(F);
+    Configure(S,C,'Diffusion');S.OptLowerBoundary.Option:=Boundary;S.Init(C);
+    S.NetRain.setPointer(@Rain);S.Pot_Evap.v:=0;S.SinkRate:=0;C.Time.c:=1;
+    S.max_IterError.v:=1E-6;
+    Expected:=0;MaxPond:=0;Runoff:=0;
+    for i:=1 to S.n_comp+1 do begin
+      Theta:=S.WPar[i].b_sat-0.002;
+      S.theta_arr[i].v:=Theta;S.theta_new[i]:=Theta;
+      S.WAmount[i].v:=Theta*S.Thick[i];
+      S.psi_arr[i].v:=S.WPar[i].psi_b_f(Theta);S.psi_new[i]:=S.psi_arr[i].v;
+      if i<=S.n_comp then Expected:=Expected+S.WAmount[i].v*10;
+    end;
+    for Day:=1 to 12 do begin
+      if Day=7 then Rain:=0;
+      for i:=1 to S.n_comp do Before[i]:=S.WAmount[i].v;
+      S.CalcRates;Storage:=0;
+      for i:=1 to S.n_comp do begin
+        Storage:=Storage+S.WAmount[i].v*10;
+        Near(S.WAmount[i].v-Before[i],S.Wflow_arr[i].v-S.Wflow_arr[i+1].v,1E-6,
+          'Diffusion layer balance');
+      end;
+      // the internal steps can exceed one day by up to Min_dt
+      Expected:=Expected+Rain*S.SumOfInternalTimeSteps.v-S.CumEvap.c-S.CumRunoff.c-S.Wflow_arr[S.n_comp+1].v*10;
+      Near(Storage+S.PondedWater.v,Expected,1E-5,'Diffusion total water balance');
+      if (S.PondedWater.v<0) or (S.PondedWater.v>S.PondMax.v+1E-9) then
+        raise Exception.CreateFmt('Pond outside of 0 to PondMax: %g',[S.PondedWater.v]);
+      MaxPond:=Max(MaxPond,S.PondedWater.v);Runoff:=Runoff+S.CumRunoff.c;
+    end;
+    if MaxPond<=0 then raise Exception.Create('The test did not create a pond');
+    if (Boundary='FreeFlow') and (S.PondedWater.v>0.01) then
+      raise Exception.Create('The pond does not infiltrate after rain');
+    Writeln('PASS: Diffusion pond and balance, ',Boundary,' max pond=',MaxPond:0:2,' runoff=',Runoff:0:1);
+  finally S.Free;C.Free;DeleteFile(F);end;
+end;
+/// <summary>Fluxes reported in frozen and partly frozen soil have to match the storage changes.</summary>
+procedure TestFrost(Temperature:Double);
+var S:TWater;C:TMod;H:TAbstractSoilHeat;F:string;i,Day:Integer;Theta:Double;
+  Before:array[1..20] of Double;
+begin
+  S:=TWater.Create;C:=TMod.Create;H:=TAbstractSoilHeat.Create;F:=TPath.GetTempFileName;
+  try
+    C.StateIniFile:=TMyIniFile.Create(F);
+    Configure(S,C,'Diffusion');S.OptLowerBoundary.Option:='FreeFlow';S.Init(C);
+    S.NetRain.v:=0;S.Pot_Evap.v:=0;S.SinkRate:=0;C.Time.c:=1;S.max_IterError.v:=1E-8;
+    for i:=0 to H.n_comp+1 do H.Temp[i].v:=Temperature;
+    S.SoilHeatModel:=H;
+    for i:=1 to S.n_comp+1 do begin
+      Theta:=S.WPar[i].b_sat-0.01-0.01*(i mod 4);
+      S.theta_arr[i].v:=Theta;S.theta_new[i]:=Theta;
+      S.WAmount[i].v:=Theta*S.Thick[i];
+      S.psi_arr[i].v:=S.WPar[i].psi_b_f(Theta);S.psi_new[i]:=S.psi_arr[i].v;
+    end;
+    for Day:=1 to 3 do begin
+      for i:=1 to S.n_comp do Before[i]:=S.WAmount[i].v;
+      S.CalcRates;
+      for i:=1 to S.n_comp do begin
+        Near(S.WAmount[i].v-Before[i],S.Wflow_arr[i].v-S.Wflow_arr[i+1].v,1E-5,
+          'Layer balance in frozen soil');
+        if Temperature<=-1 then Near(S.Wflow_arr[i+1].v,0,0,'No flux in frozen soil');
+      end;
+    end;
+    Writeln('PASS: Diffusion fluxes in frozen soil, temperature=',Temperature:0:1);
+  finally S.Free;C.Free;H.Free;DeleteFile(F);end;
+end;
 begin
   try
+    if (ParamCount=0) or (ParamStr(1)='frost') then begin TestFrost(-5);TestFrost(0);end;
+    if (ParamCount=0) or (ParamStr(1)='pond') then begin
+      TestDiffusionPond('FreeFlow',1500);TestDiffusionPond('NoFlux',30);
+    end;
     if (ParamCount=0) or (ParamStr(1)='trans') then TestCumTrans;
     if (ParamCount=0) or (ParamStr(1)='overflow') then begin TestOverflow(False);TestOverflow(True);end;
     if (ParamCount=0) or (ParamStr(1)='mixed') then begin

@@ -501,11 +501,20 @@ interface flux is corrected from the cumulative storage change below that
 interface, including interfaces between saturated compartments and the
 partially filled receiving compartment. Water reaching the surface is added
 immediately to `PondedWater` as an amount in mm, without another timestep factor.
+Water above `PondMax` is added to `CumRunoff`.
+
+With `Diffusion`, the first compartment always receives a prescribed surface
+flux, except when it becomes drier than its residual water content. The flux is
+net rain minus actual evaporation plus the ponded water, limited to the
+attainable infiltration rate. The same flux is taken from rain and
+`PondedWater`, for all lower boundary conditions. The change in ponded water is
+therefore consistent with the water entering the soil.
 
 ### Temperature correction and Picard iteration
 
 If a soil-temperature model is linked, `CalcTempFactor` multiplies the
-diffusivity and conductivity terms by
+diffusivity and conductivity terms, and thereby also the reported water fluxes
+used for nitrate transport, by
 
 $$
 f_T=

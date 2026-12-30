@@ -2605,6 +2605,8 @@ begin
         avg_Ku[i] := avg_Ku[i] * TempFactor;
         Ku_fact[i] := Ku_fact[i] * TempFactor;
         Dw_fact[i] := Dw_fact[i] * TempFactor;
+        /// <remarks>Find_flows of the diffusion method calculates the fluxes from avg_Dw.</remarks>
+        avg_Dw[i] := avg_Dw[i] * TempFactor;
         P[i] := P[i] * TempFactor;
         kf[i] := kf[i] * TempFactor;
       end;
@@ -2893,6 +2895,12 @@ begin
       end;
       /// <summary>Overflow is an amount in cm, added immediately to surface storage in mm.</summary>
       PondedWater.v := PondedWater.v + Overflow * 10.0;
+      /// <summary>Water above the maximum ponding height leaves the system as runoff.</summary>
+      if PondedWater.v > PondMax.v then
+      begin
+        CumRunoff.c := CumRunoff.c + PondedWater.v - PondMax.v; // [mm]
+        PondedWater.v := PondMax.v;
+      end;
     end;
   end;
   FluxCorrection := 0.0;
@@ -3105,18 +3113,21 @@ begin
     psi_top := -PondedWater.v / 10; // tension including ponded water [cm]
     MaxInfil := 2.0 * avg_Ku[1] * ((psi_new[1] - psi_top) / Thick[1]) +
       avg_Ku[1];
+    wet := MaxFlow1 > MaxInfil; { Check for saturation }
   end;
 
-  if ((MaxFlow1 > MaxInfil)) then
-  begin
-    wet := true; { Check for saturation }
-    WflowInt_arr[1].v := MaxInfil;
-  end;
+  /// <summary>Rain and ponded water infiltrate completely or, if the surface is wet, with the maximum rate.</summary>
+  if wet then
+    WflowInt_arr[1].v := MaxInfil
+  else
+    WflowInt_arr[1].v := MaxFlow1;
 
   if (theta_new[1] < WPar[1].b_rest) and (WflowInt_arr[1].v <= 0.0) then
     dry := true;
 
-  if not(wet or dry) then
+  /// <remarks>A wet surface also uses the prescribed flux. The first layer then receives exactly the water
+  /// which is taken from rain and pond in Find_flows; water it cannot store is returned by CalcOverflow.</remarks>
+  if not dry then
   begin
     B_vektor[1] := theta_arr[1].v + WflowInt_arr[1].v * dt.v / Thick[1] -
       Ku_fact[2] / Thick[1] - Sink_arr[1].v * dt.v / Thick[1];
@@ -3284,28 +3295,28 @@ var
       begin
         WflowInt_arr[i].v := WflowInt_arr[i - 1].v + GW_inflow[i];
       end;
+    end;
 
-      if wet then
-      begin // inflow higher than max. infiltration, infiltration is at its maximum value
-        infilbalance := DayFlow1 - MaxInfil; // in [cm/d]
-        infilbalance := infilbalance * 10 * dt.v; // change into [mm]
-        if infilbalance < 0.0 then // more infiltration than DayFlow
-          PondedWater.v := PondedWater.v + infilbalance
-        else
-        begin // not all water can infiltrate ...
-          PondCapa := PondMax.v - PondedWater.v; // in [mm]
-          if infilbalance > PondCapa then // More water than can be stored
-          begin
-            Overflow := (infilbalance - PondCapa); // [mm]
-            PondedWater.v := PondMax.v;
-            CumRunoff.c := CumRunoff.c + Overflow;
-          end
-          else // soil surface is wet, max. infiltration but excess water is stored as ponded water
-          begin
-            PondedWater.v := PondedWater.v + infilbalance; // [mm]
-          end;
+    /// <summary>The pond is balanced for all lower boundary conditions.</summary>
+    if wet then
+    begin // inflow higher than max. infiltration, infiltration is at its maximum value
+      infilbalance := DayFlow1 - MaxInfil; // in [cm/d]
+      infilbalance := infilbalance * 10 * dt.v; // change into [mm]
+      if infilbalance < 0.0 then // more infiltration than DayFlow
+        PondedWater.v := PondedWater.v + infilbalance
+      else
+      begin // not all water can infiltrate ...
+        PondCapa := PondMax.v - PondedWater.v; // in [mm]
+        if infilbalance > PondCapa then // More water than can be stored
+        begin
+          Overflow := (infilbalance - PondCapa); // [mm]
+          PondedWater.v := PondMax.v;
+          CumRunoff.c := CumRunoff.c + Overflow;
+        end
+        else // soil surface is wet, max. infiltration but excess water is stored as ponded water
+        begin
+          PondedWater.v := PondedWater.v + infilbalance; // [mm]
         end;
-
       end;
 
     end;
@@ -3313,7 +3324,7 @@ var
     if not(wet) and (PondedWater.v > 0) then
     // discharge of ponded water possible
     begin
-      PondDischargeRate := MaxInfil - DayFlow1;
+      PondDischargeRate := WflowInt_arr[1].v - DayFlow1;
       PondedWater.v := max(0, PondedWater.v - 10 * PondDischargeRate * dt.v);
     end;
 
