@@ -699,6 +699,11 @@ internal time step is reduced. After an accepted solution, overflow is
 redistributed upward, interface flows and water-balance diagnostics are
 calculated, and the new state variables are stored.
 
+`Richards` does not conserve water in saturated layers: the pressure heads are
+restricted to non-negative values, so water which a saturated layer cannot store
+is lost, and the reported flows do not match the storage change. Use `Mixed`,
+`MixedHydrus` or `Diffusion` for soils which become saturated.
+
 ## Mixed-form Picard solutions {#sec-mixed-form-solutions}
 
 In addition to the pressure-head- and water-content-based solutions, `TSoilWaterMod` implements two mixed-form solutions. The mixed form retains the water-content change in the storage term while expressing the fluxes in terms of pressure head. This generally improves mass conservation and follows the modified Picard approach of @Celia1990. `Mixed` uses a Picard correction. `MixedHydrus` uses a damped Newton correction of the conservative flux/storage residual, including conductivity changes, and checks each compartment balance before accepting a timestep.
@@ -958,14 +963,21 @@ in pressurized soil.
 
 A fully saturated extracting column is given an unsaturated trial storage on
 each attempt, including retries. The trial includes free drainage or the flux
-through a fixed lower boundary. A saturated supplied column with `NoFlux` or
-`FreeFlow` uses surface pressure as a reference when storage capacity vanishes.
+through a fixed lower boundary. With `NoFlux` or `FreeFlow`, the column fills up
+if the supply during the time step exceeds the free storage plus uptake and
+drainage. No solution exists for a prescribed inflow in this case. The surface
+pressure is then prescribed, and the iteration starts with the saturated column
+whose pressure heads follow from the interface flows.
 
 Acceptance requires both the configured water-content iteration tolerance and
 `max(abs(r_i)) <= min(Max_IterError, 1e-10)`. Timestep retries do not loosen these
 tolerances. At `Min_dt`, up to the greater of `Itermax` and 50 pressure iterations
-are allowed for the saturation active-set transition; failure then raises an
-exception instead of committing an unbalanced step. The final partial interval
+are allowed for the saturation active-set transition. Near saturation, the steep
+conductivity function can still prevent convergence. If the residual is then not
+larger than 0.001 cm^3^ cm^-3^, the water contents are calculated from the
+interface flows as in @eq-mixed-flux-balance and excess water is redistributed
+upward, so that the step conserves water. A larger residual raises an exception.
+The final partial interval
 may be shorter than `Min_dt` so the outer simulation endpoint is not exceeded.
 
 Regression coverage in `Tests/MixedHydrusFullSaturationTest.dpr` includes fully
@@ -973,6 +985,7 @@ pressurized columns with free drainage, a fixed boundary, and a closed bottom;
 initial tensions of -5 and -100 cm; rainfall, ponding and runoff; unequal helper
 thickness; and forced retries. It checks every accepted compartment balance,
 accumulated storage, surface storage, unchanged tolerances and exact endpoints.
+`Tests/SoilWaterSaturationTest.dpr` covers columns which fill up and groundwater.
 
 
 # Layered-soil infiltration evaluation {#sec-constant-infiltration-comparison}

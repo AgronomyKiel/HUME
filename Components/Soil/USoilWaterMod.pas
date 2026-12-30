@@ -310,6 +310,11 @@ type
     /// <summary>Redistributes excess water conservatively and updates the crossed interface fluxes.</summary>
     procedure CalcOverflow;
 
+    /// <summary>Calculates the water contents from the interface fluxes.</summary>
+    /// <remarks>The solver limits the tension to 0 and thereby the water content to saturation. The water a layer
+    /// cannot store would be lost; here it is kept above saturation until CalcOverflow moves it upwards.</remarks>
+    procedure UpdateWaterContentsFromFlows;
+
     /// <summary>Limits each layer sink to the water available above the permanent wilting point during the current time step.</summary>
     procedure LimitSinkRatesToAvailableWater; virtual;
 
@@ -2867,6 +2872,23 @@ begin
   set_new_state_vars;
 end;
 
+procedure TSoilWaterMod.UpdateWaterContentsFromFlows;
+var
+  i: integer;
+  BalancedTheta: real;
+begin
+  for i := start to act_n_comp do
+  begin
+    BalancedTheta := theta_arr[i].v + (WflowInt_arr[i].v -
+      WflowInt_arr[i + 1].v - Sink_arr[i].v) * dt.v / Thick[i];
+    if abs(BalancedTheta - theta_new[i]) > 1E-12 then
+    begin
+      theta_new[i] := BalancedTheta;
+      psi_new[i] := WPar[i].psi_b_f(BalancedTheta);
+    end;
+  end;
+end;
+
 procedure TSoilWaterMod.CalcOverflow;
 var
   i, layer: integer;
@@ -3605,7 +3627,9 @@ var
     begin
       for i := act_n_comp + 1 to n_comp do
       begin
-        GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) * Thick[i] / dt.v;
+        /// <remarks>theta_new is already saturated in the first layer below the groundwater table.</remarks>
+        GW_inflow[i + 1] := (theta_arr[i].v - WPar[i].b_sat) *
+          Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
         psi_new[i] := 0.0;
       end;
@@ -3888,26 +3912,6 @@ var
     end;
   end;
 
-  /// <summary>Calculates the water contents from the interface fluxes.</summary>
-  /// <remarks>The solver limits the tension to 0 and thereby the water content to saturation. The water a layer
-  /// cannot store would be lost; here it is kept above saturation until CalcOverflow moves it upwards.</remarks>
-  procedure UpdateWaterContentsFromFlows;
-  var
-    i: integer;
-    BalancedTheta: real;
-  begin
-    for i := start to act_n_comp do
-    begin
-      BalancedTheta := theta_arr[i].v + (WflowInt_arr[i].v -
-        WflowInt_arr[i + 1].v - Sink_arr[i].v) * dt.v / Thick[i];
-      if abs(BalancedTheta - theta_new[i]) > 1E-12 then
-      begin
-        theta_new[i] := BalancedTheta;
-        psi_new[i] := WPar[i].psi_b_f(BalancedTheta);
-      end;
-    end;
-  end;
-
 begin { procedure Mixedwater_solut }
   BeginIterativeTransport;
   repeat
@@ -3931,18 +3935,21 @@ end;
 
 procedure TSoilWaterMod.MixedHydruswater_solut;
 
+const
+  /// <summary>Largest water content residual [cm3.cm-3] accepted at the minimum time step without convergence.</summary>
+  MaxAcceptedResidual = 1E-3;
+
 var
   result: byte;
   i, IterationLimit: integer;
   psi_top, MaxFlow1, Extraction, TotalThickness, BalanceResidual, PreviousResidual, MinimumStep: real;
-  InitiallySaturated, HoldBoundary: Boolean;
+  InitiallySaturated, HoldBoundary, ColumnFills, BalanceFromFlows: Boolean;
   CurrentResidual: TSoilArray;
 
   procedure CalcUpperBoundary;
 
   var
     i: integer;
-    FullySaturated: Boolean;
     RequiredInflow: real;
 
     { To prevent invalid function calls, first check whether a decline of the
@@ -3970,17 +3977,19 @@ var
         WflowInt_arr[1].v := MaxInfil;
       end;
     end;
-    /// <summary>When storage capacity vanishes, a supplied saturated column needs a surface pressure reference.</summary>
-    FullySaturated := LowerBoundaryCondition in [NoFlow, FreeFlow];
+    /// <summary>If the supply exceeds free storage, uptake and drainage, the column fills up during the time step.
+    /// Then no solution exists for a prescribed inflow and the surface pressure has to be prescribed.</summary>
+    ColumnFills := LowerBoundaryCondition in [NoFlow, FreeFlow];
     RequiredInflow := 0.0;
     if LowerBoundaryCondition = FreeFlow then
       RequiredInflow := avg_Ku[act_n_comp];
     for i := 1 to act_n_comp do
     begin
-      FullySaturated := FullySaturated and (theta_new[i] >= WPar[i].b_sat - 1E-12);
-      RequiredInflow := RequiredInflow + Sink_arr[i].v;
+      RequiredInflow := RequiredInflow + Sink_arr[i].v +
+        (WPar[i].b_sat - theta_arr[i].v) * Thick[i] / dt.v;
     end;
-    if FullySaturated and (MaxFlow1 >= RequiredInflow) then
+    ColumnFills := ColumnFills and (MaxFlow1 >= RequiredInflow);
+    if ColumnFills then
     begin
       wet := true;
       MaxInfil := RequiredInflow;
@@ -4068,7 +4077,9 @@ var
 
     /// <summary>Report the accepted pressure-boundary flux, rather than the pre-iteration estimate.</summary>
     if wet or dry then
-      WflowInt_arr[1].v := avg_Ku[0] + kf[0] * (psi_new[1] - psi_top);
+      WflowInt_arr[1].v := avg_Ku[0] + kf[0] * (psi_new[1] - psi_top)
+    else
+      WflowInt_arr[1].v := MaxFlow1;
     if wet then
       MaxInfil := WflowInt_arr[1].v;
 
@@ -4108,7 +4119,9 @@ var
 
       for i := act_n_comp + 1 to n_comp do
       begin
-        GW_inflow[i + 1] := (theta_new[i] - WPar[i].b_sat) * Thick[i] / dt.v;
+        /// <remarks>theta_new is already saturated in the first layer below the groundwater table.</remarks>
+        GW_inflow[i + 1] := (theta_arr[i].v - WPar[i].b_sat) *
+          Thick[i] / dt.v;
         theta_new[i] := WPar[i].b_sat;
         psi_new[i] := 0.0;
       end;
@@ -4187,6 +4200,51 @@ var
       end;
   end;
 
+  /// <summary>Starts with the saturated solution if the column fills up during the time step. The pressures follow
+  /// from the interface fluxes, which avoids iterating across the steep conductivity function near saturation.</summary>
+  procedure SeedFilledColumn;
+  var
+    i: integer;
+    Flow: real;
+    Valid: Boolean;
+    OldPsi, OldTheta: TSoilArray;
+  begin
+    if not (LowerBoundaryCondition in [NoFlow, FreeFlow]) then
+      exit;
+    OldPsi := psi_new;
+    OldTheta := theta_new;
+    for i := 1 to act_n_comp do
+    begin
+      theta_new[i] := WPar[i].b_sat;
+      psi_new[i] := 0.0;
+    end;
+    WaterBalanceResidual;
+    Valid := ColumnFills and (kf[0] > 0.0);
+    if Valid then
+    begin
+      Flow := MaxInfil;
+      psi_new[1] := psi_top + (Flow - avg_Ku[0]) / kf[0];
+      for i := 1 to act_n_comp do
+      begin
+        Valid := Valid and (psi_new[i] <= 0.0);
+        if i = act_n_comp then
+          break;
+        Valid := Valid and (kf[i] > 0.0);
+        if not Valid then
+          break;
+        Flow := Flow - Sink_arr[i].v - (WPar[i].b_sat - theta_arr[i].v) *
+          Thick[i] / dt.v;
+        psi_new[i + 1] := psi_new[i] + (Flow - avg_Ku[i]) / kf[i];
+      end;
+    end;
+    /// <remarks>A positive tension means that the conductivity limits the inflow and the column does not fill up.</remarks>
+    if not Valid then
+    begin
+      psi_new := OldPsi;
+      theta_new := OldTheta;
+    end;
+  end;
+
 begin { procedure MixedHydruswater_solut }
   BeginIterativeTransport;
   /// <summary>A final partial interval may be shorter than Min_dt; never integrate past the outer endpoint.</summary>
@@ -4194,13 +4252,20 @@ begin { procedure MixedHydruswater_solut }
   dt.v := min(dt.v, GlobTime.c - SumOfInternalTimeSteps.v);
   LimitSinkRatesToAvailableWater;
   HoldBoundary := false;
+  BalanceFromFlows := false;
   repeat
     if iter = 0 then
+    begin
       SeedSaturatedExtraction;
+      SeedFilledColumn;
+    end;
     if LowerBoundaryCondition = Groundwatertable then
     begin
       psi_new[act_n_comp + 1] := 0.0;
       theta_new[act_n_comp + 1] := WPar[act_n_comp + 1].b_sat;
+      /// <remarks>Layers below the groundwater table are not iterated and must not affect the convergence test.</remarks>
+      for i := act_n_comp + 1 to n_comp do
+        last_iter_theta[i] := theta_new[i];
     end;
     PreviousResidual := WaterBalanceResidual;
     if PreviousResidual > min(max_IterErrorsave, 1E-10) then
@@ -4228,6 +4293,11 @@ begin { procedure MixedHydruswater_solut }
         IterationLimit := max(IterationLimit, 50);
       if iter >= IterationLimit then
       begin
+        /// <remarks>Near saturation the steep conductivity function can prevent convergence to the strict tolerance.
+        /// A small residual is accepted at the minimum time step; the water contents then follow from the fluxes.</remarks>
+        BalanceFromFlows := (dt.v <= MinimumStep) and (BalanceResidual <= MaxAcceptedResidual);
+        if BalanceFromFlows then
+          break;
         if dt.v <= MinimumStep then
           raise EInvalidOp.CreateFmt('MixedHydrus failed at Min_dt: water-content balance residual %.12g',
             [BalanceResidual]);
@@ -4244,7 +4314,14 @@ begin { procedure MixedHydruswater_solut }
     SynchronizeFreeFlowBoundary;
   until (success);
   Find_flows;
-  FinishIterativeTransport(false);
+  if BalanceFromFlows then
+  begin
+    last_iter := iter;
+    iter := 0;
+    success := true;
+    UpdateWaterContentsFromFlows;
+  end;
+  FinishIterativeTransport(BalanceFromFlows);
 end;
 { -------------------------------------------------------------------------- }
 

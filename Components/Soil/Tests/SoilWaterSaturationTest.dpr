@@ -203,15 +203,15 @@ begin
     Writeln('PASS: Diffusion fluxes in frozen soil, temperature=',Temperature:0:1);
   finally S.Free;C.Free;H.Free;DeleteFile(F);end;
 end;
-/// <summary>The Mixed method has to keep all water of moist and saturated profiles.</summary>
-procedure TestMixedPicard(const Boundary:string; Psi, Rain, Evap, Uptake:Double);
+/// <summary>The iterative methods have to keep all water of moist and saturated profiles.</summary>
+procedure TestIterativeBalance(const Method, Boundary:string; Psi, Rain, Evap, Uptake:Double);
 var S:TWater;C:TMod;F:string;i,Step:Integer;Storage,Supply,TableDepth:Double;
   Before:array[1..20] of Double;
 begin
   S:=TWater.Create;C:=TMod.Create;F:=TPath.GetTempFileName;
   try
     C.StateIniFile:=TMyIniFile.Create(F);
-    Configure(S,C,'Mixed');S.OptLowerBoundary.Option:=Boundary;S.Init(C);
+    Configure(S,C,Method);S.OptLowerBoundary.Option:=Boundary;S.Init(C);
     S.max_IterError.v:=1E-5;S.Max_dt.v:=0.05;
     S.NetRain.setPointer(@Rain);(S.Pot_Evap as TExternV).setPointer(@Evap);S.SinkRate:=Uptake;
     TableDepth:=95;(S.Groundwaterdepth as TExternV).setPointer(@TableDepth);
@@ -230,30 +230,43 @@ begin
       for i:=1 to S.n_comp do begin
         Near(S.WAmount[i].v-Before[i],S.Wflow_arr[i].v-S.Wflow_arr[i+1].v-
           IfThen(i=1,Uptake*S.SumOfInternalTimeSteps.v),1E-6,
-          'Mixed layer balance '+IntToStr(i));
+          Method+' layer balance '+IntToStr(i));
         if S.theta_arr[i].v>S.WPar[i].b_sat+1E-9 then
-          raise Exception.Create('Mixed water content above saturation');
+          raise Exception.Create(Method+' water content above saturation');
         Storage:=Storage-S.WAmount[i].v;
       end;
       Near(S.PondedWater.v/10-Storage,Supply-S.Wflow_arr[S.n_comp+1].v-
-        Uptake*S.SumOfInternalTimeSteps.v,1E-6,'Mixed total balance');
+        Uptake*S.SumOfInternalTimeSteps.v,1E-6,Method+' total balance');
       if S.PondedWater.v>S.PondMax.v+1E-9 then
-        raise Exception.Create('Mixed pond above PondMax');
+        raise Exception.Create(Method+' pond above PondMax');
       if SameText(Boundary,'NoFlux') then
-        Near(S.Wflow_arr[S.n_comp+1].v,0,0,'Mixed bottom stays closed');
+        Near(S.Wflow_arr[S.n_comp+1].v,0,0,Method+' bottom stays closed');
     end;
-    Writeln('PASS: Mixed water balance, boundary=',Boundary,' psi=',Psi:0:0,
+    Writeln('PASS: ',Method,' water balance, boundary=',Boundary,' psi=',Psi:0:0,
       ' rain=',Rain:0:0,' evap=',Evap:0:0,' uptake=',Uptake:0:1);
   finally S.Free;C.Free;DeleteFile(F);end;
 end;
 begin
   try
     if (ParamCount=0) or (ParamStr(1)='mixed') then begin
-      TestMixedPicard('NoFlux',20,0,0,0);TestMixedPicard('NoFlux',20,100,0,0);
-      TestMixedPicard('NoFlux',0,20,0,0.2);TestMixedPicard('NoFlux',300,50,0,0);
-      TestMixedPicard('FreeFlow',0,0,0,0);TestMixedPicard('FreeFlow',20,300,0,0);
-      TestMixedPicard('FreeFlow',300,0,5,0.2);
-      TestMixedPicard('Groundwater',50,0,0,0);TestMixedPicard('Groundwater',50,100,0,0);
+      TestIterativeBalance('Mixed','NoFlux',20,0,0,0);TestIterativeBalance('Mixed','NoFlux',20,100,0,0);
+      TestIterativeBalance('Mixed','NoFlux',0,20,0,0.2);TestIterativeBalance('Mixed','NoFlux',300,50,0,0);
+      TestIterativeBalance('Mixed','FreeFlow',0,0,0,0);TestIterativeBalance('Mixed','FreeFlow',20,300,0,0);
+      TestIterativeBalance('Mixed','FreeFlow',300,0,5,0.2);
+      TestIterativeBalance('Mixed','Groundwater',50,0,0,0);TestIterativeBalance('Mixed','Groundwater',50,100,0,0);
+    end;
+    if (ParamCount=0) or (ParamStr(1)='hydrus') then begin
+      // the closed column fills up during the simulation
+      TestIterativeBalance('MixedHydrus','NoFlux',5,5,0,0);TestIterativeBalance('MixedHydrus','NoFlux',300,400,0,0);
+      // draining closed column near saturation, converges only partly at Min_dt
+      TestIterativeBalance('MixedHydrus','NoFlux',1.7,16.94,0,0);
+      TestIterativeBalance('MixedHydrus','FreeFlow',20,300,0,0);TestIterativeBalance('MixedHydrus','FreeFlow',300,0,5,0.2);
+      TestIterativeBalance('MixedHydrus','Groundwater',50,0,0,0);TestIterativeBalance('MixedHydrus','Groundwater',50,100,0,0);
+      TestIterativeBalance('MixedHydrus','Groundwater',0,50,0,0.1);
+    end;
+    // Richards does not conserve water in saturated layers, therefore only unsaturated profiles above groundwater
+    if (ParamCount=0) or (ParamStr(1)='richards') then begin
+      TestIterativeBalance('Richards','Groundwater',50,0,0,0);TestIterativeBalance('Richards','Groundwater',300,0,5,0.1);
     end;
     if (ParamCount=0) or (ParamStr(1)='frost') then begin TestFrost(-5);TestFrost(0);end;
     if (ParamCount=0) or (ParamStr(1)='pond') then begin
