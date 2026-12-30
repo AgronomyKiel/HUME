@@ -976,6 +976,12 @@ The global model calls `CalcVars` for all submodels, then `CalcRates`, measured-
 
 `CalcRates` clears conditional temperature and winter-concentration rates, the storage-N rate, and potential grain growth before rebuilding rates. It calculates the current senescence-derived `DMTrans_pl` before adding it to assimilate flow, then calculates seed-reserve mobilization, roots, leaf/stem allocation, leaf and stem N, senescence, potential HI, grain number, grain growth, and N redistribution. Soil demand is recalculated after the final drought and maturity rate changes, so the request corresponds to the final organ rates. `Integrate` resets uptake/deficit diagnostics and applies any soil-uptake correction before inherited state integration.
 
+If leaf tissue dies by drought during grain filling (`Ndsen` > 0) and the root-zone pF exceeds `PsiSen1`, stem dry matter is lost as well and transferred to `Senwt_pl`:
+
+$$\Delta W_{stem}=W_{stem}\cdot\frac{N_{dsen}}{N_{stem}}\cdot min\left(1,\left(pF_{root}-PsiSen1\right)\cdot PsiSen2\right)$$
+
+The loss cannot exceed the stem mass remaining after the other rates of the time step. The slope is registered under the name `PsiSen12`.
+
 `Init` resets the fixed stem floor, stored logistic initial fraction and its flag, photothermal accumulators and their 45-day buffers, and private N-transfer intermediates, including `Ndsen`. Inherited initialization handles registered states and variables. The drought-impact enum is assigned on every initialization rather than retaining its previous value for an unrecognized option.
 
 These ordering corrections do not introduce a new deficit-allocation scheme or change the global timestep/output convention. In particular, some algebraic output totals still represent the pre-integration state when the framework saves state outputs after integration; resolving that global convention requires a separate design decision.
