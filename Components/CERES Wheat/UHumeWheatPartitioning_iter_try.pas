@@ -109,6 +109,11 @@ type
     procedure SetCropHeight(NewCropHeight: THumeNumEntity); override;
     function getExtCoeffPAR: real; // override;
 
+    /// <summary> Stem dry matter lost with drought induced leaf senescence, g/(pl*d). </summary>
+    /// <remarks> Proportional to the share of senescent leaf N in stem N. The effect increases from 0 at the root zone pF PsiSen1 with the slope PsiSen2 up to 1. </remarks>
+    /// <param name="SenescentLeafN"> N in leaf tissue which died by drought, g/pl. </param>
+    function DroughtInducedStemLoss(const SenescentLeafN: real): real;
+
   public
     NNIcrit: TPar; //< parameter for leaf stem DM partitioning under N limitation Ratjen & Kage 2015 (2016?)
     NNIinc: TPar; //< parameter for  leaf stem DM partitioning under N limitation Ratjen & Kage 2015 (2016?)
@@ -1125,8 +1130,24 @@ begin
   VarCreate('QEffGF', '[MJ/C�]', 0, true, QEffGF, 'Photo-Thermal-Ratio during BBCH65 until LAI=0');
 end;
 
-procedure THumeWheatPartitioning.CalcRates;
+function THumeWheatPartitioning.DroughtInducedStemLoss
+  (const SenescentLeafN: real): real;
+var
+  StressFactor: real;
+begin
+  result := 0.0;
+  if (SenescentLeafN > 0) and (NStem_pl.v > 0) and (PSIroot.v > PsiSen1.v) then
+  begin
+    StressFactor := min(1.0, (PSIroot.v - PsiSen1.v) * PsiSen2.v);
+    result := STMWT_pl.v * (SenescentLeafN / NStem_pl.v) * StressFactor;
+    /// <remarks>Not more than the stem mass remaining after the other rates of this time step.</remarks>
+    result := max(0.0, min(result, STMWT_pl.v + STMWT_pl.c));
+  end;
+end;
 
+procedure THumeWheatPartitioning.CalcRates;
+var
+  StemLoss: real;
 begin
   LAIShoot.v := LAI.v;
   Assiflow.v := CARBO.v + DMTrans_pl.v;    // daily assimilation + translocation
@@ -1170,14 +1191,10 @@ begin
 
   CalcNRates;
 
-  if ((Ndsen > 0) and (PSIroot.v > PsiSen1.v)) then
-  begin
-    // reduce also stem mass if drought induced leaf senescence occurs.
-    Senwt_pl.c := Senwt_pl.c + STMWT_pl.v * (Ndsen / NStem_pl.v) *
-      ((PsiSen1.v - PSIroot.v) * PsiSen2.v);
-    STMWT_pl.c := STMWT_pl.c - STMWT_pl.v * (Ndsen / NStem_pl.v) *
-      ((PsiSen1.v - PSIroot.v) * PsiSen2.v);
-  end;
+  // reduce also stem mass if drought induced leaf senescence occurs.
+  StemLoss := DroughtInducedStemLoss(Ndsen);
+  Senwt_pl.c := Senwt_pl.c + StemLoss;
+  STMWT_pl.c := STMWT_pl.c - StemLoss;
 
 
   // transfer of shoot N and C to senescent pool at the end of grain filling
