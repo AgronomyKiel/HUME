@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Agronomy and Crop Science Group, Kiel University">
-<meta name="dcterms.date" content="2026-12-28">
+<meta name="dcterms.date" content="2026-12-30">
 
 <title>THumeWheatDryMatter – Hume Documentation</title>
 <style>
@@ -4292,7 +4292,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 28, 2026</p>
+      <p class="date">December 30, 2026</p>
     </div>
   </div>
   
@@ -4394,7 +4394,7 @@ Table 1: Ancestor classes of THumeWheatDryMatter
 <p><span id="eq-DMMeanTemperature"><span class="math display">
 T_m = w_{max} T_{max,d} + (1-w_{max})T_{min,d}
 \tag{1}</span></span></p>
-<p>where <span class="math inline">w_{max}</span> is <code>TmaxweightingF</code>. With the current defaults, recalculation occurs when <span class="math inline">T_{max,d}-T_{min,d}&gt;8\ ^\circ\mathrm{C}</span> and <span class="math inline">w_{max}=0.567</span>.</p>
+<p>where <span class="math inline">w_{max}</span> is <code>TmaxweightingF</code>. With the current defaults, recalculation occurs when <span class="math inline">T_{max,d}-T_{min,d}&gt;8\ ^\circ\mathrm{C}</span> and <span class="math inline">w_{max}=0.567</span>. The recalculated value is only used within this submodel; the external mean temperature <code>TMPM</code>, which is shared with other submodels, is not changed.</p>
 </section>
 <section id="radiation-interception" class="level2" data-number="2.2">
 <h2 data-number="2.2" class="anchored" data-anchor-id="radiation-interception"><span class="header-section-number">2.2</span> Radiation interception</h2>
@@ -4408,7 +4408,7 @@ PAR = 0.5 R_g
 k_{eff} =
 \min\left(0.9,\max\left(k_{ini}+k_{inc}\ln(LAI),k_{PAR}\right)\right)
 \tag{3}</span></span></p>
-<p>For <span class="math inline">LAI\leq 0</span>, <span class="math inline">k_{eff}=k_{PAR}</span>. The intercepted fraction of PAR follows a Beer–Lambert-type canopy attenuation equation:</p>
+<p>The parameter <code>kPAR</code> is therefore the lower limit of the extinction coefficient. With the defaults <span class="math inline">k_{ini}=0.75</span>, <span class="math inline">k_{inc}=-0.06</span> and <span class="math inline">k_{PAR}=0.7</span>, it is reached at a leaf area index of about 2.3. For <span class="math inline">LAI\leq 0</span>, <span class="math inline">k_{eff}=k_{PAR}</span>. The intercepted fraction of PAR follows a Beer–Lambert-type canopy attenuation equation:</p>
 <p><span id="eq-DMFractionalInterception"><span class="math display">
 f_{INT}=1-\exp(-k_{eff}LAI)
 \tag{4}</span></span></p>
@@ -4463,7 +4463,7 @@ f_T^* =
 f_T(T_m), &amp; T_m\geq T_s,
 \end{cases}
 \tag{9}</span></span></p>
-<p>where <span class="math inline">T_s</span> is <code>DryMatterTemp</code>.</p>
+<p>where <span class="math inline">T_m</span> is the recalculated mean temperature and <span class="math inline">T_s</span> is <code>DryMatterTemp</code>. If <code>DryMatterTemp</code> is linked to the same source as the mean air temperature, no surface temperature is available and <span class="math inline">f_T^*=f_T(T_m)</span>.</p>
 </section>
 </section>
 <section id="potential-dry-matter-production" class="level2" data-number="2.4">
@@ -4477,7 +4477,7 @@ PCARB_{pot}=pLUE\;PAR\;f_{INT}\;f_T^*
 </section>
 <section id="water-limitation" class="level2" data-number="2.5">
 <h2 data-number="2.5" class="anchored" data-anchor-id="water-limitation"><span class="header-section-number">2.5</span> Water limitation</h2>
-<p>When drought impact is enabled and a soil-water model is linked, the soil-water deficit factor is calculated from the ratio <span class="math inline">r_{TI}</span> of actual to potential transpiration plus interception:</p>
+<p>Drought impact is selected with the option <code>optDroughtimpact</code> (<code>DroughtImpact</code>, default, or <code>NoDroughtImpact</code>). When it is enabled and a soil-water model is linked, the soil-water deficit factor is calculated from the ratio <span class="math inline">r_{TI}</span> of actual to potential transpiration plus interception:</p>
 <p><span id="eq-DMSWDF"><span class="math display">
 SWDF = 1-\left(1-r_{TI}\right)^{p_{SWDF}}.
 \tag{11}</span></span></p>
@@ -4497,7 +4497,7 @@ SLN_{crit}=\min(SLN_{crit},SLN_{opt}).
 <p><span id="eq-DMSLNI"><span class="math display">
 SLNI=\min\left(1,\frac{SLN}{SLN_{crit}}\right).
 \tag{14}</span></span></p>
-<p>If nitrogen impact is enabled, the reduction factor is calculated with the quadratic response described by <span class="citation" data-cites="ratjen2015">RATJEN and KAGE (<a href="#ref-ratjen2015" role="doc-biblioref">2015</a>)</span>:</p>
+<p>Nitrogen impact is selected with the option <code>optNimpact</code> (<code>NImpact</code> or <code>NoNImpact</code>, default). <code>THumeWheatPartitioning</code> has an option with the same name, which is set separately. If nitrogen impact is enabled, the reduction factor is calculated with the quadratic response described by <span class="citation" data-cites="ratjen2015">RATJEN and KAGE (<a href="#ref-ratjen2015" role="doc-biblioref">2015</a>)</span>:</p>
 <p><span id="eq-DMNitrogenReduction"><span class="math display">
 CARBOred_N=
 \min\left(1,\max\left(0,a_N+b_N\,SLNI+c_N\,SLNI^2\right)\right).
@@ -4515,7 +4515,8 @@ CARBOred_R =
 \frac{SUMDTT5+100}{430+20P5+100}
 \right].
 \tag{16}</span></span></p>
-<p>Thus the nitrogen-dependent and ripening-dependent formulations are alternative uses of the same reduction variable in the current implementation.</p>
+<p>Here, <span class="math inline">SWMIN_{pl}</span> and <span class="math inline">STMWT_{pl}</span> are the minimum and the actual stem weight per plant from <code>THumeWheatPartitioning</code>, and <span class="math inline">P5</span> is the grain filling parameter of <code>TDevelopment</code>. <span class="math inline">SUMDTT5</span> is the temperature sum of <code>THumeWheatLeafArea</code> during grain filling (stage 5). It is zero until grain filling starts, so that between BBCH 62 and the start of grain filling only the constant 100 contributes to the reduction.</p>
+<p>Thus the nitrogen-dependent and ripening-dependent formulations are alternative uses of the same reduction variable in the current implementation. With nitrogen impact, assimilation is not additionally reduced during ripening.</p>
 </section>
 <section id="atmospheric-co2-effect" class="level2" data-number="2.7">
 <h2 data-number="2.7" class="anchored" data-anchor-id="atmospheric-co2-effect"><span class="header-section-number">2.7</span> Atmospheric CO2 effect</h2>
@@ -4523,7 +4524,8 @@ CARBOred_R =
 <p><span id="eq-DMCWSI"><span class="math display">
 CWSI=1-r_{TI}
 \tag{17}</span></span></p>
-<p>and the minimum CO2 factor is</p>
+<p>with <span class="math inline">CWSI=0</span> if drought impact is disabled,</p>
+<p>the minimum CO2 factor is</p>
 <p><span id="eq-DMMinimumCO2Factor"><span class="math display">
 f_{CO2,min}=f_{CO2,scale}+f_{CWSI}\,CWSI.
 \tag{18}</span></span></p>
@@ -4535,7 +4537,7 @@ f_{CO2,min},
 f_{CO2,min}(C_a-C_i)^{p_{CO2}}
 \right].
 \tag{19}</span></span></p>
-<p>For <span class="math inline">C_a\leq C_i</span>, <span class="math inline">f_{CO2}=f_{CO2,min}</span>. Potential biomass is multiplied by this factor. The current defaults are <span class="math inline">f_{CO2,scale}=0.723</span>, <span class="math inline">f_{CWSI}=0.077</span>, <span class="math inline">C_i=350</span> ppm, and <span class="math inline">p_{CO2}=0.086</span>.</p>
+<p>For <span class="math inline">C_a\leq C_i</span>, <span class="math inline">f_{CO2}=f_{CO2,min}</span>. Potential biomass is multiplied by this factor. The current defaults are <span class="math inline">f_{CO2,scale}=0.723</span>, <span class="math inline">f_{CWSI}=0.077</span>, <span class="math inline">C_i=350</span> ppm, and <span class="math inline">p_{CO2}=0.086</span>. With these values and without drought, the factor is 0.72 up to 351 ppm, 0.88 at 360 ppm, 1.00 at 393 ppm and 1.14 at 550 ppm, i.e. it changes strongly just above <span class="math inline">C_i</span>.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">

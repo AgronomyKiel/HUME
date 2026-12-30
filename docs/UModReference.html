@@ -6656,7 +6656,7 @@ z-index: 1000;
 
 <section id="overview" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Overview</h1>
-<p><code>UMod</code> defines the model controller <code>TMod</code> and the base class <code>TSubmodel</code>. A <code>TMod</code> instance coordinates a simulation, while its submodels implement processes such as crop growth and soil water movement. Submodels assign <code>SM_GlobMod</code> to connect to the controller and use the entity classes in <code>UState</code> to expose values and inputs. <a href="./CodeBasisOverview.html">HUME codebase overview</a> · <a href="./UStateReference.html">UState model entities</a> · <a href="./HumeWheatAssembly.html">HumeWheat assembly example</a></p>
+<p><code>UMod</code> defines the model controller <code>TMod</code> and the base class <code>TSubmodel</code>. A <code>TMod</code> instance coordinates a simulation, while its submodels implement processes such as crop growth and soil water movement. Submodels are connected to the controller through <code>SM_GlobMod</code> or, in source code, <code>TMod.AddSubmodel</code>, and use the entity classes in <code>UState</code> to expose values and inputs. <a href="./CodeBasisOverview.html">HUME codebase overview</a> · <a href="./UStateReference.html">UState model entities</a> · <a href="./HumeWheatAssembly.html">HumeWheat assembly example</a></p>
 </section>
 <section id="types-and-inheritance" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Types and inheritance</h1>
@@ -6736,9 +6736,10 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <h2 data-number="3.1" class="anchored" data-anchor-id="tmod"><span class="header-section-number">3.1</span> TMod</h2>
 <p><code>TMod</code> keeps the scenario INI list, simulation clock, and registered submodels. Use <code>LoadControlFile</code> to load a control file, <code>Run</code> to execute its scenarios, or <code>RunActIni</code> to execute the active INI. <code>SubModel</code> provides indexed access to submodels. <code>GetParameter</code>, <code>GetVariable</code>, and <code>GetStateVar</code> look up registered entities by name and return the first match in the submodel list. <code>GetParameter</code> also accepts <code>SubModel.Parameter</code> to select the parameter of a particular submodel.</p>
 <ul>
+<li><strong>Add submodels in source code.</strong> <code>AddSubmodel(Submodel, AName, ReadFromIniFile)</code> names a submodel, activates it, and connects it to the model. Submodels on a form are connected by their property <code>SM_GlobMod</code> in the Object Inspector instead. <code>AddSubmodel</code> assigns this property itself, so both ways run the same code in <code>TSubmodel.Set_GlobMod</code>; use only one of them for a submodel. Existing programs that assign <code>SM_GlobMod</code> directly remain valid, but must set <code>Name</code> first. Otherwise the submodel is listed without a name and its measurement and update files are not found. Set <code>GM_OutPutPath</code> before, because the output directories are created at this point. With <code>ReadFromIniFile = False</code>, states and variables start with their default values and parameters keep their actual values; options are not affected. Some older submodels create their entities in <code>Set_GlobMod</code>, for example <code>TBkVern</code>. They can only be connected after the INI files have been loaded, and values read while these entities are created are kept. The default <code>True</code> leaves the settings of the submodel unchanged. A missing or duplicate name, or a submodel that already belongs to a model, raises an error.</li>
 <li><strong>Initialize a scenario.</strong> <code>InitializeRun</code> calls <code>Init</code> and <code>InitAllSubMods</code> to load model and submodel settings. It then uses <code>InitAllExternV</code> to bind external inputs, positions the weather input at the starting time, calls each submodel’s <code>InitAfterBinding</code>, and initializes the measurement series. An external input that cannot be bound stops the run with an error.</li>
 <li><strong>Resolve scenario files.</strong> Relative weather, state, parameter, and option file names are searched in the folder of the scenario INI and then in the application folder. State, parameter, and option files that exist only relative to the current folder are also accepted. If one of these three files is missing, it is reported and created, and default values are used. A missing weather file stops the run.</li>
-<li><strong>Advance the simulation.</strong> <code>EachTimeStepCalculations</code> calls <code>CalcAllVars</code>, <code>CalcAllRates</code>, <code>UpdateAll</code>, and <code>IntegrateAllSubModels</code> in that order. The run loop records simulated values, writes enabled time-series output, and checks when the run should end. Inactive submodels are skipped.</li>
+<li><strong>Advance the simulation.</strong> <code>EachTimeStepCalculations</code> calls <code>CalcAllVars</code>, <code>CalcAllRates</code>, <code>ApplyAllFlows</code>, <code>UpdateAll</code>, and <code>IntegrateAllSubModels</code> in that order. <code>ApplyAllFlows</code> adds the <a href="./UStateReference.html#sec-flows">flows between states</a> to the rates of the connected states. The run loop records simulated values, writes enabled time-series output, and checks when the run should end. Inactive submodels are skipped.</li>
 <li><strong>Interpret an output row.</strong> <code>IntegrateAllSubModels</code> advances the clock before the results are saved, and each row is labelled with <code>Time.v - Time.c</code>, the start of the completed step. The states in a row are the values after integration, while rates and values assigned in <code>CalcVars</code> were calculated before it. The first row holds the initial states and is labelled one time step before the start time. Measurements are compared with the simulated values of the first completed step whose time label is equal to or later than the measurement date.</li>
 <li><strong>Save and evaluate results.</strong> <code>SaveStates</code>, <code>SaveRates</code>, <code>SaveFinalStates</code>, and <code>SaveGlobalOutput</code> write the different result tables. <code>CalcAllLinearRegressions</code> and <code>CalcChiSq</code> compare simulated and measured values. <code>CalcChiSq</code> uses only the data series selected for optimization. <code>WriteCalcTimes</code> writes the time spent in <code>CalcRates</code> for each submodel to <code>CalcTimes.txt</code>; other methods are not included.</li>
 <li><strong>Estimate parameters and analyse sensitivity.</strong> <code>MarquardOptimization</code> estimates parameters. <code>CalcSensitivity</code> varies the selected parameter for the first scenario, and <code>CalcSensitivityMultRun</code> does so for all scenarios. <code>CalcChiSquareSensitivity</code> evaluates how the fit statistics respond. The sensitivity methods initialize every simulation with <code>InitializeRun</code>, change the parameter only in memory, and restore its value afterwards.</li>
@@ -6749,9 +6750,9 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 </section>
 <section id="tsubmodel" class="level2" data-number="3.2">
 <h2 data-number="3.2" class="anchored" data-anchor-id="tsubmodel"><span class="header-section-number">3.2</span> TSubmodel</h2>
-<p><code>TSubmodel</code> supplies the common lifecycle for process components. Its descendant classes implement the process equations. The base class keeps the state, variable, parameter, constant, option, and external-value lists used for initialization, lookup, and output.</p>
+<p><code>TSubmodel</code> supplies the common lifecycle for process components. Its descendant classes implement the process equations. The base class keeps the state, variable, flow, parameter, constant, option, and external-value lists used for initialization, lookup, and output.</p>
 <ul>
-<li><strong>Declare entities.</strong> The constructor calls <code>CreateAll</code>. Override it to create entities using <code>StateCreate</code>, <code>ParCreate</code>, <code>VarCreate</code>, <code>ConstCreate</code>, <code>OptCreate</code>, and <code>ExternVCreate</code>. These helpers register the objects in the corresponding lists. Call <code>inherited CreateAll</code> in the override, because the base method creates the <code>ContOutput</code> and <code>FinalOutput</code> options that <code>Init</code> needs.</li>
+<li><strong>Declare entities.</strong> The constructor calls <code>CreateAll</code>. Override it to create entities using <code>StateCreate</code>, <code>FlowCreate</code>, <code>ParCreate</code>, <code>VarCreate</code>, <code>ConstCreate</code>, <code>OptCreate</code>, and <code>ExternVCreate</code>. These helpers register the objects in the corresponding lists. Call <code>inherited CreateAll</code> in the override, because the base method creates the <code>ContOutput</code> and <code>FinalOutput</code> options that <code>Init</code> needs.</li>
 <li><strong>Configure and connect.</strong> <code>Init</code> loads initial states, parameters, variables, and options. <code>ExternVInit</code> resolves external inputs by name, using the weather file first and then the states, variables, parameters, and constants of the other submodels. If several submodels provide the name, a state takes precedence over the other entity types, and the last matching state in the submodel list is used. Avoid duplicate names for values that other submodels read. Inputs with <code>Search</code> set to false are not bound. Put setup that needs a bound input in <code>InitAfterBinding</code>.</li>
 <li><strong>Implement the time step.</strong> Override <code>CalcVars</code> and <code>CalcRates</code> for derived quantities and rates of change. The base <code>Integrate</code> uses forward Euler, updating each state as <code>v := v + c * dt</code>. <code>UpdateValues</code> is called before integration when an update file has values for the current time. The base method only reads these values and does not change the states; override it to apply them.</li>
 <li><strong>Write component results.</strong> <code>SaveState</code>, <code>SaveRate</code>, and <code>SaveFinalState</code> write model values to the configured streams. The corresponding header methods write entity names.</li>
@@ -7218,53 +7219,67 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <td style="text-align: left;">Initialize state, parameter and weather files; init time settings; resort submodels</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">AddSubmodel</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(Submodel: TSubmodel; const AName: string; ReadFromIniFile: Boolean)</td>
+<td style="text-align: left;">Names a submodel created in source code and connects it to the model.</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">InitAllSubMods</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">Call initialization methods of sub-models</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">InitializeRun</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(AIniFile: TMemIniFile)</td>
 <td style="text-align: left;">Shared initialization for batch and single-file runs; each submodel is initialized once.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">InitializingRun</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">True while run initialization defers external-dependent setup until after binding.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">InitAllDataSeries</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">For each submodel clear data pair series</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">InitGlobalOutputList</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">Write names and units of all variables to output file (_dat.csv)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">integrateAllSubModels</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">For each submodel do integration</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">CalcAllRates</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">For each submodel calculate rates</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ApplyAllFlows</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: )</td>
+<td style="text-align: left;">Adds the flows (TFlow) of all active submodels to the rates of the connected state variables.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">CalcAllVars</td>
@@ -7805,11 +7820,11 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <h2 data-number="4.4" class="anchored" data-anchor-id="tsubmodel-members"><span class="header-section-number">4.4</span> TSubmodel members</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 7%">
+<col style="width: 6%">
 <col style="width: 3%">
-<col style="width: 3%">
-<col style="width: 34%">
-<col style="width: 51%">
+<col style="width: 2%">
+<col style="width: 39%">
+<col style="width: 47%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -7857,214 +7872,228 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">FlowStrList</td>
+<td style="text-align: left;">field</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">TStringList</td>
+<td style="text-align: left;">List of flows between state variables. The objects are also part of VarStrList, which is used to free them.</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">ConstStrList</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">OptionStrList</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">ExternVStrList</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">ParIniF</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TMemIniFile</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">StateIniF</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TMemIniFile</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">OptionIniF</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TMemIniFile</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">f_state</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStreamWriter</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">ffin_state</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStreamWriter</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">f_rate</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStreamWriter</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">fn_state</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">string</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">fn_finalstate</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">string</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">fn_rate</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">string</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">FMeasValues</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TTextFileH</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">FMeasValues_2</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TTextFileH</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">FUpdValues</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TTextFileH</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">SomethingMeasured</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DoUpdate</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">NextUpdate</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Double</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DataList</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">IsActive</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">ShowWarnings</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">GlobTime</td>
 <td style="text-align: left;">field</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">TState</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Create</td>
 <td style="text-align: left;">constructor</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(AOwner: TComponent)</td>
 <td style="text-align: left;">Creates TSubModel according to TComponent.create</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">free</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">BeforeDestruction</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(: )</td>
 <td style="text-align: left;">Remove submodel entry from global TMod instance and call inherited destroy method</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">ParCreate</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(ParName: string; ParUnits: string; DefaultValue: Double; var Par: TPar; comm: string)</td>
 <td style="text-align: left;">Method for creating and and initialising a TPar variable</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">OptCreate</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(OptName: string; Defaultstring: string; var Option: TOption; comm: string)</td>
 <td style="text-align: left;">Method for creating and and initialising a TOption variable</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">VarCreate</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(VarName: string; VarUnits: string; DefaultValue: Double; ReadFromFile: Boolean; var Variable: TVar; comm: string)</td>
 <td style="text-align: left;">Method for creating and and initialising a TVar variable</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">ConstCreate</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(ConstName: string; ConstUnits: string; DefaultValue: Double; ReadFromFile: Boolean; var Constant: TVar; comm: string)</td>
 <td style="text-align: left;">Method for creating and and initialising a TConst variable</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">StateCreate</td>
 <td style="text-align: left;">procedure</td>
 <td style="text-align: left;">public</td>
 <td style="text-align: left;">(StateName: string; StateUnits: string; DefaultValue: Double; ReadFromFile: Boolean; var State: TState; comm: string)</td>
 <td style="text-align: left;">Method for creating and and initialising a TState variable</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FlowCreate</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(FlowName: string; FlowUnits: string; Source: TState; Sink: TState; var Flow: TFlow; comm: string; TransferFactor: Double; LimitToSource: Boolean)</td>
+<td style="text-align: left;">Method for creating a flow between two state variables</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">ExternVcreate</td>
@@ -8288,7 +8317,7 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TMod</td>
-<td style="text-align: left;">property to linkt the submodel to the main model component</td>
+<td style="text-align: left;">property to link the submodel to the main model component</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">SM_ExternVStrList</td>
@@ -8305,111 +8334,118 @@ Figure 1: Class inheritance in UMod.pas. Hollow arrowheads point to the parent 
 <td style="text-align: left;">property to access the stringlist with variables of the submodel</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">SM_FlowStrList</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">published</td>
+<td style="text-align: left;">TStringList</td>
+<td style="text-align: left;">property to access the stringlist with flows of the submodel</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">SM_ConstStrList</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;">property to access the stringlist with constants of the submodel</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">SM_ParStrList</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;">property to access the stringlist with parameters of the submodel</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">SM_StateStrList</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;">property to access the stringlist with state variables of the submodel</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">CompIndex</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Integer</td>
 <td style="text-align: left;">property to access the compindex field of the submodel. This field controls the execution order of the submodels</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">FN_ratefn</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">string</td>
 <td style="text-align: left;">property to access the file name of the submodel rate output file</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">FN_Statefn</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">string</td>
 <td style="text-align: left;">property to access the file name of the submodel state output file</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">MeasFile</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TTextFileH</td>
 <td style="text-align: left;">property to access the file name of the measruement data for the submodel</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">AssimilatedSubmodList</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TStringList</td>
 <td style="text-align: left;">property to access the stringlist with assimilated sub models, i.e. submodels which are linked to the submodel but not to the central model, this feature is not yet worked out</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DebugModus</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">property access the debug modus field of the sub model</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">OptContOutput</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;">property to access the flag for writing output continously</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Parent</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TWinControl</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Canvas</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TCanvas</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Visible</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">Boolean</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">color</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TColor</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DebugForm</td>
 <td style="text-align: left;">property</td>
 <td style="text-align: left;">published</td>
 <td style="text-align: left;">TFormDebugAbstract</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">OnDblclick</td>
 <td style="text-align: left;">event</td>
 <td style="text-align: left;">published</td>

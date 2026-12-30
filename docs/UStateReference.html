@@ -21,6 +21,41 @@ width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
 }
 
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+}
+pre.numberSource { margin-left: 3em; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
@@ -6627,15 +6662,17 @@ z-index: 1000;
   <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview"><span class="header-section-number">1</span> Overview</a></li>
   <li><a href="#types-and-inheritance" id="toc-types-and-inheritance" class="nav-link" data-scroll-target="#types-and-inheritance"><span class="header-section-number">2</span> Types and inheritance</a></li>
   <li><a href="#class-responsibilities" id="toc-class-responsibilities" class="nav-link" data-scroll-target="#class-responsibilities"><span class="header-section-number">3</span> Class responsibilities</a></li>
-  <li><a href="#declared-member-reference" id="toc-declared-member-reference" class="nav-link" data-scroll-target="#declared-member-reference"><span class="header-section-number">4</span> Declared member reference</a>
+  <li><a href="#sec-flows" id="toc-sec-flows" class="nav-link" data-scroll-target="#sec-flows"><span class="header-section-number">4</span> Flows between states</a></li>
+  <li><a href="#declared-member-reference" id="toc-declared-member-reference" class="nav-link" data-scroll-target="#declared-member-reference"><span class="header-section-number">5</span> Declared member reference</a>
   <ul>
-  <li><a href="#thumeentity" id="toc-thumeentity" class="nav-link" data-scroll-target="#thumeentity"><span class="header-section-number">4.1</span> THumeEntity</a></li>
-  <li><a href="#toption" id="toc-toption" class="nav-link" data-scroll-target="#toption"><span class="header-section-number">4.2</span> TOption</a></li>
-  <li><a href="#thumenumentity" id="toc-thumenumentity" class="nav-link" data-scroll-target="#thumenumentity"><span class="header-section-number">4.3</span> THumeNumEntity</a></li>
-  <li><a href="#tvar" id="toc-tvar" class="nav-link" data-scroll-target="#tvar"><span class="header-section-number">4.4</span> TVar</a></li>
-  <li><a href="#tpar" id="toc-tpar" class="nav-link" data-scroll-target="#tpar"><span class="header-section-number">4.5</span> TPar</a></li>
-  <li><a href="#tstate" id="toc-tstate" class="nav-link" data-scroll-target="#tstate"><span class="header-section-number">4.6</span> TState</a></li>
-  <li><a href="#texternv" id="toc-texternv" class="nav-link" data-scroll-target="#texternv"><span class="header-section-number">4.7</span> TExternV</a></li>
+  <li><a href="#thumeentity" id="toc-thumeentity" class="nav-link" data-scroll-target="#thumeentity"><span class="header-section-number">5.1</span> THumeEntity</a></li>
+  <li><a href="#toption" id="toc-toption" class="nav-link" data-scroll-target="#toption"><span class="header-section-number">5.2</span> TOption</a></li>
+  <li><a href="#thumenumentity" id="toc-thumenumentity" class="nav-link" data-scroll-target="#thumenumentity"><span class="header-section-number">5.3</span> THumeNumEntity</a></li>
+  <li><a href="#tvar" id="toc-tvar" class="nav-link" data-scroll-target="#tvar"><span class="header-section-number">5.4</span> TVar</a></li>
+  <li><a href="#tpar" id="toc-tpar" class="nav-link" data-scroll-target="#tpar"><span class="header-section-number">5.5</span> TPar</a></li>
+  <li><a href="#tstate" id="toc-tstate" class="nav-link" data-scroll-target="#tstate"><span class="header-section-number">5.6</span> TState</a></li>
+  <li><a href="#tflow" id="toc-tflow" class="nav-link" data-scroll-target="#tflow"><span class="header-section-number">5.7</span> TFlow</a></li>
+  <li><a href="#texternv" id="toc-texternv" class="nav-link" data-scroll-target="#texternv"><span class="header-section-number">5.8</span> TExternV</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -6687,7 +6724,7 @@ z-index: 1000;
 <pre class="mermaid mermaid-js" data-label="fig-ustate-inheritance">classDiagram
     direction TB
     accTitle: UState class hierarchy
-    accDescr: THumeEntity derives from TPersistent in visual builds and directly from TObject in NONVISUAL builds. TOption and THumeNumEntity derive from THumeEntity. TVar and TExternV derive from THumeNumEntity. TPar and TState derive from TVar.
+    accDescr: THumeEntity derives from TPersistent in visual builds and directly from TObject in NONVISUAL builds. TOption and THumeNumEntity derive from THumeEntity. TVar and TExternV derive from THumeNumEntity. TPar, TState and TFlow derive from TVar.
     TObject &lt;|-- TPersistent
     TPersistent &lt;|-- THumeEntity : Visual build
     TObject &lt;|-- THumeEntity : NONVISUAL build
@@ -6697,6 +6734,7 @@ z-index: 1000;
     THumeNumEntity &lt;|-- TExternV
     TVar &lt;|-- TPar
     TVar &lt;|-- TState
+    TVar &lt;|-- TFlow
 </pre>
 </div>
 </div>
@@ -6743,6 +6781,10 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 <td style="text-align: left;">TVar</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">TFlow</td>
+<td style="text-align: left;">TVar</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">TExternV</td>
 <td style="text-align: left;">THumeNumEntity</td>
 </tr>
@@ -6761,14 +6803,83 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 <li><strong>TVar</strong> represents a general numeric variable. The constructor sets its name, units, initial and default values, and comment. <code>IniString</code> and <code>RateString</code> store source fragments that its writer methods use to emit initialization and rate code in Pascal or R.</li>
 <li><strong>TPar</strong> represents a configurable parameter. It inherits the current and default values from <code>TVar</code> and adds bounds, an uncertainty field, and selection flags for optimization and sensitivity analysis. Its constructor enables reading the value from an INI file.</li>
 <li><strong>TState</strong> represents a quantity updated through integration. It adds <code>iv</code> for the initial value and <code>c</code> for the change rate, alongside the inherited current value <code>v</code>. Its constructor sets the starting value and supplied rate. HUME records <code>iv</code> from the initialized <code>v</code> during state initialization.</li>
+<li><strong>TFlow</strong> represents a flow between two states. The submodel calculates its value <code>v</code>; HUME then subtracts it from the rate of <code>Source</code> and adds it to the rate of <code>Sink</code>. See <a href="#sec-flows">Flows between states</a>.</li>
 <li><strong>TExternV</strong> represents a numeric input connected through the pointer <code>f_v</code>. <code>Search</code> controls name-based lookup, <code>Ex</code> selects the provider field, and <code>Source</code> describes the connection. <code>setPointer</code> supplies a direct binding. Reading <code>v</code> multiplies the bound value by <code>C_f</code> and yields zero while the pointer is unassigned. Writing <code>v</code> updates the bound storage directly.</li>
 </ul>
 </section>
-<section id="declared-member-reference" class="level1" data-number="4">
-<h1 data-number="4"><span class="header-section-number">4</span> Declared member reference</h1>
+<section id="sec-flows" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Flows between states</h1>
+<p>In Forrester’s notation, levels are connected by flows. In HUME, a submodel can set the net change rate <code>c</code> of each state directly, or it can define flows with <code>TFlow</code>. A flow is calculated once and changes both connected states, so the loss of one state always matches the gain of the other. Flows are optional, and both ways can be combined for the same state.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Property</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>v</code></td>
+<td>Flow in units of the source per unit of time, set in <code>CalcRates</code></td>
+</tr>
+<tr class="even">
+<td><code>Source</code></td>
+<td>State losing <code>v</code>; <code>nil</code> for a flow from the environment of the model</td>
+</tr>
+<tr class="odd">
+<td><code>Sink</code></td>
+<td>State gaining <code>v * TransferFactor</code>; <code>nil</code> for a flow to the environment</td>
+</tr>
+<tr class="even">
+<td><code>TransferFactor</code></td>
+<td>Part of the flow reaching the sink, for example below 1 for respiration losses, or a unit conversion; default 1</td>
+</tr>
+<tr class="odd">
+<td><code>LimitToSource</code></td>
+<td>Reduces the flow if the source would become negative within the time step; default false</td>
+</tr>
+<tr class="even">
+<td><code>Demand</code></td>
+<td>Flow calculated by the submodel, before a reduction by <code>LimitToSource</code></td>
+</tr>
+</tbody>
+</table>
+<p>Create flows in <code>CreateAll</code> after the states, and calculate them in <code>CalcRates</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode pascal code-with-copy"><code class="sourceCode pascal"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">procedure</span> TPools.CreateAll;</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">begin</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">inherited</span> CreateAll;</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  StateCreate(<span class="st">&#39;Litter&#39;</span>, <span class="st">&#39;[g/m2]&#39;</span>, <span class="dv">100</span>, <span class="kw">true</span>, Litter);</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  StateCreate(<span class="st">&#39;Humus&#39;</span>, <span class="st">&#39;[g/m2]&#39;</span>, <span class="dv">1000</span>, <span class="kw">true</span>, Humus);</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  ParCreate(<span class="st">&#39;k_Litter&#39;</span>, <span class="st">&#39;[1/d]&#39;</span>, <span class="dv">0.02</span>, k_Litter);</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">// 40 % of the decomposed litter is lost by respiration</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  FlowCreate(<span class="st">&#39;Humification&#39;</span>, <span class="st">&#39;[g/m2/d]&#39;</span>, Litter, Humus, Humification,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;litter to humus&#39;</span>, <span class="dv">0.6</span>);</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span>;</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">procedure</span> TPools.CalcRates;</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">begin</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  Humification.v := k_Litter.v * Litter.v;</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span>;</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Rules for using flows:</p>
+<ul>
+<li><strong>Do not add the flow to the rates yourself.</strong> <code>TMod.ApplyAllFlows</code> does this after all submodels have calculated their rates. Afterwards <code>c</code> contains the rate set by the submodel plus the flows, and <code>FlowRate</code> contains the flows alone. Before the next rate calculation, <code>c</code> is reset to the rate set by the submodel.</li>
+<li><strong>The state must be integrated through <code>c</code>.</strong> The base method <code>TSubmodel.Integrate</code> does this. A submodel that overrides <code>Integrate</code> and calculates its states in another way, such as the transport solvers for soil water and nitrate, ignores flows connected to these states.</li>
+<li><strong>Connect states of other submodels in <code>InitAfterBinding</code></strong> by setting <code>Source</code> or <code>Sink</code>. If the submodel of one of the states is inactive, the flow is set to zero.</li>
+<li><strong>Limited flows</strong> leaving the same state are reduced by the same factor. The available amount consists of the present value and the submodel’s own rate, after subtraction of all flows without limitation. Inflows by other flows in the same time step are not counted.</li>
+<li><strong>A negative flow</strong> runs from the sink to the source. It requires a <code>TransferFactor</code> of 1.</li>
+</ul>
+<p>A flow without source and sink, identical source and sink, a negative transfer factor, or a negative flow with a transfer factor other than 1 stops the run with an error.</p>
+<p>A flow is listed in <code>FlowStrList</code> of its submodel and is also registered as a variable. It is therefore available for output, plots and as external value of other submodels, like any <code>TVar</code>.</p>
+</section>
+<section id="declared-member-reference" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Declared member reference</h1>
 <p>The tables below come from <code>XML_Delphi_Docu/Ustate.xml</code>. Each table lists public and published fields, properties, and methods declared by that class. Follow the parent table above to find inherited members. Blank summaries indicate declarations without an XML summary.</p>
-<section id="thumeentity" class="level2" data-number="4.1">
-<h2 data-number="4.1" class="anchored" data-anchor-id="thumeentity"><span class="header-section-number">4.1</span> THumeEntity</h2>
+<section id="thumeentity" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="thumeentity"><span class="header-section-number">5.1</span> THumeEntity</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 14%">
@@ -6923,8 +7034,8 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="toption" class="level2" data-number="4.2">
-<h2 data-number="4.2" class="anchored" data-anchor-id="toption"><span class="header-section-number">4.2</span> TOption</h2>
+<section id="toption" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="toption"><span class="header-section-number">5.2</span> TOption</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 9%">
@@ -7002,8 +7113,8 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="thumenumentity" class="level2" data-number="4.3">
-<h2 data-number="4.3" class="anchored" data-anchor-id="thumenumentity"><span class="header-section-number">4.3</span> THumeNumEntity</h2>
+<section id="thumenumentity" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="thumenumentity"><span class="header-section-number">5.3</span> THumeNumEntity</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 13%">
@@ -7137,8 +7248,8 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="tvar" class="level2" data-number="4.4">
-<h2 data-number="4.4" class="anchored" data-anchor-id="tvar"><span class="header-section-number">4.4</span> TVar</h2>
+<section id="tvar" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="tvar"><span class="header-section-number">5.4</span> TVar</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 8%">
@@ -7216,8 +7327,8 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="tpar" class="level2" data-number="4.5">
-<h2 data-number="4.5" class="anchored" data-anchor-id="tpar"><span class="header-section-number">4.5</span> TPar</h2>
+<section id="tpar" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="tpar"><span class="header-section-number">5.5</span> TPar</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 9%">
@@ -7288,15 +7399,15 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="tstate" class="level2" data-number="4.6">
-<h2 data-number="4.6" class="anchored" data-anchor-id="tstate"><span class="header-section-number">4.6</span> TState</h2>
+<section id="tstate" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="tstate"><span class="header-section-number">5.6</span> TState</h2>
 <table class="caption-top table">
 <colgroup>
+<col style="width: 6%">
+<col style="width: 6%">
 <col style="width: 5%">
-<col style="width: 9%">
-<col style="width: 8%">
-<col style="width: 48%">
-<col style="width: 29%">
+<col style="width: 34%">
+<col style="width: 46%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -7323,6 +7434,41 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 <td style="text-align: left;">Change rate of state variable.</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Destroy</td>
+<td style="text-align: left;">destructor</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: )</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RemoveFlows</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: )</td>
+<td style="text-align: left;">Restores the rate set by the submodel. Called before a new rate calculation.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ResetFlows</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: )</td>
+<td style="text-align: left;">Forgets the flows of the last time step without changing c. Called at initialization.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FlowRate</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">Double</td>
+<td style="text-align: left;">Net rate of all flows connected to the state, part of c after TMod.ApplyAllFlows.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Owner</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">TObject</td>
+<td style="text-align: left;">Submodel in which the state is registered, nil for the time variable of TMod.</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">create</td>
 <td style="text-align: left;">constructor</td>
 <td style="text-align: left;">public</td>
@@ -7332,8 +7478,94 @@ Figure 1: Class inheritance in UState.pas. Hollow arrowheads point to the paren
 </tbody>
 </table>
 </section>
-<section id="texternv" class="level2" data-number="4.7">
-<h2 data-number="4.7" class="anchored" data-anchor-id="texternv"><span class="header-section-number">4.7</span> TExternV</h2>
+<section id="tflow" class="level2" data-number="5.7">
+<h2 data-number="5.7" class="anchored" data-anchor-id="tflow"><span class="header-section-number">5.7</span> TFlow</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 7%">
+<col style="width: 5%">
+<col style="width: 4%">
+<col style="width: 39%">
+<col style="width: 42%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Kind</th>
+<th style="text-align: left;">Visibility</th>
+<th style="text-align: left;">Type or signature</th>
+<th style="text-align: left;">Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">create</td>
+<td style="text-align: left;">constructor</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(na: string; un: string; ASource: TState; ASink: TState; AFactor: Double; comm: string)</td>
+<td style="text-align: left;">Instantiates a flow object.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ApplyFlows</td>
+<td style="text-align: left;">procedure</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(Flows: TList; dt: Double)</td>
+<td style="text-align: left;">Adds the flows to the rates of the connected state variables.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Destroy</td>
+<td style="text-align: left;">destructor</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: )</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HasLostEndpoint</td>
+<td style="text-align: left;">function</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">(: ): Boolean</td>
+<td style="text-align: left;">Indicates whether an endpoint was destroyed and has yet to be explicitly rebound.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Source</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">TState</td>
+<td style="text-align: left;">State variable losing v; nil: flow from the environment of the model.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sink</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">TState</td>
+<td style="text-align: left;">State variable gaining v * TransferFactor; nil: flow to the environment of the model.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">TransferFactor</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">Double</td>
+<td style="text-align: left;">Part of the flow reaching the sink, e.g. below 1 for respiration losses, or a unit conversion.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LimitToSource</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">Boolean</td>
+<td style="text-align: left;">Reduces the flow if the source would become negative within the time step.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Demand</td>
+<td style="text-align: left;">property</td>
+<td style="text-align: left;">public</td>
+<td style="text-align: left;">Double</td>
+<td style="text-align: left;">Flow calculated by the submodel, before a reduction by LimitToSource.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="texternv" class="level2" data-number="5.8">
+<h2 data-number="5.8" class="anchored" data-anchor-id="texternv"><span class="header-section-number">5.8</span> TExternV</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 6%">

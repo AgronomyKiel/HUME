@@ -47,11 +47,16 @@ type
   THumeWheatDryMatter =  class(TSubmodel)
 
   private
+    /// <summary>Mean daily temperature used by this submodel [°C].</summary>
+    fMeanTemp : real;
     /// <summary>Assigns the soil-water model used to calculate drought effects.</summary>
     /// <param name="SoilWaterMod">The soil-water model to associate with this submodel.</param>
     Procedure SetSoilWaterMod(SoilWaterMod: TSoilWaterModelR);
-    /// <summary>Recalculates mean daily temperature from the daily minimum and maximum.</summary>
+    /// <summary>Calculates the mean daily temperature used by this submodel.</summary>
+    /// <remarks>The external mean temperature is shared with other submodels and is not changed.</remarks>
     procedure ReCalcDailyMeanTemperature;
+    /// <summary>Whether a separate surface temperature is linked which exceeds the mean temperature.</summary>
+    function SurfaceIsWarmer: boolean;
     /// <summary>Calculates the effect of drought on dry-matter production.</summary>
     procedure CalcDroughtImpact;
   protected
@@ -103,7 +108,7 @@ type
     /// <summary>Initial PAR extinction coefficient, which decreases as LAI increases.</summary>
     k_ini:       TPar;
 
-    /// <summary>Decrease in the PAR extinction coefficient per unit of LAI.</summary>
+    /// <summary>Decrease in the PAR extinction coefficient per unit of ln(LAI).</summary>
     k_inc:       TPar;
 
     /// <summary>Potential light-use efficiency assuming a constant LUE.</summary>
@@ -380,7 +385,7 @@ begin
     TransIntratio.Search := false;
   end;
 
-  if OptNimpact.option = 'NImpact' then begin
+  if SameText(OptNimpact.option, 'NImpact') then begin
     fNImpact := true;
     Ex_Ncleaf.Search := true;
 
@@ -463,26 +468,30 @@ procedure THumeWheatDryMatter.CalcRates;
       case fCalcTempEffect of
         WangEngel:
           begin
-            Tempf.v := fT_WE(TMPM.v, Tmin.v, Tmax.v, Topt_WE.v);
-            if TMPM.v < DryMatterTemp.v then
+            Tempf.v := fT_WE(fMeanTemp, Tmin.v, Tmax.v, Topt_WE.v);
+            if SurfaceIsWarmer then
               Tempf_surface.v := fT_WE(DryMatterTemp.v, Tmin.v, Tmax.v, Topt_WE.v);
           end;
         Tranpzoidal:
           begin
-            Tempf.v := trapez_f(TMPM.v, Tmin.v, Topt1.v, Topt2.v, Tmax.v, 0, 1);
-            if TMPM.v < DryMatterTemp.v then
+            Tempf.v := trapez_f(fMeanTemp, Tmin.v, Topt1.v, Topt2.v, Tmax.v, 0, 1);
+            if SurfaceIsWarmer then
               Tempf_surface.v := trapez_f(DryMatterTemp.v, Tmin.v, Topt1.v, Topt2.v, Tmax.v, 0, 1);
           end;
       end;
 
-      if TMPM.v < DryMatterTemp.v then
+      if SurfaceIsWarmer then
         PCARB.v := pLUE.v * PAR.v * fINT.v * Min(Tempf.v, Tempf_surface.v)
       else
         PCARB.v := pLUE.v * PAR.v * fINT.v * Tempf.v;
 // Impact of CO2
      if OptWithCO2.option = 'withco2effect' then begin
        // under drought stress the CO2 effect is increased, described by a linear function of CWSI
-       CWSI := 1 - TransIntRatio.v;  //
+       // without drought impact the transpiration ratio is not linked
+       if fDroughtImpact = DroughtImpact then
+         CWSI := 1 - TransIntRatio.v
+       else
+         CWSI := 0;
        CO2_factor_min := (fCO2_scale.v+CWSI*fCWSI.v);
        if(CO2pp.v > CiCompensation.v) then
         CO2_factor.v := max(CO2_factor_min, CO2_factor_min*power((CO2pp.v-CiCompensation.v), fCO2.v))
@@ -531,8 +540,15 @@ procedure THumeWheatDryMatter.ReCalcDailyMeanTemperature;
 begin
   // if difference between min and max temperature is high
   // max temperature has to be weighted stronger
-  if ((TMPMX.v - TMPMN.v) > critTempDiff.v) and (tmpm.v > 0) then
-    tmpm.v := TMPMX.v * TmaxweightingF.v + TMPMN.v * (1 - TmaxweightingF.v);
+  fMeanTemp := TMPM.v;
+  if ((TMPMX.v - TMPMN.v) > critTempDiff.v) and (TMPM.v > 0) then
+    fMeanTemp := TMPMX.v * TmaxweightingF.v + TMPMN.v * (1 - TmaxweightingF.v);
+end;
+
+function THumeWheatDryMatter.SurfaceIsWarmer: boolean;
+begin
+  // DryMatterTemp may be linked to the mean air temperature itself
+  result := (DryMatterTemp.f_v <> TMPM.f_v) and (fMeanTemp < DryMatterTemp.v);
 end;
 
 procedure Register;
