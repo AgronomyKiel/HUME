@@ -537,19 +537,19 @@ p
 
 ### Light limitation
 
-Optionally, the effect of self shading on leaf senescence can be considered (option `optUseLightDependentLeafSenescence`, default true). Light dependent leaf senescence is calculated if the 10 day average of the photosynthetically active radiation below the canopy (PAR~av~) \[MJ^.^m^-2.^d^-1^\] is falling below a threshold value named I~crit~. The daily value is
+Optionally, the effect of self shading on leaf senescence can be considered (option `optUseLightDependentLeafSenescence`, default true). Following @Meinke1998, the photosynthetically active radiation above the canopy is averaged over 10 days (PAR~av~) \[MJ^.^m^-2.^d^-1^\] in order to dampen short-term variations. Light dependent leaf senescence is calculated if the radiation below the canopy resulting from this average and the actual LAI (variable `avIcrop`) is falling below a threshold value named I~crit~:
 
-$$PAR_{below} = PAR \cdot e^{-k_{PAR} \cdot LAI}$$ {#eq-PARbelow}
+$$PAR_{below} = PAR_{av} \cdot e^{-k_{PAR} \cdot LAI}$$ {#eq-PARbelow}
 
-The threshold value is the parameter `Icrit`. Its default is 0.8 \[MJ^.^m^-2.^d^-1^\]; @Meinke1998 use a value of 1 \[MJ^.^m^-2.^d^-1^\].
+The threshold value is the parameter `Icrit`. Its default is 0.8 \[MJ^.^m^-2.^d^-1^\]; @Meinke1998 use a value of 1 \[MJ^.^m^-2.^d^-1^\] for solar radiation.
 
 Light dependent senescence only occurs from ISTAGE 2 (BBCH 30) until the end of leaf growth, parameter `EC_LGend` of `THumeWheatPartitioning` (default BBCH 39).
 
 In a first step a sustainable leaf area index (LAI~s~) is calculated. This is the leaf area index at which the radiation below the canopy equals I~crit~:
 
-$$LAI_s = \max \left( 0, LAI - \frac{1}{k_{PAR}} \cdot ln \left( \frac{I_{crit}} {PAR_{av}} \right) \right)$$ {#eq-LAIs}
+$$LAI_s = \max \left( 0, \frac{1}{k_{PAR}} \cdot \ln \left( \frac{PAR_{av}} {I_{crit}} \right) \right)$$ {#eq-LAIs}
 
-where $I_{crit}$ is the critical radiation, $PAR_{av}$ is the 10 day average of the radiation below the canopy, and $k_{PAR}$ is the extinction coefficient for PAR radiation, parameter `kPAR` of `THumeWheatDryMatter` (default 0.7).
+where $I_{crit}$ is the critical radiation, $PAR_{av}$ is the 10 day average of the radiation above the canopy, and $k_{PAR}$ is the extinction coefficient for PAR radiation, parameter `kPAR` of `THumeWheatDryMatter` (default 0.7).
 
 The daily senescence rate due to light limitation is calculated from the difference of the actual and the sustainable LAI, divided by 20 days and by the number of plants per m^2^. The factor 1e4 converts m^2^ to cm^2^. The rate is limited to the daily leaf area growth, so that shading only limits the increase in leaf area:
 

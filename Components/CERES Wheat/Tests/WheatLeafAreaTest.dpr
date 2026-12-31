@@ -55,6 +55,17 @@ begin
     Sustainable:=Ln(10/0.8)/0.7;
     Check((Sustainable>0) and (Sustainable<4),'Test case');
     Near(D.PLALR_l.v,(4-Sustainable)/20*1E4/250,1E-9,'Light dependent senescence');
+    /// <summary>Only the actual LAI counts, not the thinner canopy of the days before.</summary>
+    for i:=1 to 12 do begin D.LAI.v:=2;D.CalcRates;end;
+    Near(D.PLALR_l.v,0,0,'No senescence of a thin canopy');
+    D.LAI.v:=4;D.CalcRates;
+    Near(D.avIcrop.v,10*Exp(-0.7*4),1E-9,'PAR below the actual canopy');
+    Near(D.PLALR_l.v,(4-Sustainable)/20*1E4/250,1E-9,'Senescence without delay');
+    /// <summary>The incident PAR is averaged over ten days.</summary>
+    PAR:=5;D.CalcRates;
+    Near(D.avIcrop.v,9.5*Exp(-0.7*4),1E-9,'Average of the incident PAR');
+    Near(D.PLALR_l.v,(4-Ln(9.5/0.8)/0.7)/20*1E4/250,1E-9,'Senescence with averaged PAR');
+    PAR:=10;
     /// <summary>No loss if the radiation below the canopy exceeds Icrit.</summary>
     for i:=1 to 12 do begin D.LAI.v:=3;D.CalcRates;end;
     Near(D.PLALR_l.v,0,0,'No senescence with sufficient light');

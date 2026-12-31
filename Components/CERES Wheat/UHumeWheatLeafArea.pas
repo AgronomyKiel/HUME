@@ -181,7 +181,7 @@ type
     avSLA: TVar;
 
     /// <summary>
-    /// ten day average irradiation (I)
+    /// PAR below the canopy, from the ten day average of the incident PAR and the actual LAI [MJ/(m2*d)]
     /// </summary>
     avIcrop: TVar;
 
@@ -344,7 +344,7 @@ type
     kPAR: TExternV;
     
     /// <summary>
-    /// array of average radiation for last 10 days [MJ/m²/d]
+    /// daily PAR above the canopy of the last 10 days [MJ/m²/d]
     /// </summary>
     Icrop: Array [1 .. 10] of real;
     // Options
@@ -572,6 +572,8 @@ type
     /// sustainable leaf area index
     ///  </summary>
     LAIs: real;
+    /// <summary> 10 day average of PAR above the canopy [MJ/(m2*d)] </summary>
+    avPAR: real;
     
     /// <summary>
     /// amount of PAR incident on the surface of lamina i
@@ -699,7 +701,7 @@ begin
   // VarCreate('fSLAWR', '',0, true, fSLAWR);
   VarCreate('potSLA', '', 0, true, potSLA,
     'average specific leaf area of canopy');
-  VarCreate('avIcrop', '', 0, true, avIcrop, 'Average PAR below the canopy over 10 days');
+  VarCreate('avIcrop', '', 0, true, avIcrop, '10 day average of PAR reduced to the level below the actual canopy');
 
   StateCreate('LAI', '[m2/m2]', 0, true, LAI, 'Leaf area index');
   StateCreate('PLA', '[cm2/plant]', 0, true, PLA, 'Plant leaf area');
@@ -1421,6 +1423,7 @@ begin
   if (GlobMod = nil) or not GlobMod.InitializingRun then
     p5_ := 430 + P5.v * 20; // Preserve direct Init callers outside the phased runners.
   LAIs := 0;
+  avPAR := 0;
   for i := 10 downto 1 do
     Icrop[i] := 0;
 
@@ -1544,19 +1547,21 @@ var
   j: integer;
 begin
   // Leaf senescence due to light limition (APSIM I_Wheat Meinke 1998)
-  // ten day running mean of PAR below the canopy (avIcrop)
+  // The incident PAR is averaged over ten days (avPAR). The radiation below the
+  // canopy (avIcrop) follows from this average and the actual LAI.
   for i := 9 downto 1 do
   begin
     Icrop[i + 1] := Icrop[i];
   end;
-  Icrop[1] := PAR.v * exp(-kPAR.v * LAI.v);
+  Icrop[1] := PAR.v;
   avIcrop.v := 0;
   SUM_I := 0;
   for j := 1 to 10 do
   begin
     SUM_I := SUM_I + Icrop[j];
   end;
-  avIcrop.v := SUM_I / 10;
+  avPAR := SUM_I / 10;
+  avIcrop.v := avPAR * exp(-kPAR.v * LAI.v);
 end;
 
 procedure THumeWheatLeafArea.CalcEvenTransIntRatio;
@@ -1662,11 +1667,10 @@ begin
 
   if (ISTAGE.v >= 2) and (avIcrop.v < Icrit.v) and (EC.v < EC_lgend.v) then
   begin
-    // Sustainable LAI: the radiation below the canopy equals Icrit. avIcrop is
-    // already the radiation below the actual LAI, therefore the logarithm gives
-    // the LAI exceeding the sustainable value.
-    if avIcrop.v > 0 then
-      LAIs := max(0, LAI.v - ln(Icrit.v / avIcrop.v) / kPAR.v)
+    // Sustainable LAI: the LAI at which the radiation below the canopy equals
+    // Icrit. It is calculated from the radiation above the canopy.
+    if avPAR > Icrit.v then
+      LAIs := ln(avPAR / Icrit.v) / kPAR.v
     else
       LAIs := 0;
 
