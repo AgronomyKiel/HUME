@@ -190,6 +190,31 @@ begin
   Writeln('PASS: root N gain with limited uptake');
 end;
 
+/// <summary>An N deficit releases at most the fraction maxNRootRelease of the root N above the structural N per day.</summary>
+procedure TestRootNRelease;
+  procedure Released(const Name: string; MaxRelease: Double; LimitReached: Boolean);
+  begin
+    Run(procedure(D: TWheat; C: TMod)
+    var Free, Uptake: Double;
+    begin
+      Vegetative(D,C);
+      D.maxNRootRelease.v:=MaxRelease;D.NStoragepool_pl.v:=0;OneDay(D,C);
+      /// <summary>High demand of the leaves and nearly no uptake.</summary>
+      D.NRoot_pl.c:=0;D.NLeaf_pl.c:=D.NLeaf_pl.c+0.05;D.NDemand_pl.v:=NChange(D);
+      Free:=D.NRoot_pl.v-D.RTWT_pl.v*D.NcStruc.v/100;Check(Free>0,Name+': releasable root N');
+      Uptake:=0.01*D.NDemand_pl.v;D.Ndef.v:=(D.NDemand_pl.v-Uptake)*D.Plants.v;
+      D.setNimpact;
+      Check(D.NRoot_pl.c<0,Name+': root N release');
+      Check(D.NRoot_pl.c>=-MaxRelease*Free-1E-12,Format('%s: release %.6g of %.6g',[Name,-D.NRoot_pl.c,Free]));
+      if LimitReached then Near(D.NRoot_pl.c,-MaxRelease*Free,1E-12,Name+': release at the limit');
+      Near(NChange(D),Uptake,1E-12,Name+': N balance');Near(D.Nbal.v,0,1E-12,Name+': Nbal');
+    end);
+  end;
+begin
+  Released('default',0.1,True);Released('5 percent',0.05,True);Released('no limit',1,False);
+  Writeln('PASS: root N release with N deficit');
+end;
+
 /// <summary>Q45 contains the last 45 days before BBCH 60.</summary>
 procedure TestQ45;
 begin
@@ -213,6 +238,7 @@ begin
     if (ParamCount=0) or (ParamStr(1)='first') then TestFirstGrainFillingDay;
     if (ParamCount=0) or (ParamStr(1)='maturity') then TestMaturityTransfer;
     if (ParamCount=0) or (ParamStr(1)='roots') then TestRootNGain;
+    if (ParamCount=0) or (ParamStr(1)='release') then TestRootNRelease;
     if (ParamCount=0) or (ParamStr(1)='q45') then TestQ45;
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.

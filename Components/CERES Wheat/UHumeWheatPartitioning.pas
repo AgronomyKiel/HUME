@@ -170,6 +170,8 @@ type
 
     /// <summary> parameter for nitrogen deficiency allocation </summary>
     pNdefAllo: TPar;
+    /// <summary> Maximum daily release of root N above the structural N due to an N deficit, as fraction of this N [1/d] </summary>
+    maxNRootRelease: TPar;
 
     /// <summary> maximum nitrogen nutrition index </summary>
     maxNNI: TPar;
@@ -1204,6 +1206,8 @@ begin
   ParCreate('maxNNI', '[-]', 1.5, maxNNI, 'maximum N nutrition index');
   ParCreate('pNdefAllo', '[-]', 0.63, pNdefAllo,
     'fraction of N defizit allocated to the stem');
+  ParCreate('maxNRootRelease', '[d-1]', 0.1, maxNRootRelease,
+    'maximum fraction of the releasable root N released per day due to an N deficit');
   ParCreate('k_SEEDRV', '[-]', 0.15, k_SEEDRV,
     'degradation rate of seed reserves during emergence and early growth');
   // mobilisation constant for seed reserves
@@ -1934,7 +1938,13 @@ begin
     // now subtract N def. of the root - (assuming proportionality to organs)
     // Ndeficit of the root is proportional to the fraction of root biomass to leaf + stem biomass
     // change rate of root N content is corrected for the Ndeficit fraction attributed to the root
-    NRoot_pl.c := max(-maxdNroot, NRoot_pl.c - Ndef_pl.v * fR);
+    /// <remarks>
+    /// The roots release at most the fraction maxNRootRelease of their N above the structural
+    /// N per day, in addition to a release due to the falling target ratio of root N to
+    /// shoot N. The stem and the leaves bear the remaining deficit.
+    /// </remarks>
+    NRoot_pl.c := max(-maxdNroot, max(min(0, NRoot_lim) - maxNRootRelease.v * maxdNroot,
+      NRoot_pl.c - Ndef_pl.v * fR));
 
     // substracting the already allocated root def. from total def.
     Ndef_pl_shoot := Ndef_pl.v + (NRoot_pl.c - NRoot_lim);

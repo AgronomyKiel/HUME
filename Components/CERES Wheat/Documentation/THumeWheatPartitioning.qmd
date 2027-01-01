@@ -1084,7 +1084,7 @@ The first quantity is the area-based deficit rate. `setNimpact` initially stores
 
 1. **Root N gain:** a positive root N change rate is limited to the root share of the actual uptake (@eq-root-n-gain-limit). Deduct the achieved reduction from the deficit.
 2. **Storage pool:** subtract the remaining per-plant deficit from `NStoragepool_pl.c`, with a lower rate bound of `-NStoragepool_pl.v` for the daily update. Deduct the achieved reduction from the remaining deficit.
-3. **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$.
+3. **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$. The release is also limited to the fraction `maxNRootRelease` of the root N above this structural amount per day (@eq-root-n-release-limit).
 4. **Stem/grain and leaf shares:** split the remaining shoot deficit using `pNdefAllo`, default 0.63. The nominal stem/grain share is 63%, and the initial leaf share is 37%; these are shares of the remaining deficit, not fixed fractions of total N uptake.
 5. **Grains:** if the grain N change rate is positive, reduce it by part of the stem/grain share, weighted by $NGrain_{pl}/(NStem_{pl}+NGrain_{pl})$. Grain N accumulation is constrained between zero and its original rate. The achieved reduction is deducted from the stem/grain share.
 6. **Stem:** reduce `NStem_pl.c`, retaining the structural N amount $STMWT_{pl}\,NcStruc/100$. Any unallocated part of this share is added to the leaf deficit.
@@ -1099,6 +1099,15 @@ f_R=\frac{RTWT_{pl}}{STMWT_{pl}+LFWT_{pl}},
 $$ {#eq-root-n-gain-limit}
 
 Root N follows a target ratio to shoot N (@eq-NRootRate) and can be far below it while the large demand for luxury N is not met. Without the limit, the roots would close this gap within one day at the expense of the leaf, stem and mobile N as soon as the luxury demand ends at `EC_LGend`. With the limit, the roots approach their target gradually from newly acquired N. The first term ensures that the root N gain is not reduced by more than the deficit.
+
+The limit of the root N release in step 3 is
+
+$$
+\dot N_{Root}^{corr}\geq\min\left(0,\dot N_{Root}^{(1)}\right)
+-maxNRootRelease\cdot\max\left(0,N_{Root_{pl}}-\frac{RTWT_{pl}\,NcStruc}{100}\right),
+$$ {#eq-root-n-release-limit}
+
+where $\dot N_{Root}^{(1)}$ is the root N change rate after step 1. `maxNRootRelease` has the default value 0.1 d$^{-1}$, which is an assumption and not derived from measurements. Without this limit, which corresponds to a value of 1, the roots could release all N above the structural amount within one day, e.g. when the target leaf N concentration rises at `ECcritNcLeaf`. A planned release due to the falling target ratio of root N to shoot N (@eq-NRootRate) is not restricted by the parameter. The stem and the leaves bear the part of the deficit not covered by the roots.
 
 The code does not impose an equivalent explicit nonnegative leaf-N bound in the final step. Therefore, this sequence must not be interpreted as a guarantee that all corrected N pools remain nonnegative under severe deficits. The root and stem bounds and the photosynthetic-leaf scaling also assume the daily update convention; they are not general timestep-independent safeguards.
 
