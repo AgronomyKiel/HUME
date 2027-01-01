@@ -343,6 +343,70 @@ $$ {#eq-LeafStemmAllometric}
 
 The data base for the parameterization of leaf-stem partitioning originates from several field experiments on the experimental farm Hohenschulen and includes destructive measurements of several cultivars (Meyer-Schatz et al., unpublished. The fraction of stem growth f~stem~ (dimensionless) on shoot growth is thereby expressed as a function of leaf dry matter W~leaf~ [g.m-2], with two allometric fit parameters (g, h).
 
+#### Parameterisation from the field experiments 2005 and 2006
+
+```{r}
+#| label: LeafStemAllometryFit
+#| include: false
+
+allo.data <- read.csv(
+  here::here("Components/CERES Wheat/Documentation/Data/LeafStemAllometry_HEAT_95_05_06_13.csv"),
+  comment.char = "[", na.strings = c("NA", "NaN", "Inf", "-Inf")
+) |>
+  filter(LFWT_m2 > 0, STMWT_m2 > 0, EC < 39) |>
+  mutate(
+    year = factor(2000 + as.integer(str_match(Inifile, "^HEAT_95_(\\d{2})_")[, 2])),
+    treatment = str_match(Inifile, "Behandlung(N\\d+)")[, 2],
+    lnWl = log(LFWT_m2),
+    lnWst = log(STMWT_m2)
+  ) |>
+  filter(treatment %in% c("N160", "N240"))
+
+allo.mod <- lm(lnWst ~ lnWl, data = allo.data)
+allo.g <- coef(allo.mod)[["lnWl"]]
+allo.h <- coef(allo.mod)[["(Intercept)"]]
+allo.ci <- confint(allo.mod)
+# leaf dry matter with equal dWs/dWl for the new and the default parameters
+allo.equal <- exp((-2.13 + log(1.46) - allo.h - log(allo.g)) / (allo.g - 1.46))
+```
+
+The parameters *g* and *h* were re-estimated by a linear regression of @eq-allometric-log on measured leaf and stem dry matter of winter wheat from the field experiments at Hohenschulen in the harvest years 2005 and 2006 (@fig-LeafStemAllometry). The data are treatment means of destructive samplings before BBCH 39, i.e. before the end of leaf growth. Only the treatments with 160 and 240 kg N ha$^{-1}$ were used, because N deficiency shifts the partitioning towards the stem and is described separately by $kf_n$ (@eq-kf_n).
+
+The regression with n = `r nrow(allo.data)` yields *g* = `r sprintf("%.3f", allo.g)` (95 % confidence interval `r sprintf("%.2f to %.2f", allo.ci[2, 1], allo.ci[2, 2])`) and *h* = `r sprintf("%.3f", allo.h)` (`r sprintf("%.2f to %.2f", allo.ci[1, 1], allo.ci[1, 2])`), with $R^2$ = `r sprintf("%.2f", summary(allo.mod)$r.squared)`. These values are used in the parameter files of the model evaluation with the treatment means of 2005, 2006 and 2013. The default values in the source code are still *g* = 1.46 and *h* = -2.13. According to @eq-LeafStemmAllometric, they allocate more of the growth to the leaves than the defaults up to a leaf dry matter of about `r round(allo.equal)` g m$^{-2}$ and more to the stem above this value. The major axis regression, which allows for errors in both variables, gives a nearly identical line.
+
+```{r}
+#| label: fig-LeafStemAllometry
+#| echo: false
+#| fig-cap: "Allometric relationship between leaf and stem dry matter of winter wheat before BBCH 39 (treatment means, N160 and N240, harvest years 2005 and 2006). Lines: linear regression used for the parameterisation, major axis regression, and the default parameters of the source code."
+#| fig-align: center
+#| fig-width: 9
+#| fig-height: 6
+
+allo.default <- data.frame(lnWl = range(allo.data$lnWl)) |>
+  mutate(lnWst = -2.13 + 1.46 * lnWl)
+
+ggplot(allo.data, aes(x = lnWl, y = lnWst)) +
+  geom_line(data = allo.default, aes(linetype = "Default parameters"), colour = "grey45", linewidth = 0.9) +
+  stat_ma_line(aes(linetype = "Major axis regression"), method = "MA", colour = "blue2", se = FALSE, linewidth = 0.9) +
+  geom_smooth(aes(linetype = "Linear regression"), method = "lm", formula = y ~ x, se = FALSE, colour = "black", linewidth = 0.9) +
+  geom_point(aes(colour = treatment, shape = year), size = 3.5, alpha = 0.8) +
+  scale_colour_manual(values = c(N160 = "#D55E00", N240 = "#009E73")) +
+  scale_linetype_manual(
+    values = c("Linear regression" = "solid", "Major axis regression" = "dashed", "Default parameters" = "dotted"),
+    breaks = c("Linear regression", "Major axis regression", "Default parameters")
+  ) +
+  guides(linetype = guide_legend(
+    override.aes = list(colour = c("black", "blue2", "grey45")), order = 3, keywidth = 2.5
+  )) +
+  labs(
+    x = expression("ln leaf dry matter (g m"^-2 * ")"),
+    y = expression("ln stem dry matter (g m"^-2 * ")"),
+    colour = "N treatment", shape = "Harvest year", linetype = NULL
+  ) +
+  theme_bw(base_size = 16) +
+  theme(legend.position = "bottom", legend.box = "vertical", legend.margin = margin(0, 0, 0, 0))
+```
+
 #### Modified Leaf-Stem partitioning due to water limited conditions
 
 For considering the drought induced decrease in leaf mass accumulation a correction factor kf (dimensionless) was added to the allometric equation [@ratjen2016a]:
