@@ -163,6 +163,33 @@ begin
   Writeln('PASS: transfer at maturity');
 end;
 
+/// <summary>Roots far below their N target do not withdraw N from the shoot or its mobile N when the uptake is limited.</summary>
+procedure TestRootNGain;
+  procedure Limited(const Name: string; UptakePart: Double; Mobile: Boolean);
+  begin
+    Run(procedure(D: TWheat; C: TMod)
+    var Leaf, Stem, Storage, Root, Uptake: Double;
+    begin
+      Vegetative(D,C);
+      D.NRoot_pl.v:=0.5*D.NRoot_pl.v;if not Mobile then D.NStoragepool_pl.v:=0;OneDay(D,C);
+      Leaf:=D.NLeaf_pl.c;Stem:=D.NStem_pl.c;Storage:=D.NStoragepool_pl.c;Root:=D.NRoot_pl.c;
+      Check(Root>0.5*D.NDemand_pl.v,Name+': roots dominate the demand');
+      Uptake:=UptakePart*D.NDemand_pl.v;D.Ndef.v:=(D.NDemand_pl.v-Uptake)*D.Plants.v;
+      D.setNimpact;
+      Check(D.NRoot_pl.c>0,Name+': root N gain');Check(D.NRoot_pl.c<Root,Name+': reduced root N gain');
+      Check(D.NLeaf_pl.c+D.NStem_pl.c+D.NStoragepool_pl.c>=-1E-12,
+        Format('%s: N withdrawn from the shoot: %.6g',[Name,D.NLeaf_pl.c+D.NStem_pl.c+D.NStoragepool_pl.c]));
+      Check((D.NLeaf_pl.c<=Leaf+1E-12) and (D.NStem_pl.c<=Stem+1E-12) and (D.NStoragepool_pl.c<=Storage+1E-12),
+        Name+': not more N than demanded');
+      Near(NChange(D),Uptake,1E-12,Name+': N balance');Near(D.Nbal.v,0,1E-12,Name+': Nbal');
+    end);
+  end;
+begin
+  Limited('low uptake',0.1,False);Limited('medium uptake',0.5,False);Limited('small deficit',0.98,False);
+  Limited('mobile N, low uptake',0.1,True);Limited('mobile N, small deficit',0.98,True);
+  Writeln('PASS: root N gain with limited uptake');
+end;
+
 /// <summary>Q45 contains the last 45 days before BBCH 60.</summary>
 procedure TestQ45;
 begin
@@ -185,6 +212,7 @@ begin
     if (ParamCount=0) or (ParamStr(1)='demand') then TestLeafDemand;
     if (ParamCount=0) or (ParamStr(1)='first') then TestFirstGrainFillingDay;
     if (ParamCount=0) or (ParamStr(1)='maturity') then TestMaturityTransfer;
+    if (ParamCount=0) or (ParamStr(1)='roots') then TestRootNGain;
     if (ParamCount=0) or (ParamStr(1)='q45') then TestQ45;
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.

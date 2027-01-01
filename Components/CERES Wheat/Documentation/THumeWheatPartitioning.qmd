@@ -1082,12 +1082,23 @@ The first quantity is the area-based deficit rate. `setNimpact` initially stores
 
 `setNimpact` saves the original root, leaf, stem, grain, and storage N change rates and then modifies them in this order:
 
-1. **Storage pool:** subtract the per-plant deficit from `NStoragepool_pl.c`, with a lower rate bound of `-NStoragepool_pl.v` for the daily update. Deduct the achieved reduction from the remaining deficit.
-2. **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$.
-3. **Stem/grain and leaf shares:** split the remaining shoot deficit using `pNdefAllo`, default 0.63. The nominal stem/grain share is 63%, and the initial leaf share is 37%; these are shares of the remaining deficit, not fixed fractions of total N uptake.
-4. **Grains:** if the grain N change rate is positive, reduce it by part of the stem/grain share, weighted by $NGrain_{pl}/(NStem_{pl}+NGrain_{pl})$. Grain N accumulation is constrained between zero and its original rate. The achieved reduction is deducted from the stem/grain share.
-5. **Stem:** reduce `NStem_pl.c`, retaining the structural N amount $STMWT_{pl}\,NcStruc/100$. Any unallocated part of this share is added to the leaf deficit.
-6. **Leaves:** subtract the resulting leaf deficit from `NLeaf_pl.c`. After grain number is established, photosynthetic N in all four leaf layers is also multiplied by the ratio of corrected to uncorrected next-step leaf N, when that ratio is below one.
+1. **Root N gain:** a positive root N change rate is limited to the root share of the actual uptake (@eq-root-n-gain-limit). Deduct the achieved reduction from the deficit.
+2. **Storage pool:** subtract the remaining per-plant deficit from `NStoragepool_pl.c`, with a lower rate bound of `-NStoragepool_pl.v` for the daily update. Deduct the achieved reduction from the remaining deficit.
+3. **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$.
+4. **Stem/grain and leaf shares:** split the remaining shoot deficit using `pNdefAllo`, default 0.63. The nominal stem/grain share is 63%, and the initial leaf share is 37%; these are shares of the remaining deficit, not fixed fractions of total N uptake.
+5. **Grains:** if the grain N change rate is positive, reduce it by part of the stem/grain share, weighted by $NGrain_{pl}/(NStem_{pl}+NGrain_{pl})$. Grain N accumulation is constrained between zero and its original rate. The achieved reduction is deducted from the stem/grain share.
+6. **Stem:** reduce `NStem_pl.c`, retaining the structural N amount $STMWT_{pl}\,NcStruc/100$. Any unallocated part of this share is added to the leaf deficit.
+7. **Leaves:** subtract the resulting leaf deficit from `NLeaf_pl.c`. After grain number is established, photosynthetic N in all four leaf layers is also multiplied by the ratio of corrected to uncorrected next-step leaf N, when that ratio is below one.
+
+The limit of the root N gain in step 1 is
+
+$$
+\dot N_{Root}^{corr}\leq\max\left(\dot N_{Root}^{original}-\Delta_{pl},\;
+\max(0,D_{pl}-\Delta_{pl})\,\frac{f_R}{1+f_R}\right),\qquad
+f_R=\frac{RTWT_{pl}}{STMWT_{pl}+LFWT_{pl}},
+$$ {#eq-root-n-gain-limit}
+
+Root N follows a target ratio to shoot N (@eq-NRootRate) and can be far below it while the large demand for luxury N is not met. Without the limit, the roots would close this gap within one day at the expense of the leaf, stem and mobile N as soon as the luxury demand ends at `EC_LGend`. With the limit, the roots approach their target gradually from newly acquired N. The first term ensures that the root N gain is not reduced by more than the deficit.
 
 The code does not impose an equivalent explicit nonnegative leaf-N bound in the final step. Therefore, this sequence must not be interpreted as a guarantee that all corrected N pools remain nonnegative under severe deficits. The root and stem bounds and the photosynthetic-leaf scaling also assume the daily update convention; they are not general timestep-independent safeguards.
 

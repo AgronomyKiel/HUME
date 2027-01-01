@@ -1882,7 +1882,7 @@ var
   // Ndef_pl, changed to TVar object hk
   Ndef_pl_, diff, NRoot_pl_c, Nleaf_pl_c, Nstem_pl_c, Ngrain_pl_c,
     NStoragepool_pl_c, Ndef_Stem_pl, Ndef_pl_shoot, Ndef_Leaf_pl, minNstem_pl,
-    minNroot_pl, maxdNroot, maxdNStem, fL, fR: real;
+    minNroot_pl, NRoot_lim, maxdNroot, maxdNStem, fL, fR: real;
 
   i: Integer;
 begin
@@ -1907,22 +1907,37 @@ begin
     maxdNroot := max(0, NRoot_pl.v - minNroot_pl);
     maxdNStem := max(0, NStem_pl.v - minNstem_pl);
 
-    // first N storage pool change from substracting Ndef from N storage pool
+    // fraction of root biomass to leaf + stem biomass
+    if (NShoot_pl.v > 0) and ((STMWT_pl.v + LFWT_pl.v) > 0) then
+      fR := RTWT_pl.v / (STMWT_pl.v + LFWT_pl.v)
+    else
+      fR := 0;
+
+    /// <remarks>
+    /// A root N gain is limited to the root share of the actual N uptake. Otherwise the
+    /// shoot would supply the N which the roots need to reach their target ratio, e.g.
+    /// after the end of the luxury N uptake. The reduction never exceeds the deficit,
+    /// so that no other organ receives more N than it demands.
+    /// </remarks>
+    if NRoot_pl.c > 0 then
+    begin
+      NRoot_pl.c := min(NRoot_pl.c, max(NRoot_pl.c - Ndef_pl.v,
+        max(0, NDemand_pl.v - Ndef_pl.v) * fR / (1 + fR)));
+      Ndef_pl.v := Ndef_pl.v - (NRoot_pl_c - NRoot_pl.c);
+    end;
+    NRoot_lim := NRoot_pl.c;
+
+    // N storage pool change from substracting the remaining Ndef from N storage pool
     NStoragepool_pl.c := max(-NStoragepool_pl.v, NStoragepool_pl.c - Ndef_pl.v);
     Ndef_pl.v := Ndef_pl.v - (NStoragepool_pl_c - NStoragepool_pl.c);
 
     // now subtract N def. of the root - (assuming proportionality to organs)
-    if (NShoot_pl.v > 0) and ((STMWT_pl.v + LFWT_pl.v) > 0) then
-      // fraction of root biomass to leaf + stem and stem biomass to distribute Ndeficit to root
-      fR := RTWT_pl.v / (STMWT_pl.v + LFWT_pl.v)
-    else
-      fR := 0;
     // Ndeficit of the root is proportional to the fraction of root biomass to leaf + stem biomass
     // change rate of root N content is corrected for the Ndeficit fraction attributed to the root
     NRoot_pl.c := max(-maxdNroot, NRoot_pl.c - Ndef_pl.v * fR);
 
     // substracting the already allocated root def. from total def.
-    Ndef_pl_shoot := Ndef_pl.v + (NRoot_pl.c - NRoot_pl_c);
+    Ndef_pl_shoot := Ndef_pl.v + (NRoot_pl.c - NRoot_lim);
 
     // Ndeficit of the stem is calculated from the parameter pNdefAllo.v (default 0.63) and the remaining Ndeficit is allocated to the leaf
     Ndef_Stem_pl := Ndef_pl_shoot * pNdefAllo.v;
