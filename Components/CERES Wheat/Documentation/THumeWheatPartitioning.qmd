@@ -88,7 +88,7 @@ The tables below group the inventory by physical role and distinguish amounts, f
 ### Spatial basis and update conventions
 
 | Convention | Meaning and conversion |
-|:--|:--|
+|:---|:---|
 | `_pl` | Per plant; multiply an amount or rate by `Plants` to obtain its ground-area equivalent. Some unsuffixed quantities, including `Assiflow` and `NSP_l`, also use this basis. |
 | `_m2` | Per square metre of ground. Layer N and `sumNLAL` also use ground area despite inconsistent or absent suffixes. |
 | `Plants` | Plant density, plants m$^{-2}$. |
@@ -102,7 +102,7 @@ The tables below group the inventory by physical role and distinguish amounts, f
 ### Dry-matter pools and related states
 
 | Objects from the inventory | Type | Working units | Role and accounting rule |
-|:--|:--|:--|:--|
+|:---|:---|:---|:---|
 | `LFWT_pl`, `STMWT_pl`, `GRNWT_pl` | State | g DM plant$^{-1}$ | Leaf, stem, and grain dry-matter pools. Grain allocation subtracts the same amount from the stem change rate. |
 | `SEEDRV` | State | g DM plant$^{-1}$ | Seed reserves mobilized into assimilate flow during early growth. |
 | `Senwt_pl` | State | g DM plant$^{-1}$ | Accumulated senescent dry matter receiving the non-remobilized leaf fraction and material transferred at maturity. The export incorrectly labels this state as N mass. |
@@ -114,12 +114,12 @@ The tables below group the inventory by physical role and distinguish amounts, f
 | `C_Residues`, `N_Residues` | Inherited state | g C m$^{-2}$; g N m$^{-2}$ | Recomputed residue diagnostics, not additional independent organ pools. Residue carbon uses a factor of 0.45 on the selected dry-matter sum. |
 | `CropHeight` | State | m | Geometric state, not a mass pool. |
 | `TempSum` | State | degree days | Accumulated temperature since sowing used for root partitioning. The export now declares thermal time, although its degree symbol is garbled. |
-| `NcLeafWinter`, `NcStemWinter` | State | % N in DM | Dynamic concentration states, not nitrogen amounts. |
+| `NcLeafWinter`, `NcStemWinter` | State | \% N in DM | Dynamic concentration states, not nitrogen amounts. |
 
 ### Nitrogen pools and representations
 
 | Objects from the inventory | Type | Working units | Role and accounting rule |
-|:--|:--|:--|:--|
+|:---|:---|:---|:---|
 | `NLeaf_pl`, `NStem_pl`, `NGrain_pl`, `NRoot_pl`, `NSen_pl` | State | g N plant$^{-1}$ | Organ and senescent N pools. The export now consistently identifies these amounts as g N per plant. |
 | `NStoragepool_pl` | State | g N plant$^{-1}$ | Storage/mobile N pool. During grain filling its change rate reconciles it with `NSP_l + NSP_s`. |
 | `NSP_l`, `NSP_s` | Variable | g N plant$^{-1}$ | Working leaf and stem mobile-N pools, updated directly. They represent storage-pool subdivisions; do not add them again to `NStoragepool_pl`. |
@@ -134,7 +134,7 @@ The tables below group the inventory by physical role and distinguish amounts, f
 ### Flows, constraints, and diagnostic quantities
 
 | Objects from the inventory | Working units | Interpretation |
-|:--|:--|:--|
+|:---|:---|:---|
 | `Assiflow`, `GROLF`, `GROGRN`, `potGROGRN`, `SENL` | g DM plant$^{-1}$ d$^{-1}$ | Available assimilate flow, leaf growth, actual/potential grain growth, and leaf senescence. The exported `Assiflow` unit now agrees with its per-plant allocation basis. |
 | `DMTrans_pl`, `NTrans_pl` | g DM or g N plant$^{-1}$ d$^{-1}$ in flow calculations | Remobilized material calculated from senescence. They are stored as variables with amount units and also enter daily accounting expressions; they are not cumulative remobilization pools. |
 | `Translocation`, `Translocation_pl` | g DM m$^{-2}$; g DM plant$^{-1}$ | Empirical Rose translocation estimates used for the HI target, not extra transfers added directly to grain mass. |
@@ -145,7 +145,7 @@ The tables below group the inventory by physical role and distinguish amounts, f
 | `Ndef_pl` | g N plant$^{-1}$ d$^{-1}$ in the daily deficit balance | Newly exported working deficit diagnostic, initialized from `Ndef / Plants` and reduced during redistribution. Its declared `[gN/plant]` omits the rate basis; it is not an N pool. |
 | `piniGN` | g N per $10^6$ grains, numerically equivalent to mg N per $10^3$ grains | Initial grain-N scale used with `GPP * 10^-6`. The exported unit is a valid equivalent representation. |
 | `GN_NRate` | g N per $10^6$ grains per degree day | Linear-phase potential grain-N coefficient; the declared per-plant amount unit is misleading. |
-| `NcLeaf`, `NcStem`, `NcGrain`, `NcShoot`, `NcStraw`, `NcStruc`, `Nc_optLeaf`, `NoptStem`, `NcLAL__1`–`NcLAL__4` | % N in DM | Actual, structural, or optimum concentrations; not amounts. |
+| `NcLeaf`, `NcStem`, `NcGrain`, `NcShoot`, `NcStraw`, `NcStruc`, `Nc_optLeaf`, `NoptStem`, `NcLAL__1`–`NcLAL__4` | \% N in DM | Actual, structural, or optimum concentrations; not amounts. |
 | `Ncmob`; `SLN`, `optSLN` | g N g$^{-1}$ DM; g N m$^{-2}$ leaf | Mobile-N mass fraction and specific leaf-N quantities. |
 | `HI`, `HI_Ratjen`, `HI_Rose`, `potHI`, `NHI`, `NNI`, `NNI60`, `R`, `PTF`, `FFINEROOT`, `fStem`, `kf_d`, `kf_n`, organ mass ratios | Dimensionless | Indices, partitioning fractions, or adjustment factors; they must not be included in a mass balance as pools. |
 | `GPSM`; `GPP`, `GPPVAR` | grains m$^{-2}$; grains plant$^{-1}$ | Grain counts. The exported `GPSM` unit `[k/m2]` must not be interpreted as thousands of grains per square metre. |
@@ -159,7 +159,7 @@ Layer masses `MLAL1`–`MLAL4` (g DM m$^{-2}$ ground), layer areas `LAL_1`–`LA
 The updated export resolves the earlier unit warnings for `STMWT_pl`, `NRoot_pl`, `Assiflow`, the leaf/stem mass ratios, and `NcStraw`. `SLN` and `optSLN` now explicitly use leaf area. `TempSum` now has a thermal-time unit, with an encoding issue remaining. The following discrepancies are still present or newly visible:
 
 | Inventory/declaration issue | Interpretation used in this map |
-|:--|:--|
+|:---|:---|
 | `Senwt_pl`: `[gN/plant]` | This state stores senescent **dry matter**, so its working unit is g DM plant$^{-1}$. `NSen_pl` is the separate senescent N pool. |
 | `NSP_l`, `NSP_s`: `[kgN/ha]` | Code arithmetic uses g N plant$^{-1}$ without an area conversion. |
 | `sumNLAL`: `[gN/plant]`, comment says structural N | The calculation sums structural **and photosynthetic** layer N per square metre of ground. Both the spatial unit and description need correction. |
@@ -183,15 +183,13 @@ The partitioning model module of HumeWheat is based mainly based on allometric a
 ### Initialisation
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $LA_{ini}$ | `iniLA` | Initial leaf area, cm$^2$ plant$^{-1}$. |
 | $SLA_{pot}$ | `potSLA` | Potential specific leaf area; use the area basis compatible with `iniLA`. |
 | $W_L$, $W_S$ | `LFWT_pl`, `STMWT_pl` | Leaf and stem DM, g plant$^{-1}$; the allometric relationship uses area-based mass internally. |
 | $g$, $h$ | `g`, `h` | Allometric exponent and logarithmic intercept. |
 | $N_{leaf}$, $N_{stem}$, $N_{root}$ | `NLeaf_pl`, `NStem_pl`, `NRoot_pl` | Organ N amounts, g N plant$^{-1}$. |
 | $f_{RootN,ini}$ | `fRootN_ini` | Initial root-to-shoot N ratio. |
-
-
 
 The initial leaf weight per plant after emergence is calculated from the initial leaf area and the specific leaf area (SLA) according to the following equation:
 
@@ -224,13 +222,11 @@ The N amount in the root fraction is calculated from the initial shoot N amount 
 ### Change of the seed reserves (SeedRV)
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $SEEDRV$ | `SEEDRV` | Seed-reserve DM, g plant$^{-1}$. |
 | $SEEDRV_{ini}$ | `Ini_SEEDRV` | Initial seed-reserve DM, g plant$^{-1}$. |
 | $k_{SEEDRV}$ | `k_SEEDRV` | Daily reserve-mobilization coefficient. |
 | $Assiflow$ | `Assiflow` | Available assimilate flow, g DM plant$^{-1}$ d$^{-1}$; includes mobilized reserves. |
-
-
 
 The seed reserves contribute to the daily dry matter accumulation rate of the canopy. Their rate of change is calculated as follows:
 
@@ -245,15 +241,13 @@ $$Assiflow = Assiflow - \frac{SEEDRV}{dt}$$ {#eq-Assiflow}
 ### Root-Shoot partitioning
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $f_{R0}$, $f_{Rdec}$ | `fFineRoot0`, `FFineRootDec` | Initial fine-root allocation fraction and its decrease per degree day. |
 | $TS$ | `TempSum` | Accumulated thermal time since sowing in the current implementation, degree days. |
 | $ptf$ | `PTF` | Shoot fraction after drought and N adjustments. |
 | $R_T$ | `TransIntRatio` | Transpiration supply ratio. |
 | $dW_{root}/dt$ | `RTWT_pl.c`, `DMFineRoot.c` | Parallel root-DM rates per plant and per square metre; do not add them together. |
 | $NNI$ | `NNI` | Actual-to-critical shoot N concentration ratio. |
-
-
 
 According to [@kage2000simulation] the fraction of dry matter allocated to the shoot is calculated assuming linear decrease of the root fraction with temperature sum (TS, base temperature of 0°C) since emergence. If the transpiration is not water limited, the potential plant top fraction ptf~p~ (dimensionless) is calculated as follows:
 
@@ -283,7 +277,7 @@ $$\frac{d{{W}_{root}}}{dt}=\frac{d{{W}_{tot}}}{dt}-\frac{d{{W}_{shoot}}}{dt}$$ {
 ### Leaf-Stem partitioning
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $W_L$, $W_S$ | `LFWT_m2`, `STMWT_m2` | Leaf and stem DM on the ground-area basis used for allometry, g m$^{-2}$. |
 | $g$, $h$ | `g`, `h` | Exponent and logarithmic intercept of stem mass versus leaf mass. |
 | $f_{stem}$ | `fStem` | Stem fraction of shoot-DM growth. |
@@ -292,8 +286,6 @@ $$\frac{d{{W}_{root}}}{dt}=\frac{d{{W}_{tot}}}{dt}-\frac{d{{W}_{shoot}}}{dt}$$ {
 | $kf_{inc}$ | `psi_s` | Slope of the drought adjustment. |
 | $NNI_{crit}$, $NNI_{inc}$ | `NNIcrit`, `NNIinc` | N adjustment threshold and slope. |
 | $dW_L/dt$, $dW_S/dt$ | `LFWT_pl.c`, `STMWT_pl.c` | Allocation rates per plant, g DM plant$^{-1}$ d$^{-1}$. |
-
-
 
 The development driven concept for leaf-stem partitioning of shoot dry matter used in CERES-WHEAT was replaced by an allometric approach according to [@10.1093/oxfordjournals.aob.a087579], [@stuetzel1991], [@Kage1999b].
 
@@ -341,7 +333,7 @@ $$
 \frac{dW_V}{dt}\frac{1}{1 + e^h g W_L^{g-1}}
 $$ {#eq-LeafStemmAllometric}
 
-The data base for the parameterization of leaf-stem partitioning originates from several field experiments on the experimental farm Hohenschulen and includes destructive measurements of several cultivars (Meyer-Schatz et al., unpublished. The fraction of stem growth f~stem~ (dimensionless) on shoot growth is thereby expressed as a function of leaf dry matter W~leaf~ [g.m-2], with two allometric fit parameters (g, h).
+The data base for the parameterization of leaf-stem partitioning originates from several field experiments on the experimental farm Hohenschulen and includes destructive measurements of several cultivars (Meyer-Schatz et al., unpublished. The fraction of stem growth f~stem~ (dimensionless) on shoot growth is thereby expressed as a function of leaf dry matter W~leaf~ \[g.m-2\], with two allometric fit parameters (g, h).
 
 #### Parameterisation from the field experiments 2005 and 2006
 
@@ -417,11 +409,11 @@ The minimum value of k~f~ is one, but increases linearly if pF~root~ exceeds the
 
 $$\text{kf(t)=max(1,1}+\text{(p}{{\text{F}}_{\text{root}}}\text{(t)-p}{{\text{F}}_{\text{crit}}}\text{)}\cdot \text{k}{{\text{f}}_{\text{inc}}})$$ {#eq-kfAllometricDrought}
 
-A rain out shelter experiment was used for the parameterization of the concept using measured water contents and destructive shoot, leaf and stem dry mass. The measured dry matter accumulation between two sample dates was linear interpolated against thermal time. The daily pF~root~ values, linearly interpolated between measurements, were related from measured water contents and simulated vertical root distribution. Starting with measured stem dry matter for each plot the allometric parameters (g,h) were optimized by minimizing the RMSE between estimated and measured stem dry mass without consideration of the kf correction. As a second step the pF~crit~ and kf~inc~ were calibrated considering pFroot by minimizing the RMSE between estimated and measured stem dry mass. The daily increase of stem dry matter W~stem~ [g.m-2] is calculated as a function of f~stem~ and increase in shoot dry matter:
+A rain out shelter experiment was used for the parameterization of the concept using measured water contents and destructive shoot, leaf and stem dry mass. The measured dry matter accumulation between two sample dates was linear interpolated against thermal time. The daily pF~root~ values, linearly interpolated between measurements, were related from measured water contents and simulated vertical root distribution. Starting with measured stem dry matter for each plot the allometric parameters (g,h) were optimized by minimizing the RMSE between estimated and measured stem dry mass without consideration of the kf correction. As a second step the pF~crit~ and kf~inc~ were calibrated considering pFroot by minimizing the RMSE between estimated and measured stem dry mass. The daily increase of stem dry matter W~stem~ \[g.m-2\] is calculated as a function of f~stem~ and increase in shoot dry matter:
 
 $$\frac{\text{d}{{\text{W}}_{\text{stem}}}}{\text{dt}}\text{=}\frac{\text{d}{{\text{W}}_{\text{shoot}}}}{\text{dt}}\cdot {{f}_{stem}}(t)$$ {#eq-dWstemdt}
 
-where the increase of leaf dry matter W~leaf~ [g^.^m-2] is the difference between shoot and stem dry matter accumulation:
+where the increase of leaf dry matter W~leaf~ \[g^.^m-2\] is the difference between shoot and stem dry matter accumulation:
 
 $$\frac{\text{d}{{\text{W}}_{leaf}}}{\text{dt}}\text{=}\frac{\text{d}{{\text{W}}_{\text{shoot}}}}{\text{dt}}\text{-}\frac{\text{d}{{\text{W}}_{\text{stem}}}}{\text{dt}}$$ {#eq-dWleaf_dt}
 
@@ -525,7 +517,7 @@ For more details see [@Ratjen2016].
 ## Leaf nitrogen concentration
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $Nc_{opt,leaf}$ | `Nc_optLeaf` | Optimum leaf N concentration, % of DM. |
 | $Nc_{leaf,Vf1}$, $Nc_{leaf,Vf2}$ | `NcLeafVf1`, `NcLeafVf2` | Slope and intercept of the leaf-N dilution relationship. |
 | $LFWT$ | `LFWT_m2` | Leaf DM used by the dilution curve, g m$^{-2}$ ground. |
@@ -534,11 +526,9 @@ For more details see [@Ratjen2016].
 | $EC_{crit,NcLeaf}$ | `ECcritNcLeaf` | Stage threshold selecting the dilution curve. |
 | $Nc_{leaf}$ | `NcLeaf` | Actual concentration derived from leaf N and DM; distinct from the optimum. |
 
-
-
 After the BBCH stage of the crop reaches the value $EC_{crit_{NcLeaf}}$, which is set to 27, i.e. before shooting, the leaf nitrogen concentration \[% N of DM\] is calculated as follows:
 
-$$Nc_{opt_{leaf}} = Nc_{leaf_{Vf1}} \cdot LFWT + Nc_{leaf_{Vf2}}$$ {#eq-NcOptLeaf} 
+$$Nc_{opt_{leaf}} = Nc_{leaf_{Vf1}} \cdot LFWT + Nc_{leaf_{Vf2}}$$ {#eq-NcOptLeaf}
 
 thereby $Nc_{leaf_{Vf1}}$ and $Nc_{leaf_{Vf2}}$ are parameters of the linear relationship between leaf nitrogen concentration and leaf dry matter. The default values of $Nc_{leaf_{Vf1}}$ and $Nc_{leaf_{Vf2}}$ are set to -0.0061 and 5.9543 in the model.
 
@@ -597,14 +587,12 @@ $$\frac {N_{Leaf_{pl}}}{dt} = \frac {LFWT_{pl}}{dt} \cdot Nc_{opt_{Leaf}} / 100 
 ### Stem N
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $Nc_{opt,stem}$ | `NoptStem` | Optimum stem N concentration, % of DM. |
 | $a$, $b$ in the stem dilution curve | `NcStem_a`, `NcStem_b` | Parameters of $1/(a+b\,STMWT_{m2})$. |
 | $W_{stem}$ | `STMWT_m2` | Stem DM used by the dilution curve, g m$^{-2}$ ground. |
 | $Nc_{stem,winter}$ | `NcStemWinter` | Dynamic winter stem N concentration, % of DM. |
 | $N_{stem}$ | `NStem_pl` | Actual stem N amount, g N plant$^{-1}$. |
-
-
 
 A similar approach is used to calculate the stem nitrogen concentration under optimal N supply. The stem nitrogen concentration under optimal N supply is, however, calculated from a non-linear dilution curve:
 
@@ -615,7 +603,6 @@ As long as the winter concentration `NcStemWinter` (initially 4.01 %) is below t
 The dilution curve does not reduce the N amount of the stem:
 
 $$\frac{dN_{Stem_{pl}}}{dt} = \max \left( 0, \frac{NoptStem}{100} \cdot \left( STMWT_{pl} + \frac{dSTMWT_{pl}}{dt} \right) - N_{Stem_{pl}} \right)$$ {#eq-NStemRate}
-
 
 ```{r}
 #| label: fig-NcStem
@@ -673,15 +660,13 @@ Three sources supply the storage pool: the non structural N of senescent leaves,
 ### Grain number
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $GPSM$ | `GPSM` | Grains m$^{-2}$, not thousands of grains m$^{-2}$. |
 | $G_4$, $a$ | `GM4`, `GM4_2` | Grain-number regression coefficient and exponent. |
 | $DM_{65}$ | `TOPWT_m2` at grain-number establishment | Shoot DM near EC 65, g m$^{-2}$; not a separately stored parameter. |
 | $NNI_{60}$ | `NNI60` | N nutrition index captured from EC 60; capped at one in the grain-number regression. |
 | $Q45$ | `Q45` | Photothermal quotient (PAR / mean temperature) of 45 days, updated daily from EC 20 until EC 60. |
 | $GPP$, $GPPVAR$ | `GPP`, `GPPVAR` | Established and early estimated grain numbers per plant. |
-
-
 
 The model for grain number follows the assumption that the grain number per square meter (GPSM) is a function of the shoot dry matter at mid flowering i.e. EC65 (DM~65~), the nitrogen nutrition index at EC 60 (NNI~60~), and the average photothermal quotient from 45 d preceding anthesis (Q~45~):
 
@@ -702,13 +687,11 @@ where G4 and a are parameters of the regression equation. Within the source code
 ### Initialisation
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $GRNWT_{ini}$ | `iniGRNWT` | Initial dry mass per grain, mg grain$^{-1}$. |
 | $GPPVAR$ | `GPPVAR` | Early estimate of grains per plant. |
 | $GRNWT_{pl}$ | `GRNWT_pl` | Actual grain DM, g plant$^{-1}$. |
 | $dGRNWT_{pl}/dt$ | `GRNWT_pl.c` | Grain-DM change rate; subtracted from `STMWT_pl.c`. |
-
-
 
 The initial change of the grain weight is calculated using a sliding N and C accumulation of initial grain N & C from EC 40 to 65 from the parameter $GRNWT_{ini}$ and the missing fraction of that weight. Initial grain weight per plant and the grain filling rate according to the following equation:
 
@@ -722,7 +705,7 @@ $$\frac{STMWT_{pl}}{dt} = \frac{STMWT_{pl}}{dt} - \frac{GRNWT_{pl}}{dt}$$ {#eq-S
 ### Translocation and grain filling
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $HI_{pot}$ | `potHI` | Selected dynamic target; Ratjen or bounded Rose estimate. |
 | $HI_{int}$, $HI_{inc}$ | `QHI_INT`, `QHI_INC` | Ratjen regression intercept and slope. |
 | $avQ_{HI}$, $Q_{HI}$ | `QHI` | Cumulative radiation-to-temperature quotient over the implemented EC window. |
@@ -730,8 +713,6 @@ $$\frac{STMWT_{pl}}{dt} = \frac{STMWT_{pl}}{dt} - \frac{GRNWT_{pl}}{dt}$$ {#eq-S
 | $T$, $T_{pl}$ | `Translocation`, `Translocation_pl` | Empirical Rose estimates per ground area and per plant; not direct extra transfers. |
 | $p_{intercept}$, $p_{post}$, $p_{pre}$, $p_{pre2}$ | `pintercept`, `pBioPostAnth`, `pBioPreAnth`, `pBioPreAnth2` | Rose intercept, post-anthesis, linear pre-anthesis, and quadratic pre-anthesis coefficients. |
 | $HI$ | `HI` | Actual grain-to-total-shoot DM ratio; not assigned directly from `potHI`. |
-
-
 
 A common approach is to assume grain growth as a function of biomass accumulation after anthesis plus reserves (e.g. [@jamieson1998] or simply as the sum of accumulated biomass after a defined growth stage (e.g. Ritchie 1985). An alternative approach is to simulate potential grain yield as a linear increase in harvest index (HI) with accumulated thermal time from the beginning of grain-filling to maturity (e.g. [@sinclair1992; @chapman1993; @hammer1995; @goyne1996; @meinke1998a] assuming a constant or cultivar specific potential HI. Thereby, the harvest index is the ratio of grain to shoot dry mass at harvest.
 
@@ -896,13 +877,11 @@ local({
 #### Reserve availability
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $S_{structural}$, $swmin_{min}$ | `swmin_min` | Private fixed stem-DM floor captured from EC 37, g plant$^{-1}$. |
 | $SWMIN_{pl}$ | `SWMIN_pl` | Current retained stem minimum, g DM plant$^{-1}$. |
 | $RSWT$ | `RSWT` | Available stem reserves, g DM m$^{-2}$ ground. |
 | $Plants$ | `Plants` | Plant density used to convert between per-plant and ground-area quantities. |
-
-
 
 Both `optRSWT` settings capture the first positive stem mass at or after EC 37 as the fixed structural floor `swmin_min`, and initialize `SWMIN_pl` to that value. Both values are reset in `Init`. `CWT3` retains the captured minimum. From EC 60, `pothi` updates `SWMIN_pl` using the selected Ratjen or Rose target, as in @eq-rose-stem-minimum. The fixed floor and the dynamic minimum are distinct: the latter may rise and fall but cannot fall below the structural floor. The available reserves are
 
@@ -913,7 +892,7 @@ $$ {#eq-stem-reserves}
 #### Dynamics of grain filling
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $t$, $SUMDTT_{GF}$ | `SUMDTTGF` | Accumulated thermal time of logistic grain filling, degree days. |
 | $X_m$ | `Xm` (local), from `P5` | Thermal duration used to normalize the endpoint. |
 | $X_{mid}$ | `Xmid` (local), from `dECDP` | Underlying logistic shape parameter, degree days. |
@@ -922,8 +901,6 @@ $$ {#eq-stem-reserves}
 | $RHI$ | `RHI` (local) | Normalized developmental multiplier; not a registered output or necessarily `HI/potHI`. |
 | $B_{target,pl}$ | `TargetBiomass_pl` (local) | `TOPWT_pl + Senwt_pl`, g DM plant$^{-1}$. |
 | $GROGRN_{pot}$, $GROGRN$ | `potGROGRN`, `GROGRN` | Potential and reserve-limited daily grain-DM increments per plant. |
-
-
 
 `CalcGRFILL` is called while `40 <= EC < 90`. It first establishes initial grain mass while grain number is not yet available, then uses logistic development once `GPSM > 0`. These conditions, rather than a separate EC-75 cutoff, determine the transition.
 
@@ -1068,7 +1045,7 @@ The global model calls `CalcVars` for all submodels, then `CalcRates`, measured-
 
 `CalcRates` clears conditional temperature and winter-concentration rates, the storage-N rate, and potential grain growth before rebuilding rates. It calculates the current senescence-derived `DMTrans_pl` before adding it to assimilate flow, then calculates seed-reserve mobilization, roots, leaf/stem allocation, leaf and stem N, senescence, potential HI, grain number, grain growth, and N redistribution. Soil demand is recalculated after the final drought and maturity rate changes, so the request corresponds to the final organ rates. `Integrate` resets uptake/deficit diagnostics and applies any soil-uptake correction before inherited state integration.
 
-If leaf tissue dies by drought during grain filling (`Ndsen` > 0) and the root-zone pF exceeds `PsiSen1`, stem dry matter is lost as well and transferred to `Senwt_pl`:
+If leaf tissue dies by drought during grain filling (`Ndsen` \> 0) and the root-zone pF exceeds `PsiSen1`, stem dry matter is lost as well and transferred to `Senwt_pl`:
 
 $$\Delta W_{stem}=W_{stem}\cdot\frac{N_{dsen}}{N_{stem}}\cdot min\left(1,\left(pF_{root}-PsiSen1\right)\cdot PsiSen2\right)$$
 
@@ -1085,7 +1062,7 @@ These ordering corrections do not introduce a new deficit-allocation scheme or c
 ## Soil-N interface
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $P$ | `Plants` | Plant density, plants m$^{-2}$. |
 | $D_{pl}$ | `NDemand_pl` | Uncapped net demand, g N plant$^{-1}$ d$^{-1}$. |
 | $D_{m2}$ | `NDemand_pl * Plants` | Uncapped area demand; `NDemand` reports ten times this value in kg N ha$^{-1}$ d$^{-1}$. |
@@ -1094,8 +1071,6 @@ These ordering corrections do not introduce a new deficit-allocation scheme or c
 | $Ndef$, $\Delta_{pl}$ | `Ndef`, initial `Ndef_pl` | Area-based deficit and its initial per-plant equivalent; `Ndef_pl` changes during correction. |
 | $U_{plant}$ | `actPlantNupTake_m2` | Reported plant uptake; its definition depends on the integration branch. |
 | $Nbal$ | `Nbal` | Per-plant correction residual, not a complete whole-model N balance. |
-
-
 
 The soil-N interface separates potential plant demand, the capped demand exposed to the soil model, and the uptake used to correct plant nitrogen allocation. `CalcPlantNDemand`, called at the end of `CalcRates`, calculates demand after the final organ growth, remobilization, senescence, and maturity-transfer rates have been assembled. `Integrate` then reads soil uptake and, when nitrogen limitation is enabled, adjusts the plant N change rates before calling inherited integration. The following description follows the current implementation and its daily-rate convention.
 
@@ -1129,9 +1104,9 @@ $$ {#eq-soil-n-actual-uptake}
 
 The result is stored in `ActNUptake_m2`, in g N m$^{-2}$ d$^{-1}$. Deficit redistribution is applied only if all three conditions hold:
 
-1. $U_{soil}<P\,D_{pl}$;
-2. the effective nitrogen-impact option is `NImpact`;
-3. `EC < 90`.
+1.  $U_{soil}<P\,D_{pl}$;
+2.  the effective nitrogen-impact option is `NImpact`;
+3.  `EC < 90`.
 
 The comparison uses the **uncapped** plant demand, not `D_soil`. Consequently, the cap itself can cause a deficit when full uncapped demand exceeds the uptake permitted by the soil request. The deficit is
 
@@ -1146,13 +1121,13 @@ The first quantity is the area-based deficit rate. `setNimpact` initially stores
 
 `setNimpact` saves the original root, leaf, stem, grain, and storage N change rates and then modifies them in this order:
 
-1. **Root N gain:** a positive root N change rate is limited to the root share of the actual uptake (@eq-root-n-gain-limit). Deduct the achieved reduction from the deficit.
-2. **Storage pool:** subtract the remaining per-plant deficit from `NStoragepool_pl.c`, with a lower rate bound of `-NStoragepool_pl.v` for the daily update. Deduct the achieved reduction from the remaining deficit.
-3. **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$. The release is also limited to the fraction `maxNRootRelease` of the root N above this structural amount per day (@eq-root-n-release-limit).
-4. **Stem/grain and leaf shares:** split the remaining shoot deficit using `pNdefAllo`, default 0.63. The nominal stem/grain share is 63%, and the initial leaf share is 37%; these are shares of the remaining deficit, not fixed fractions of total N uptake.
-5. **Grains:** if the grain N change rate is positive, reduce it by part of the stem/grain share, weighted by $NGrain_{pl}/(NStem_{pl}+NGrain_{pl})$. Grain N accumulation is constrained between zero and its original rate. The achieved reduction is deducted from the stem/grain share.
-6. **Stem:** reduce `NStem_pl.c`, retaining the structural N amount $STMWT_{pl}\,NcStruc/100$. Any unallocated part of this share is added to the leaf deficit.
-7. **Leaves:** subtract the resulting leaf deficit from `NLeaf_pl.c`. After grain number is established, photosynthetic N in all four leaf layers is also multiplied by the ratio of corrected to uncorrected next-step leaf N, when that ratio is below one.
+1.  **Root N gain:** a positive root N change rate is limited to the root share of the actual uptake (@eq-root-n-gain-limit). Deduct the achieved reduction from the deficit.
+2.  **Storage pool:** subtract the remaining per-plant deficit from `NStoragepool_pl.c`, with a lower rate bound of `-NStoragepool_pl.v` for the daily update. Deduct the achieved reduction from the remaining deficit.
+3.  **Roots:** allocate part of the remaining deficit according to the root-to-vegetative-shoot dry-mass ratio $RTWT_{pl}/(STMWT_{pl}+LFWT_{pl})$. The root N change rate is bounded below by the negative amount above structural root N. Structural root N is calculated as $RTWT_{pl}\,NcStruc/100$. The release is also limited to the fraction `maxNRootRelease` of the root N above this structural amount per day (@eq-root-n-release-limit).
+4.  **Stem/grain and leaf shares:** split the remaining shoot deficit using `pNdefAllo`, default 0.63. The nominal stem/grain share is 63%, and the initial leaf share is 37%; these are shares of the remaining deficit, not fixed fractions of total N uptake.
+5.  **Grains:** if the grain N change rate is positive, reduce it by part of the stem/grain share, weighted by $NGrain_{pl}/(NStem_{pl}+NGrain_{pl})$. Grain N accumulation is constrained between zero and its original rate. The achieved reduction is deducted from the stem/grain share.
+6.  **Stem:** reduce `NStem_pl.c`, retaining the structural N amount $STMWT_{pl}\,NcStruc/100$. Any unallocated part of this share is added to the leaf deficit.
+7.  **Leaves:** subtract the resulting leaf deficit from `NLeaf_pl.c`. After grain number is established, photosynthetic N in all four leaf layers is also multiplied by the ratio of corrected to uncorrected next-step leaf N, when that ratio is below one.
 
 The limit of the root N gain in step 1 is
 
@@ -1219,13 +1194,11 @@ The challenge is to connect this plant N model with the process-based representa
 ### Initial lamina distribution at anthesis
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $W_{l[i]}$, $L_{[i]}$ | `MLAL[i]`, `LAL[i]` | External layer DM and leaf area index; supplied by the leaf-area model. |
 | $N_{l[i]}$ | `NphLeaf[i] + NLeaf_struc[i]` | Layer N, g N m$^{-2}$ ground; a sum rather than a separate object. |
 | $rN_{l,int[i]}$, $rN_{l,inc[i]}$ | `relLayerN_int[i]`, `relLayerN_S[i]` | Related fitted N-distribution coefficients; current code applies them to nonstructural N, not directly to total N. |
 | $LAI$ | `LAI` | Leaf area index; current N-distribution calculation bounds the working value to 2–6. |
-
-
 
 Implementing the N model first requires a description of the relative distribution of leaf tissue among canopy layers. This distribution is treated as uniform during vegetative growth.
 
@@ -1233,7 +1206,7 @@ Rain-out-shelter experiments were used to describe lamina distribution at anthes
 
 Both water-limited and well-irrigated treatments were included to obtain sufficient variation in LAI at anthesis. Leaf N concentration was estimated from chlorophyll index measurements (Minolta SPAD-502) and leaf size. The estimation function had previously been calibrated using Experiment 4 with the same cultivar.
 
-For the first three layers, leaf dry mass $W_{l[i]}$ [$\mathrm{g\,m^{-2}}$] is calculated as
+For the first three layers, leaf dry mass $W_{l[i]}$ \[$\mathrm{g\,m^{-2}}$\] is calculated as
 
 $$
 W_{l[i]} =
@@ -1246,7 +1219,7 @@ $$ {#eq-n-leaf-mass-distribution}
 
 Here, $rW_{l,int[i]}$ and $rW_{l,inc[i]}$ are dimensionless fitted distribution parameters.
 
-Leaf area $L_{[i]}$ [$\mathrm{m^2\,m^{-2}}$] and leaf N mass are calculated analogously:
+Leaf area $L_{[i]}$ \[$\mathrm{m^2\,m^{-2}}$\] and leaf N mass are calculated analogously:
 
 $$
 L_{[i]} =
@@ -1269,15 +1242,13 @@ The dry mass and leaf area of the fourth layer are calculated as the respective 
 ### Decomposition of total stem and lamina N
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $N_{l[i]}^{ph}$ | `NphLeaf[i]` | Photosynthetic leaf-layer N, g N m$^{-2}$ ground. |
 | $N_{l[i]}^{struc}$ | `NLeaf_struc[i]` | Structural leaf-layer N, g N m$^{-2}$ ground. |
 | $N_l^{mob}$, $N_s^{mob}$ | `NSP_l`, `NSP_S` | Mobile N working pools, g N plant$^{-1}$; convert before comparing with layer amounts. |
 | $N_{tot}^{mob}$ | `NStoragepool_pl`; working sum `NSP_l + NSP_S` | Stored and working representations of mobile N; do not add them together. |
 | $N_s^{ph}$ | `NStem_pl - NStemstruc_pl` | Corresponding nonstructural stem N, g N plant$^{-1}$; no separate photosynthetic-stem state. |
 | $cN_{struc}$ | `NcStruc / 100` | Mass fraction for multiplication by DM; `NcStruc` itself is expressed as percent in these calculations. |
-
-
 
 Total N in each leaf layer and in the stem is divided into structural and photosynthetic fractions:
 
@@ -1315,18 +1286,16 @@ $$ {#eq-n-initial-mobile-leaf}
 ### Grain N accumulation
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $pGN$ | `pINIGN` (exported as `piniGN`) | Initial grain-N scale, g N per million grains, equivalent to mg N per thousand grains. |
 | $iniGN$ | Initial grain-N amount derived using `pINIGN` and grain number | Scientific area-based quantity; code initializes `NGrain_pl` per plant. |
 | $N_g^{pot}$ | `potGrainN_pl` | Potential grain-N state, g N plant$^{-1}$; multiply by `Plants` for an area basis. |
 | $N_{grain}$ | `NGrain_pl` | Actual grain N, g N plant$^{-1}$. |
 | $\gamma$ | `rgr_GrainN` | Exponential-phase potential grain-N accumulation coefficient. |
-| $	au$ | `dECDP` | End of endosperm cell division, degree days. |
+| $\tau$ | `dECDP` | End of endosperm cell division, degree days. |
 | $tsum$ | `SUMDTTGF` | Thermal time shared with carbon grain filling; independent of positive grain N. |
 
-
-
-Unlike @Bertheloot2008, who assumed an initial grain N content independent of grain number, initial grain N $iniGN$ [$\mathrm{g\,m^{-2}}$] is calculated from initial N per $10^6$ grains, $pGN$ [g], and grain number per square metre, $GPSM$:
+Unlike @Bertheloot2008, who assumed an initial grain N content independent of grain number, initial grain N $iniGN$ \[$\mathrm{g\,m^{-2}}$\] is calculated from initial N per $10^6$ grains, $pGN$ \[g\], and grain number per square metre, $GPSM$:
 
 $$
 iniGN = pGN\,10^{-6}\,GPSM.
@@ -1346,7 +1315,7 @@ See @Ratjen2012 for details of the grain-number calculation. Initial grain N con
 
 Following @Bertheloot2008, potential grain N accumulation during BBCH 65–90 is divided into two phases.
 
-The first phase represents endosperm cell division and follows an exponential function of accumulated thermal time. It ends when thermal time since the beginning of grain filling, $tsum$ [$^\circ\mathrm{Cd}$], reaches a threshold $\tau$ [$^\circ\mathrm{Cd}$].
+The first phase represents endosperm cell division and follows an exponential function of accumulated thermal time. It ends when thermal time since the beginning of grain filling, $tsum$ \[$^\circ\mathrm{Cd}$\], reaches a threshold $\tau$ \[$^\circ\mathrm{Cd}$\].
 
 Because grains have already reached approximately half their final size at the watery-ripe stage, BBCH 70, the beginning of grain filling is assumed to occur at mid-anthesis, BBCH 65.
 
@@ -1360,9 +1329,9 @@ S_g^{pot}(\tau), & tsum>\tau.
 \end{cases}
 $$ {#eq-n-potential-grain-rate}
 
-Here, $\gamma$ [$^\circ\mathrm{Cd}^{-1}$] is the relative rate of potential grain N accumulation during endosperm cell division.
+Here, $\gamma$ \[$^\circ\mathrm{Cd}^{-1}$\] is the relative rate of potential grain N accumulation during endosperm cell division.
 
-The potential accumulated grain N mass $N_g^{pot}$ [$\mathrm{g\,m^{-2}}$] is
+The potential accumulated grain N mass $N_g^{pot}$ \[$\mathrm{g\,m^{-2}}$\] is
 
 $$
 N_g^{pot}(tsum)=
@@ -1391,7 +1360,7 @@ $$ {#eq-n-actual-grain-accumulation}
 ### Dynamics of photosynthetic N during grain filling
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $S_{[i]}^{ph}$ | `NSyn` (private working scalar) | Photosynthetic-N synthesis; converted from kg to g and multiplied by temperature in the update. |
 | $D_{[i]}^{ph}$ | `NDeg` (private working scalar) | Photosynthetic-N degeneration, evaluated for each layer. |
 | $\sigma$, $\delta$ | `RNS`, `RND` | Photosynthetic-N synthesis and degeneration coefficients. |
@@ -1399,8 +1368,6 @@ $$ {#eq-n-actual-grain-accumulation}
 | $N_c^{mob}$ | `Ncmob` | Mobile-N mass fraction, g N g$^{-1}$ DM; not percent. |
 | $PAR_{[i]}$ | `PARi[i]` | Incident layer PAR supplied by the leaf-area model. |
 | $N_{[i]}^{trans}$ | Layer senescence adjustment and `dNSP_l` bookkeeping | No single registered object represents this scientific term; distinguish it from whole-plant `NTrans_pl`. |
-
-
 
 Physiological senescence during grain filling is driven by N translocation from vegetative tissues to grains.
 
@@ -1432,7 +1399,7 @@ D_{[i]}^{ph}(t)
 \delta\,N_{l[i]}^{ph}(t)\,10^{-3}.
 $$ {#eq-n-photosynthetic-degeneration}
 
-Here, $\delta$ [$^\circ\mathrm{Cd}^{-1}$] is the relative degeneration rate of photosynthetic N.
+Here, $\delta$ \[$^\circ\mathrm{Cd}^{-1}$\] is the relative degeneration rate of photosynthetic N.
 
 #### Synthesis
 
@@ -1448,12 +1415,12 @@ $$ {#eq-n-photosynthetic-synthesis}
 
 Here:
 
-- $\sigma$ [$\mathrm{kg\,kg^{-1}\,^\circ Cd^{-1}}$] is the relative synthesis rate of photosynthetic N.
-- $k_1$ [$\mathrm{kg\,kg^{-1}}$] is the Michaelis–Menten constant for mobile N concentration.
-- $k_2$ [$\mathrm{J\,m^{-2}\,s^{-1}}$] is the Michaelis–Menten constant for PAR incident on the lamina.
+- $\sigma$ \[$\mathrm{kg\,kg^{-1}\,^\circ Cd^{-1}}$\] is the relative synthesis rate of photosynthetic N.
+- $k_1$ \[$\mathrm{kg\,kg^{-1}}$\] is the Michaelis–Menten constant for mobile N concentration.
+- $k_2$ \[$\mathrm{J\,m^{-2}\,s^{-1}}$\] is the Michaelis–Menten constant for PAR incident on the lamina.
 - $PAR_{[i]}$ is the PAR incident on the surface of lamina $i$, given in the source as $\mathrm{MJ\,PAR\,m^{-2}}$.
 
-Mobile N concentration $N_c^{mob}(t)$ [$\mathrm{g\,g^{-1}}$] is the mean concentration of mobile N in green leaf and stem tissue:
+Mobile N concentration $N_c^{mob}(t)$ \[$\mathrm{g\,g^{-1}}$\] is the mean concentration of mobile N in green leaf and stem tissue:
 
 $$
 N_c^{mob}(t)
@@ -1478,15 +1445,13 @@ The original model assumes constant average PAR, whereas HumeWheat uses measured
 ### Photosynthetic stem N and redistribution of mobile N
 
 | Scientific notation | Pascal identifier | Meaning and working basis |
-|:--|:--|:--|
+|:---|:---|:---|
 | $r$ | `R` | Mobile-to-photosynthetic leaf-N ratio, both on a per-plant basis. |
 | $N_s^{ph}$ | `NStem_pl - NStemstruc_pl` | Nonstructural stem N available to the release calculation. |
 | $dN_s^{ph}/dt$ | `NStem_pl.c` during remobilization | Stem-N loss rate; implementation includes bounds and is not a literal copy of every scientific equation. |
 | $dN_s^{mob}/dt$ | `dNSP_s` and direct `NSP_S.v` updates | Stem mobile-N bookkeeping; `dNSP_s` is reused for withdrawal and release. |
 | $dN_l^{mob}/dt$ | `dNSP_l` and direct `NSP_l.v` updates | Leaf mobile-N bookkeeping; the scalar is reused during the update sequence. |
 | $dN_{grain}/dt$ | `NGrain_pl.c` | Grain-N accumulation rate, g N plant$^{-1}$ d$^{-1}$. |
-
-
 
 Photosynthetic stem N dynamics are calculated assuming that the ratio of mobile to photosynthetic N is equal among organs. This ratio is estimated from the leaf pools:
 
@@ -1605,7 +1570,7 @@ The time courses illustrate the intended coupling between grain-N demand, mobile
 Original Table I.3 summarizes simulated outputs for Hohenschulen, 1999–2009 (Experiment 8, 11 years). The statistics describe the historical simulation range; they are not validation errors or recommended bounds for current model outputs.
 
 | Statistic | N harvest index | Harvest index | Straw N concentration (%) | Grain protein concentration (%) | Grain yield (t ha$^{-1}$) |
-|:--|--:|--:|--:|--:|--:|
+|:---|---:|---:|---:|---:|---:|
 | Minimum | 0.78 | 0.49 | 0.4 | 10.6 | 8.7 |
 | Mean | 0.84 | 0.52 | 0.4 | 12.5 | 10.8 |
 | Maximum | 0.87 | 0.55 | 0.7 | 14.0 | 13.3 |
@@ -1623,7 +1588,7 @@ The appendix evaluates grain yield for 48 situations across five sites, using ob
 ![Independent comparison of simulated and observed maximum grain yield for 48 situations at five sites. Panels show absolute, relative, and bias-corrected yields. Reproduced from appendix Figure I.11.](ratjen_appendix_fig_I_11.png){#fig-eval-ratjen-yield fig-alt="Three scatterplots compare observed and simulated absolute, relative, and bias-corrected grain yields across five sites."}
 
 | Site | Years | Preceding crop | n | $r^2$ | Mean observed yield | RMSE | Bias |
-|:--|:--|:--|--:|--:|--:|--:|--:|
+|:---|:---|:---|---:|---:|---:|---:|---:|
 | Borwede (BOR) | 2005–2009 | Potato, oilseed rape, sugar beet | 5 | 0.09 | 8.40 | 1.91 | 1.54 |
 | Höckelheim (HOE) | 2003–2009 | Sugar beet | 7 | 0.33 | 9.41 | 1.18 | -0.21 |
 | Höckelheim (HOE) | 2005–2009 | Winter wheat | 5 | 0.03 | 9.04 | 0.98 | 0.48 |

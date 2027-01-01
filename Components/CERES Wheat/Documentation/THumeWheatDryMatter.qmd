@@ -30,6 +30,7 @@ library(kableExtra)
 library(xml2)
 library(tools)
 library(here)
+library(ggplot2)
 
 source("ExtractInformationFromXML.R")
 source("Rlib/DokuUtilFunctions.R")
@@ -171,6 +172,41 @@ $$ {#eq-DMWangEngel}
 
 Outside this temperature interval, $f_{T,WE}=0$. The function reaches 1 at $T=T_{opt}$. The current default values are $T_{min}=0\ ^\circ\mathrm{C}$, $T_{opt}=20\ ^\circ\mathrm{C}$, and $T_{max}=35\ ^\circ\mathrm{C}$.
 
+```{r}
+#| label: fig-WangEngel
+#| echo: false
+#| fig-cap: "Wang--Engel temperature response for different optimum temperatures. The default optimum is 20 °C."
+#| fig-align: center
+
+df.grid <- expand.grid(
+  T = seq(-5, 40, by = 0.1),
+  T_opt = c(15, 20, 25)
+)
+
+df.grid$alpha <- log(2) / log((35 - 0) / (df.grid$T_opt - 0))
+df.grid$f_T <- ifelse(df.grid$T < 0 | df.grid$T > 35, 0,
+  (2 * (df.grid$T - 0)^df.grid$alpha * (df.grid$T_opt - 0)^df.grid$alpha -
+    (df.grid$T - 0)^(2 * df.grid$alpha)) /
+    ((df.grid$T_opt - 0)^(2 * df.grid$alpha))
+)
+
+p <- ggplot(df.grid, aes(x = T, y = f_T, color = factor(T_opt))) +
+  geom_line(size = 1) +
+  labs(
+    title = "Wang--Engel temperature response",
+    x = "Temperature [°C]",
+    y = "Temperature factor",
+    color = "Optimum temperature [°C]"
+  ) +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")
+p
+
+
+```
+
+
+
 ### Trapezoidal response
 
 The alternative response uses a linear increase from $T_{min}$ to $T_{opt1}$, an optimum plateau between $T_{opt1}$ and $T_{opt2}$, and a linear decrease to zero at $T_{max}$:
@@ -200,6 +236,42 @@ $$ {#eq-DMEffectiveTemperatureFactor}
 
 where $T_m$ is the recalculated mean temperature and $T_s$ is `DryMatterTemp`. If `DryMatterTemp` is linked to the same source as the mean air temperature, no surface temperature is available and $f_T^*=f_T(T_m)$.
 
+
+```{r}
+#| label: fig-Trapezoidal
+#| echo: false
+#| fig-cap: "Trapezoidal temperature response for different optimum ranges. The default optimum range is 10--20 °C."
+#| fig-align: center
+
+df.grid <- expand.grid(
+  T = seq(-5, 40, by = 0.1),
+  T_opt1 = c(10, 15),
+  T_opt2 = c(20, 25)
+)
+df.grid$f_T <- with(df.grid, ifelse(T <= 0, 0,
+  ifelse(T < T_opt1, (T - 0) / (T_opt1 - 0),
+    ifelse(T <= T_opt2, 1,
+      ifelse(T < 35, (35 - T) / (35 - T_opt2), 0)
+    )
+  )
+))
+
+p <- ggplot(df.grid, aes(x = T, y = f_T, color = interaction(T_opt1, T_opt2))) +
+  geom_line(size = 1) +
+  labs(
+    title = "Trapezoidal temperature response",
+    x = "Temperature [°C]",
+    y = "Temperature factor",
+    color = "Optimum range [°C]"
+  ) +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")
+p
+
+
+```
+
+
 ## Potential dry-matter production
 
 Before the stress and CO2 corrections are applied, potential canopy biomass production is
@@ -219,7 +291,36 @@ $$
 SWDF = 1-\left(1-r_{TI}\right)^{p_{SWDF}}.
 $$ {#eq-DMSWDF}
 
-This nonlinear formulation is attributed in the source to @ferreyra2003. With the default $p_{SWDF}=1$, $SWDF=r_{TI}$. For ratios between 0 and 1, values of $p_{SWDF}>1$ weaken the simulated limitation by increasing $SWDF$. If drought impact is disabled or no soil-water model is linked, $SWDF=1$.
+This nonlinear formulation is attributed in the source to @ferreyra2003. With the default $p_{SWDF}=1$, $SWDF=r_{TI}$. Values of $p_{SWDF}>1$ weaken the simulated limitation by increasing $SWDF$. If drought impact is disabled or no soil-water model is linked, $SWDF=1$ (@fig-SWDF).
+
+```{r}
+#| label: fig-SWDF
+#| echo: false
+#| fig-cap: Soil water deficit factor (SWDF) as a function of the ratio of actual to potential transpiration plus interception (r_TI) for different values of the exponent p_SWDF. The default value is 1, which yields SWDF=r_TI. Higher values reduce the limitation by increasing SWDF.
+#| fig-align: center
+
+df.grid <- expand.grid(
+  r_TI = seq(0, 1, by = 0.01),
+  p_SWDF = c(1, 1.5, 2.5,4)
+)
+df.grid$SWDF <- 1 - (1 - df.grid$r_TI)^df.grid$p_SWDF
+
+p <- ggplot(df.grid, aes(x = r_TI, y = SWDF, color = factor(p_SWDF))) +
+  geom_line(size = 1) +
+  labs(
+    title = "Soil-water deficit factor",
+    x = "Ratio of actual to potential transpiration plus interception (r_TI)",
+    y = "Soil-water deficit factor (SWDF)",
+    color = "Exponent (p_SWDF)"
+  ) +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1") 
+p
+
+
+```
+
+
 
 ## Nitrogen limitation and ripening reduction
 
