@@ -215,6 +215,34 @@ begin
   Writeln('PASS: root N release with N deficit');
 end;
 
+/// <summary>The demand for luxury N ends at EC_LuxNend or at the start of grain filling, independent of EC_LGend.</summary>
+procedure TestLuxuryN;
+  procedure Demand(const Name: string; EndEC, AtEC: Double; Expected: Boolean);
+  begin
+    Run(procedure(D: TWheat; C: TMod)
+    var Limit, Total: Double;
+    begin
+      D.EC_LuxNend.v:=EndEC;
+      Vegetative(D,C);
+      EC:=AtEC;if EC>=65 then begin Stage:=5;XStage:=5;end else Stage:=3;
+      OneDay(D,C);
+      /// <summary>Half of the leaf and stem N leaves a gap to the maximum shoot N.</summary>
+      Limit:=5.35*Power(D.TSDM_m2.v/100,-0.442)/100*D.TSDM_m2.v*D.maxNNI.v;
+      D.NStem_pl.v:=D.NStem_pl.v*0.5;D.NLeaf_pl.v:=D.NLeaf_pl.v*0.5;D.NStoragepool_pl.v:=0;
+      D.CalcVars;OneDay(D,C);
+      Total:=(D.NStem_pl.c+D.NLeaf_pl.c)*D.Plants.v;
+      if Expected then begin
+        Near(D.maxNShoot_m2.v,Limit,1E-9,Name+': maximum shoot N');
+        Check(Total>=Limit-D.NShoot_m2.v-1E-9,Format('%s: luxury N demand %.6g of %.6g',[Name,Total,Limit-D.NShoot_m2.v]));
+      end else
+        Check(Total<Limit-D.NShoot_m2.v,Format('%s: no luxury N demand, %.6g of %.6g',[Name,Total,Limit-D.NShoot_m2.v]));
+    end);
+  end;
+begin
+  Demand('BBCH 50, end at 65',65,50,True);Demand('BBCH 50, end at 39',39,50,False);Demand('BBCH 66, end at 80',80,66,False);
+  Writeln('PASS: end of the luxury N demand');
+end;
+
 /// <summary>Q45 contains the last 45 days before BBCH 60.</summary>
 procedure TestQ45;
 begin
@@ -239,6 +267,7 @@ begin
     if (ParamCount=0) or (ParamStr(1)='maturity') then TestMaturityTransfer;
     if (ParamCount=0) or (ParamStr(1)='roots') then TestRootNGain;
     if (ParamCount=0) or (ParamStr(1)='release') then TestRootNRelease;
+    if (ParamCount=0) or (ParamStr(1)='luxury') then TestLuxuryN;
     if (ParamCount=0) or (ParamStr(1)='q45') then TestQ45;
   except on E:Exception do begin Writeln(E.ClassName+': '+E.Message);Halt(1);end;end;
 end.

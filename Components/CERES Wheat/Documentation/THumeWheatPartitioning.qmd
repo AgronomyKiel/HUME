@@ -649,7 +649,9 @@ A negative rate is N released by the roots. It is added to the mobile N, which f
 
 ### Luxury N uptake
 
-Until the end of leaf growth (`EC_LGend`), the plant can take up N until the shoot N concentration reaches `maxNNI` (1.5) times the critical concentration. The difference between this maximum and the actual shoot N is allocated to the stem (fraction `pNdefAllo`, 0.63) and to the leaves. The stem N concentration is limited to `maxNcStem` (7 %).
+Until the development stage `EC_LuxNend` (default BBCH 39), the plant can take up N until the shoot N concentration reaches `maxNNI` (default 1.5) times the critical concentration. The difference between this maximum and the actual shoot N is allocated to the stem (fraction `pNdefAllo`, 0.63) and to the leaves. The stem N concentration is limited to `maxNcStem` (7 %).
+
+`EC_LuxNend` is independent of the end of leaf growth (`EC_LGend`). The demand for luxury N ends at the start of grain filling (BBCH 65) at the latest, also with higher values of `EC_LuxNend`. If it ends at BBCH 39, N uptake can stop completely afterwards: the leaves no longer grow, and the stem growth is supplied by dilution of the N stored before, until the stem N concentration falls to its optimum value. In the field experiments at Hohenschulen in 2005 and 2006 the shoot N amount increased continuously between BBCH 39 and flowering. Simulations with `EC_LuxNend` = 65 and `maxNNI` = 1.2 described the measured shoot N amounts better than the default values (RMSE 11 instead of 14 kg N ha$^{-1}$, n = 52). These values are used in the parameter files of the model evaluation with the treatment means of 2005, 2006 and 2013.
 
 ### Mobile N before grain filling
 
@@ -1137,7 +1139,7 @@ $$
 f_R=\frac{RTWT_{pl}}{STMWT_{pl}+LFWT_{pl}},
 $$ {#eq-root-n-gain-limit}
 
-Root N follows a target ratio to shoot N (@eq-NRootRate) and can be far below it while the large demand for luxury N is not met. Without the limit, the roots would close this gap within one day at the expense of the leaf, stem and mobile N as soon as the luxury demand ends at `EC_LGend`. With the limit, the roots approach their target gradually from newly acquired N. The first term ensures that the root N gain is not reduced by more than the deficit.
+Root N follows a target ratio to shoot N (@eq-NRootRate) and can be far below it while the large demand for luxury N is not met. Without the limit, the roots would close this gap within one day at the expense of the leaf, stem and mobile N as soon as the luxury demand ends at `EC_LuxNend`. With the limit, the roots approach their target gradually from newly acquired N. The first term ensures that the root N gain is not reduced by more than the deficit.
 
 The limit of the root N release in step 3 is
 
@@ -1575,7 +1577,7 @@ Original Table I.3 summarizes simulated outputs for Hohenschulen, 1999–2009 (E
 | Mean | 0.84 | 0.52 | 0.4 | 12.5 | 10.8 |
 | Maximum | 0.87 | 0.55 | 0.7 | 14.0 | 13.3 |
 
-: Historical simulated output statistics reproduced from appendix Table I.3. Grain protein and yield are standardized to 14% residual grain moisture. {#tbl-eval-ratjen-output-range}
+: Historical simulated output statistics reproduced from appendix Table I.3. Grain protein and yield are standardized to 14% residual grain moisture.
 
 The simulation reproduced a negative association between yield and grain protein concentration. The observed comparison used N-response curves at 230 kg N ha$^{-1}$ supply, including an assumed 35 kg N ha$^{-1}$ mineral soil N in spring, 0–90 cm. The displayed slopes are similar, but the simulated relationship is much tighter: $r^2=0.93$ for simulated values compared with 0.21 for observations. Thus, reproducing the trend did not reproduce the observed scatter.
 
@@ -1583,7 +1585,7 @@ The simulation reproduced a negative association between yield and grain protein
 
 ### Independent evaluation of grain yield
 
-The appendix evaluates grain yield for 48 situations across five sites, using observed maximum yields derived from N-response curves. The reported overall RMSE is **1.16 t DM ha$^{-1}$**. The source presents absolute yield, relative yield, and site-mean bias correction in original Figure I.11. The bias-corrected representation explains more than 65% of variability, but uses observed site-mean information and is not an unadjusted model prediction.
+The appendix evaluates grain yield for 48 situations across five sites, using observed maximum yields derived from N-response curves. The reported overall RMSE is **1.16 t DM ha**$^{-1}$. The source presents absolute yield, relative yield, and site-mean bias correction in original Figure I.11. The bias-corrected representation explains more than 65% of variability, but uses observed site-mean information and is not an unadjusted model prediction.
 
 ![Independent comparison of simulated and observed maximum grain yield for 48 situations at five sites. Panels show absolute, relative, and bias-corrected yields. Reproduced from appendix Figure I.11.](ratjen_appendix_fig_I_11.png){#fig-eval-ratjen-yield fig-alt="Three scatterplots compare observed and simulated absolute, relative, and bias-corrected grain yields across five sites."}
 
@@ -1597,7 +1599,7 @@ The appendix evaluates grain yield for 48 situations across five sites, using ob
 | Königslutter (KOE) | 2003–2010 | Sugar beet | 8 | 0.83 | 9.26 | 0.54 | -0.25 |
 | Königslutter (KOE) | 2005–2009 | Winter wheat | 6 | 0.65 | 8.47 | 1.09 | 0.78 |
 
-: Yield-evaluation statistics transcribed from appendix Table I.5. Mean observed yield, RMSE, and bias are in t DM ha$^{-1}$; bias is simulated minus observed. The 2012 Hohenschulen maximum yield was preliminary in the appendix. {#tbl-eval-ratjen-yield-statistics}
+: Yield-evaluation statistics transcribed from appendix Table I.5. Mean observed yield, RMSE, and bias are in t DM ha$^{-1}$; bias is simulated minus observed. The 2012 Hohenschulen maximum yield was preliminary in the appendix.
 
 The source reports pronounced positive bias at Borwede and Holtorfsloh, and general overestimation in 2007. These are whole-model results involving development, assimilation, canopy growth, soil water, and partitioning; they cannot isolate the error of this class. Yield units here are dry matter, whereas `GRYD` is dt ha$^{-1}$ at 14% moisture. A comparison therefore requires $Y_{DM}\,[t\,ha^{-1}]=0.086\,GRYD$.
 

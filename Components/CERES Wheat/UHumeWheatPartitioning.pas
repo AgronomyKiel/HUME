@@ -201,6 +201,8 @@ type
     TTfRootN: TPar;
     /// <summary> end EC for leaf growth </summary>
     EC_LGend: TPar;
+    /// <summary> end EC of the demand for luxury N; effective until the start of grain filling at most </summary>
+    EC_LuxNend: TPar;
     /// <summary> maximum stem N-concentration (%) </summary>
     maxNcStem: TPar;
 
@@ -1263,6 +1265,8 @@ begin
   // ParCreate('pRGFILL', '[-]', 0.00127, pRGFILL);
   ParCreate('EC_LGend', '[-]', 39, EC_LGend,
     'EC stage at which leaf growth ends');
+  ParCreate('EC_LuxNend', '[-]', 39, EC_LuxNend,
+    'EC stage at which the demand for luxury N ends');
   ParCreate('NcStemMin', '[%]', 4, NcStemMin,
     'minimum N concentration in stem');
   ParCreate('HImin', '[-]', 0.51, HImin);
@@ -2301,8 +2305,9 @@ begin
     NStem_pl.c := -NStem_pl.v;
     NSen_pl.c := NSen_pl.c + NStem_pl.v;
   end;
-  // partitioning of luxury N uptake
-  if (NShoot_m2.v < maxNShoot_m2.v) and (EC.v < EC_LGend.v) then
+  // partitioning of luxury N uptake, at most until the start of grain filling
+  if (NShoot_m2.v < maxNShoot_m2.v) and (EC.v < EC_LuxNend.v) and
+    (GPSM.v <= 0) then
   begin
     maxNStem := (STMWT_pl.v * maxNcStem.v / 100);
     NStem_pl.c := NStem_pl.c + min(maxNStem - NStem_pl.v - NStem_pl.c,
@@ -2577,7 +2582,7 @@ begin
     if (EC.v >= 60) and (NNI60.v <= 0) then
       NNI60.v := NNI.v;
     cNmax := critN * maxNNI.v;
-    if (EC.v < EC_LGend.v) then
+    if (EC.v < EC_LuxNend.v) then
       maxNShoot_m2.v := (cNmax / 100) * TSDM_m2.v;
   end;
 end;
